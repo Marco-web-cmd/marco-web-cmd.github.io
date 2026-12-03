@@ -6012,71 +6012,63 @@ async function loadDemoData() {
   return; // La suite est dans _execLoadDemo()
 }
 async function _execLoadDemo() {
+  if (!USER || (D.team && D.team.is_member)) {
+    toast('Utilisez un compte propriétaire dédié à la démonstration.', 'error');
+    return;
+  }
+  if (_execLoadDemo.running) return;
+  _execLoadDemo.running = true;
   loader('Création des données démo...');
+  let inserted = 0;
   try {
-    const uid_demo = () => 'demo_' + Math.random().toString(36).slice(2, 10);
     const uid_base = USER.id;
+    const tables = ['clients','chantiers','stocks','devis_docs'];
+    for (const table of tables) {
+      const result = await SB.from(table).select('id').eq('user_id',uid_base).limit(1);
+      if (result.error) throw new Error(table + ': ' + result.error.message);
+      if (result.data && result.data.length) throw new Error('Utilisez un compte vierge : aucune donnée existante ne doit être mélangée aux exemples.');
+    }
+    const uid_demo = () => crypto.randomUUID();
     const today_str = today();
-
-    // — Clients démo
     const clients = [
-      { id: uid_demo(), user_id: uid_base, nom: 'Martin Dupont', email: '<template class="__cf_email__" data-cfemail="7815190a0c1116561c0d0817160c381d15191114561e0a">[email&#160;protected]</template>', telephone: '06 12 34 56 78', adresse: '12 rue des Lilas, 69001 Lyon', created_at: today_str },
-      { id: uid_demo(), user_id: uid_base, nom: 'SCI Bellevue', email: '<template class="__cf_email__" data-cfemail="5a3935342e3b392e1a29393377383f36363f2c2f3f743c28">[email&#160;protected]</template>', telephone: '04 78 90 12 34', adresse: '45 cours Gambetta, 69003 Lyon', created_at: today_str },
+      {id:uid_demo(),user_id:uid_base,nom:'Client Démo A',email:'client-a@example.invalid',tel:'',adresse:'Adresse fictive A',created_at:today_str},
+      {id:uid_demo(),user_id:uid_base,nom:'Client Démo B',email:'client-b@example.invalid',tel:'',adresse:'Adresse fictive B',created_at:today_str}
     ];
-    await SB.from('clients').insert(clients);
-
-    // — Chantiers démo
     const chantiers = [
-      // ⚠️ Budget matériaux délibérément à 85% → montre l'alerte rouge visuellement
-      { id: uid_demo(), user_id: uid_base, nom: 'Rénovation appartement T3', client: clients[0].nom, adresse: clients[0].adresse, etat: 'En cours', avancement: 45, devis: 18500, cout_mat: 6200, budget_mat: 7200, marge: 12300, reste_a_faire: 'Carrelage salle de bain + peinture chambre', created_at: today_str },
-      // ✅ Budget OK (50%) — chantier sain
-      { id: uid_demo(), user_id: uid_base, nom: 'Extension maison — véranda', client: clients[1].nom, adresse: '78 allée des Roses, 69100 Villeurbanne', etat: 'En cours', avancement: 20, devis: 32000, cout_mat: 4800, budget_mat: 9500, marge: 27200, reste_a_faire: 'Fondations à terminer, gros œuvre à démarrer', created_at: today_str },
-      // 🔴 Marge négative → illustration impact visuel badge rouge
-      { id: uid_demo(), user_id: uid_base, nom: 'Cuisine complète — devis signé', client: clients[0].nom, adresse: clients[0].adresse, etat: 'Terminé', avancement: 100, devis: 8900, cout_mat: 3100, budget_mat: 2800, marge: 5800, reste_a_faire: '', created_at: today_str },
+      {id:uid_demo(),user_id:uid_base,nom:'Rénovation appartement T3 — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'En cours',avancement:45,devis:18500,cout_mat:6200,budget_mat:7200,marge:12300,reste_a_faire:'Carrelage et peinture',created_at:today_str},
+      {id:uid_demo(),user_id:uid_base,nom:'Extension maison — Démo',client:clients[1].nom,adresse:clients[1].adresse,etat:'En cours',avancement:20,devis:32000,cout_mat:4800,budget_mat:9500,marge:27200,reste_a_faire:'Fondations et gros œuvre',created_at:today_str},
+      {id:uid_demo(),user_id:uid_base,nom:'Cuisine — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'Terminé',avancement:100,devis:8900,cout_mat:3100,budget_mat:2800,marge:5800,reste_a_faire:'',created_at:today_str}
     ];
-    await SB.from('chantiers').insert(chantiers);
-
-    // — Stocks démo
     const stocks = [
-      { id: uid_demo(), user_id: uid_base, libelle: 'Ciment Portland CEM II', categorie: 'Matériaux', qte: 24, unite: 'sac 25kg', prix_achat: 9.50, seuil: 5 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Carrelage grès cérame 60x60', categorie: 'Matériaux', qte: 42, unite: 'm²', prix_achat: 18.00, seuil: 10 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Enduit de lissage', categorie: 'Matériaux', qte: 8, unite: 'sac 20kg', prix_achat: 14.00, seuil: 3 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Vis à bois 5x80', categorie: 'Consommable', qte: 350, unite: 'pièce', prix_achat: 0.08, seuil: 50 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Niveau à bulle 120cm', categorie: 'Outillage', qte: 2, unite: 'pièce', prix_achat: 35.00, seuil: 1 },
+      {id:uid_demo(),user_id:uid_base,libelle:'Ciment Portland CEM II',categorie:'Matériaux',qte:24,unite:'sac 25kg',prix_achat:9.5,seuil:5},
+      {id:uid_demo(),user_id:uid_base,libelle:'Carrelage grès cérame 60x60',categorie:'Matériaux',qte:42,unite:'m²',prix_achat:18,seuil:10},
+      {id:uid_demo(),user_id:uid_base,libelle:'Enduit de lissage',categorie:'Matériaux',qte:2,unite:'sac 20kg',prix_achat:14,seuil:3},
+      {id:uid_demo(),user_id:uid_base,libelle:'Vis à bois 5x80',categorie:'Consommable',qte:350,unite:'pièce',prix_achat:0.08,seuil:50},
+      {id:uid_demo(),user_id:uid_base,libelle:'Niveau à bulle 120cm',categorie:'Outillage',qte:2,unite:'pièce',prix_achat:35,seuil:1}
     ];
-    await SB.from('stocks').insert(stocks);
-
-    // — Devis démo (sans lignes pour simplifier)
+    const line = (desc,qte,u,pu) => ({desc,qte,u,pu,total:Math.round(qte*pu*100)/100});
+    const makeQuote = (n,client,chantier,statut,lignes) => {
+      const total_ht = Math.round(lignes.reduce((sum,l)=>sum+l.total,0)*100)/100;
+      const total_tva = Math.round(total_ht*20)/100;
+      return {id:uid_demo(),user_id:uid_base,numero:n,date:today_str,validite:30,client:client.nom,client_adresse:client.adresse,chantier_id:chantier.id,ref_chantier:chantier.nom,statut,tva_pct:20,total_ht,total_tva,total_ttc:Math.round((total_ht+total_tva)*100)/100,lignes,created_at:today_str};
+    };
     const devis = [
-      { id: uid_demo(), user_id: uid_base, numero: 'DEV-001', date: today_str, validite: 30,
-        client: clients[0].nom, ref_chantier: chantiers[0].nom,
-        total_ht: 15417, total_tva: 3083, total_ttc: 18500,
-        statut: 'Signé', lignes: JSON.stringify([
-          { id:'l1', type:'ligne', designation:'Démolition et dépose', qte:1, unite:'forfait', pu_ht:1200, tva:20 },
-          { id:'l2', type:'ligne', designation:'Carrelage sol (68m²)', qte:68, unite:'m²', pu_ht:85, tva:20 },
-          { id:'l3', type:'ligne', designation:'Peinture 2 couches', qte:120, unite:'m²', pu_ht:22, tva:20 },
-          { id:'l4', type:'ligne', designation:'Fournitures et matériaux', qte:1, unite:'forfait', pu_ht:5977, tva:20 },
-        ]), created_at: today_str },
-      { id: uid_demo(), user_id: uid_base, numero: 'DEV-002', date: today_str, validite: 30,
-        client: clients[1].nom, ref_chantier: chantiers[1].nom,
-        total_ht: 26667, total_tva: 5333, total_ttc: 32000,
-        statut: 'Envoyé', lignes: JSON.stringify([
-          { id:'l1', type:'ligne', designation:'Terrassement et fondations', qte:1, unite:'forfait', pu_ht:8000, tva:20 },
-          { id:'l2', type:'ligne', designation:'Structure et charpente', qte:1, unite:'forfait', pu_ht:12000, tva:20 },
-          { id:'l3', type:'ligne', designation:'Toiture et vitrages', qte:1, unite:'forfait', pu_ht:6667, tva:20 },
-        ]), created_at: today_str },
+      makeQuote('DEMO-001',clients[0],chantiers[0],'Accepté',[line('Démolition et dépose',1,'forfait',1200),line('Carrelage sol',68,'m²',85),line('Peinture 2 couches',120,'m²',22),line('Fournitures et matériaux',1,'forfait',5796.67)]),
+      makeQuote('DEMO-002',clients[1],chantiers[1],'Envoyé',[line('Terrassement et fondations',1,'forfait',8000),line('Structure et charpente',1,'forfait',12000),line('Toiture et vitrages',1,'forfait',6666.67)])
     ];
-    await SB.from('devis_docs').insert(devis);
-
-    // Recharger les données
+    for (const [table,rows] of [['clients',clients],['chantiers',chantiers],['stocks',stocks],['devis_docs',devis]]) {
+      const result = await SB.from(table).insert(rows);
+      if (result.error) throw new Error(table + ': ' + result.error.message);
+      inserted += rows.length;
+    }
     await loadAll();
-    hideLoader();
-    toast('✅ Données démo chargées ! Explorez librement.');
+    toast('Données fictives chargées : 2 clients, 3 chantiers, 5 articles et 2 devis.');
     go('dashboard');
-
   } catch(e) {
+    toast('Chargement démo interrompu : ' + e.message + (inserted ? ' (' + inserted + ' exemples déjà enregistrés ; vérifiez le compte avant de recommencer.)' : ''), 'error');
+  } finally {
+    _execLoadDemo.running = false;
     hideLoader();
-    toast('Erreur lors du chargement démo : ' + e.message, 'error');
   }
 }
 
