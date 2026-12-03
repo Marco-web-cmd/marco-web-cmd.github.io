@@ -3742,13 +3742,6 @@ async function lancerAnalysePlan() {
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Analyse en cours...'; }
   if (status) { status.style.display = 'block'; status.style.background = 'var(--bg-input)'; status.textContent = '📐 Lecture du plan par l&#39;IA...'; }
 
-  var apiKey = (typeof BPS_API_KEY !== 'undefined') ? BPS_API_KEY : '';
-  if (!apiKey || apiKey.includes('REMPLACER')) {
-    toast('Clé API non configurée', 'error');
-    if (btn) { btn.disabled = false; btn.textContent = '📐 Calculer les quantitatifs'; }
-    if (status) status.style.display = 'none';
-    return;
-  }
 
   // Catalogue de prix artisan
   var catalogue = [];
@@ -3813,17 +3806,8 @@ async function lancerAnalysePlan() {
     }
     contentBlocks.push({ type: 'text', text: promptText });
 
-    var resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type':      'application/json',
-        'x-api-key':         apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-request-source': 'user-originated',
-        'anthropic-beta':    'pdfs-2024-09-25'
-      },
-      body: JSON.stringify({
-        model:      'claude-opus-4-6',
+    var resp = await bpAIRequest({body:JSON.stringify({
+        model:      'claude-haiku-4-5-20251001',
         max_tokens: 2000,
         messages:   [{ role: 'user', content: contentBlocks }]
       })
@@ -3893,7 +3877,7 @@ async function lancerAnalysePlan() {
 
 // ══════════════════════════════════════════════════════════════════
 // ANALYSE DOCUMENT IA — DPGF, CCTP, mail, descriptif
-// Utilise Claude Haiku via BPS_API_KEY (même clé que Bob)
+// Utilise le proxy IA authentifié
 // Injecte les lignes directement dans devisLines sans rien toucher
 // ══════════════════════════════════════════════════════════════════
 
@@ -3968,23 +3952,8 @@ async function lancerAnalyseDocument() {
     + '\n\nDOCUMENT À ANALYSER :\n' + texte.substring(0, 8000);
 
   try {
-    var apiKey = (typeof BPS_API_KEY !== 'undefined') ? BPS_API_KEY : '';
-    if (!apiKey || apiKey.includes('REMPLACER')) {
-      toast('Clé API non configurée — contactez support', 'error');
-      if (btn) { btn.disabled = false; btn.textContent = '🔍 Analyser et créer les lignes'; }
-      if (status) status.style.display = 'none';
-      return;
-    }
 
-    var resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type':      'application/json',
-        'x-api-key':         apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-request-source': 'user-originated',
-      },
-      body: JSON.stringify({
+    var resp = await bpAIRequest({body:JSON.stringify({
         model:      'claude-haiku-4-5-20251001',
         max_tokens: 2000,
         messages:   [{ role: 'user', content: prompt }]
@@ -9632,10 +9601,7 @@ async function ocrTicket() {
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-    var resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01'},
-      body:JSON.stringify({
+    var resp = await bpAIRequest({body:JSON.stringify({
         model:'claude-haiku-4-5-20251001',
         max_tokens:300,
         messages:[{role:'user',content:[
@@ -9843,6 +9809,17 @@ async function confirmLeaveTeam() {
     </div>
     <button class="bps-close" onclick="bpsToggle()" aria-label="Fermer">×</button>
   </div>
+  <div style="padding:8px 12px;border-bottom:1px solid var(--border)">
+    <label for="bp-agent-mode" style="font-size:11px">Mode d’assistance IA</label>
+    <select id="bp-agent-mode" onchange="if(!_bpsLoading){_bpsHistory=[];document.getElementById('bps-messages').textContent='';_bpsWelcome();}">
+      <option value="support">Bob — Support</option>
+      <option value="commercial">Commercial — devis et suivi</option>
+      <option value="chantier">Conducteur — chantiers et marges</option>
+      <option value="admin">Administratif — facturation et suivi</option>
+      <option value="logistique">Logistique — stocks et approvisionnement</option>
+    </select>
+    <small style="font-size:10px">Indicateurs agrégés du compte transmis au service IA. Conseils à vérifier.</small>
+  </div>
   <div class="bps-messages" id="bps-messages"></div>
   <div class="bps-suggestions" id="bps-suggestions">
     <button class="bps-sug" onclick="bpsSend('Comment créer un devis ?')">📄 Créer un devis</button>
@@ -9875,7 +9852,7 @@ async function confirmLeaveTeam() {
 <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
 /* ══════════════════════════════════════════════════════════════════
    AGENT IA SUPPORT — Logic
-   Utilise l'API Anthropic /v1/messages via fetch (clé publique safe)
+   Utilise le proxy IA authentifié côté serveur
    Contexte injecté : métier, page courante, plan, nb chantiers
    ══════════════════════════════════════════════════════════════════ */
 
@@ -9885,9 +9862,15 @@ var _bpsHistory   = []; // conversation multi-tour
 var _bpsBadgeSeen = false;
 
 // ── Config ─────────────────────────────────────────────────────────────
-// ⚠️  Remplacez par votre clé Anthropic (créez une clé restreinte
-//    sur console.anthropic.com → ne jamais mettre une clé Admin ici)
-var BPS_API_KEY = 'REMPLACER_CLE_ANTHROPIC';
+async function bpAIRequest(options) {
+  const {data,error} = await SB.auth.getSession();
+  const token=data && data.session && data.session.access_token;
+  if(error || !token) throw new Error('Connectez-vous pour utiliser les fonctions IA.');
+  return fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/chat-proxy',{
+    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+    body:options.body
+  });
+}
 
 // Système prompt : personnalité + connaissances BatiPilot
 function _bpsSystemPrompt() {
@@ -9910,11 +9893,23 @@ function _bpsSystemPrompt() {
     "- Mode terrain (conducteur) : notes, photos, chrono, planning",
     "- Mode hors-ligne : tout fonctionne en mode avion, sync à la reconnexion",
     "- Données : export complet JSON/CSV en 1 clic depuis Mes données > RGPD",
-    "- Abonnement : 30j gratuits, puis Solo 39 EUR/mois ou Team 79 EUR/mois",
+    "- Abonnement : 30j gratuits, puis Solo 39 EUR/mois, Pro 69 EUR/mois ou Team 99 EUR/mois",
     "",
     "Si la question dépasse tes connaissances, oriente vers contact@batipilot.fr.",
     "Ne réponds JAMAIS à des questions hors du contexte BatiPilot ou BTP.",
   ];
+  var mode = (document.getElementById('bp-agent-mode') || {}).value || 'support';
+  var d = (typeof D !== 'undefined' && D) ? D : {};
+  var items = function(k){return Array.isArray(d[k]) ? d[k] : [];};
+  var sum = function(a,k){return a.reduce(function(t,x){return t+(Number(x[k])||0);},0);};
+  var modes = {
+    commercial: "Aide au suivi des devis. Indicateurs : "+items('devis_docs').length+" devis, "+items('devis_docs').filter(function(x){return x.statut==='Envoyé';}).length+" envoyés.",
+    chantier: "Aide à prioriser les chantiers. Indicateurs : "+items('chantiers').length+" chantiers, budget devis total "+sum(items('chantiers'),'devis')+" EUR, coûts matériaux "+sum(items('chantiers'),'cout_mat')+" EUR.",
+    admin: "Aide au suivi des factures et justificatifs. Indicateurs : "+items('factures_client').length+" factures client. Pas d'avis comptable ou fiscal.",
+    logistique: "Aide à planifier les approvisionnements. Indicateurs : "+items('stocks').length+" références, "+items('materiaux').length+" lignes de matériaux."
+  };
+  if(modes[mode]) lines.push(modes[mode]);
+  lines.push("Conseils uniquement : ne prétends pas exécuter des actions ni inventer de données. Demande les précisions manquantes.");
   return lines.join("\n");
 }
 
@@ -10011,34 +10006,8 @@ async function bpsSend(userMsg) {
   var typingEl = _bpsShowTyping();
 
   try {
-    if (BPS_API_KEY.includes('REMPLACER')) {
-      // Mode démo sans clé API : réponses statiques pour montrer l'UX
-      await new Promise(function(r){ setTimeout(r, 900); });
-      if (typingEl) typingEl.remove();
-      var demoAnswers = {
-        'devis':   'Pour créer un devis, allez dans Devis → "+ Nouveau devis". Renseignez le client, les lignes de travaux et cliquez sur "Générer PDF". Il inclut automatiquement vos mentions légales BTP. 📄',
-        'chantier': 'Dans Chantiers, cliquez sur "+ Nouveau chantier". Renseignez le nom, le client et le budget estimé. Vous pourrez ensuite ajouter des matériaux et suivre la marge en temps réel. 🚧',
-        'hors-ligne': 'BatiPilot fonctionne intégralement en mode avion ! Les actions (ajout, modif, suppression) sont stockées localement et synchronisées automatiquement à la reconnexion. 📶',
-        'export':   'Allez dans Paramètres → Mes données → "Export complet JSON". Toutes vos données (chantiers, clients, devis, factures…) sont téléchargées en un clic. Vous en êtes propriétaire. ⬇️',
-        'facture':  'Les factures se créent depuis un chantier ou directement dans Finances. Elles intègrent les mentions LME obligatoires (pénalités de retard, indemnité 40€). ✅',
-      };
-      var answer = 'Je suis en mode démonstration (clé API non configurée). Configurez BPS_API_KEY dans le code pour des réponses IA. Contactez contact@batipilot.fr pour toute question urgente.';
-      for (var key in demoAnswers) {
-        if (userMsg.toLowerCase().includes(key)) { answer = demoAnswers[key]; break; }
-      }
-      _bpsAddMsg(answer, 'bot');
-      _bpsHistory.push({ role: 'assistant', content: answer });
-    } else {
-      // Appel réel à l'API Anthropic
-      var response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type':         'application/json',
-          'x-api-key':            BPS_API_KEY,
-          'anthropic-version':    '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({
+    {
+      var response = await bpAIRequest({body:JSON.stringify({
           model:      'claude-haiku-4-5-20251001', // Haiku : ultra-rapide + économique pour le support
           max_tokens: 300,                          // Court = réponses directes et rapides
           system:     _bpsSystemPrompt(),
