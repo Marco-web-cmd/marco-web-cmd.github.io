@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v17';
+var CACHE_VERSION = 'batipilot-v18';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -24,6 +24,8 @@ var CACHE_NAME    = CACHE_VERSION;
 var STATIC_ASSETS = [
   '/',
   '/index.html',
+  '/app.html',
+  '/logo.png',
   /* Si votre HTML s'appelle autrement : */
   /* '/batipilot_v12.html', */
   /* Si hébergé dans un sous-répertoire GitHub Pages :          */

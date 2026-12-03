@@ -612,7 +612,8 @@ button:focus:not(:focus-visible),input:focus:not(:focus-visible){outline:none;}
 .mob-drawer-item:hover{background:rgba(255,255,255,0.1);}
 .avancement-slider{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;background:var(--bg-input);outline:none;cursor:pointer;}
 .avancement-slider::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid white;box-shadow:var(--shadow-sm);}
-  table tbody td{padding:3px 0;border:none;font-size:13px;}
+@media (max-width: 768px) {
+  table tbody td{padding:10px;border-bottom:1px solid var(--border);font-size:13px;}
   table tbody td:first-child{font-size:14px;font-weight:700;margin-bottom:4px;}
   .modal-overlay{align-items:flex-end;padding:0;}
   .modal,.modal-lg{border-radius:var(--radius-lg) var(--radius-lg) 0 0;max-height:92vh;max-width:100%;padding:24px 20px;}
@@ -629,7 +630,75 @@ button:focus:not(:focus-visible),input:focus:not(:focus-visible){outline:none;}
 
 /* Mode conducteur : sidebar cachée, conducteur full-screen */
 body.ct-mode #sidebar { display: none !important; }
-body.ct-mode 
+/* Responsive QA */
+input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex:0 0 20px;accent-color:var(--accent);cursor:pointer;}
+.auth-consent{display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--bg-input);border-radius:8px;margin:12px 0;}
+.auth-consent label{flex:1;min-width:0;margin:0;text-transform:none;letter-spacing:0;font-weight:400;font-size:13px;line-height:1.55;overflow-wrap:anywhere;}
+.auth-consent a{color:var(--accent-dark);text-decoration:underline;}
+#auth-screen,#onboarding{align-items:flex-start;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
+.auth-card,.ob-card{flex:0 0 auto;min-width:0;margin:auto;max-height:none;overflow:visible;}
+.ob-card{padding:0;}
+#auth-legal-dialog{position:fixed;inset:0;margin:auto;width:min(760px,calc(100% - 24px));max-width:100%;max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);border:1px solid var(--border);border-radius:16px;background:var(--bg-card);color:var(--text);padding:16px;overflow:auto;overscroll-behavior:contain;}
+#auth-legal-dialog::backdrop{background:rgba(0,0,0,.62);}
+#auth-legal-dialog .legal-dialog-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--bg-card);padding:10px 0;z-index:1;}
+#auth-legal-dialog .card{min-width:0;overflow-wrap:anywhere;}
+@media (max-width:768px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  #auth-screen,#onboarding{padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));}
+  .auth-card,.ob-card{width:100%;max-width:520px;}
+  .auth-card{padding:22px 18px;}
+  .ob-card>.ob-head{padding:22px 18px 14px!important;}
+  .ob-card>.ob-form{padding:0 18px 8px!important;text-align:left;}
+  .ob-card>.ob-trust{margin:0 18px 16px!important;padding:12px!important;gap:6px!important;justify-content:center;}
+  .ob-card>.ob-cta{padding:0 18px 20px!important;}
+  #ob-trade-chips{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;}
+  .ob-chip{white-space:normal;min-width:0;min-height:44px;padding:8px 6px;font-size:13px;overflow-wrap:anywhere;}
+  .auth-tab{min-width:0;min-height:44px;white-space:normal;}
+  .auth-card .btn,.ob-card .btn,.modal .btn{white-space:normal;line-height:1.35;justify-content:center;min-height:44px;overflow-wrap:anywhere;}
+  .auth-card .pwd-eye{width:40px;height:44px;right:4px;}
+  .pwd-wrap input{min-width:0;padding-right:48px;}
+  #app,#main{height:100vh;height:100dvh;min-height:0;overflow:hidden;}
+  #main,#content,#ct-content{min-width:0;min-height:0;}
+  #content,#ct-content{overflow-y:auto;overflow-x:hidden;padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+  #topbar,#ct-topbar{height:auto;min-height:52px;flex-wrap:wrap;gap:6px;padding:8px 12px;}
+  #topbar>div,#ct-topbar>div,.topbar-actions{min-width:0;max-width:100%;flex-wrap:wrap;gap:6px;}
+  .topbar-title,.ct-card-title,.ct-chantier-nom,.page-title,.modal-title{overflow-wrap:anywhere;min-width:0;}
+  #topbar .btn{white-space:normal;min-height:36px;padding:7px 10px;}
+  #mobile-nav{display:none!important;}
+  #app.visible ~ #mobile-nav{display:flex!important;}
+  body.ct-mode #mobile-nav{display:none!important;}
+  #mobile-nav,#ct-nav{height:calc(64px + env(safe-area-inset-bottom));}
+  .mob-nav-item,.ct-nav-btn{min-width:0;padding:7px 3px;min-height:44px;}
+  .mob-nav-label,.ct-nav-lbl{font-size:9px;letter-spacing:0;}
+  #mobile-more-drawer{max-height:85vh;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(72px + env(safe-area-inset-bottom));}
+  .mob-drawer-grid,.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  .mob-drawer-item{min-width:0;padding:12px 8px;overflow-wrap:anywhere;}
+  .card,.kpi-card,.form-group,.form-row>*,.grid-2>*{min-width:0;max-width:100%;}
+  .card,.alert,.toast,.ct-card{overflow-wrap:anywhere;}
+  .kpi-value{font-size:clamp(16px,4.7vw,22px);overflow-wrap:anywhere;}
+  .page-header .btn,.card .btn,.ct-card .btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;}
+  input,select,textarea,.devis-line input,table input,table select{min-width:0;max-width:100%;font-size:16px!important;}
+  .form-row-2,.form-row-3,.form-row-4,.grid-2{grid-template-columns:minmax(0,1fr);}
+  #content [style*="grid-template-columns:1fr 220px"],#content [style*="grid-template-columns:1fr 260px"],.modal [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:minmax(0,1fr)!important;}
+  #content [style*="grid-template-columns:1fr 1fr"]:not(.kpi-grid){grid-template-columns:minmax(0,1fr)!important;}
+  #content [style*="grid-template-columns:repeat(4,1fr)"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  #content .page-header>.flex{min-width:0;max-width:100%;flex-wrap:wrap;}
+  #appro-sel,#stock-cat,#stock-search,#f-search,#f-etat,#f-equipe{min-width:0!important;width:100%!important;}
+  #content .flex:has(>#stock-search){flex-wrap:wrap;}
+  .table-wrapper{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
+  #content table:not(.table-wrapper table),#ct-content table:not(.table-wrapper table),.modal table:not(.table-wrapper table){display:block;min-width:0;max-width:100%;overflow-x:auto;}
+  .modal-overlay{overflow:hidden;}
+  .modal,.modal-lg{min-width:0;max-height:calc(100vh - 12px)!important;max-height:calc(100dvh - 12px)!important;padding:18px 14px calc(18px + env(safe-area-inset-bottom))!important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;}
+  .modal-header{position:sticky;top:0;background:var(--bg-card);z-index:2;padding:6px 0;gap:8px;}
+  .modal-close{width:44px;height:44px;}
+  .modal-footer{display:flex;flex-wrap:wrap;gap:8px;}
+  .modal-footer .btn{flex:1 1 100%;}
+  .devis-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px!important;gap:6px;}
+  .devis-line input:first-child{grid-column:1/-1;}
+  .devis-line input{padding:8px 6px;min-height:40px;}
+  #toast-container{bottom:calc(76px + env(safe-area-inset-bottom));pointer-events:none;}
+  #bp-support-panel{max-width:calc(100vw - 24px);max-height:65dvh;}
+}
 </style>
 </head>
 <body>
@@ -705,14 +774,10 @@ body.ct-mode
         <label style="font-size:12px;color:var(--text-muted)">Code partenaire <span style="font-weight:400">(optionnel)</span></label>
         <input id="s-code" type="text" placeholder="Ex: PARTENAIRE2024" style="font-size:13px">
       </div>
-      <label style="display:flex;align-items:flex-start;gap:10px;margin:12px 0;padding:12px;background:var(--bg-input);border-radius:8px;cursor:pointer">
-        <input type="checkbox" id="s-rgpd" style="margin-top:2px;flex-shrink:0">
-        <span style="font-size:12px;color:var(--text-muted);line-height:1.6">
-          J'accepte les <a href="#" onclick="event.stopPropagation();go('legal')" style="color:var(--accent)">CGV</a>
-          et la <a href="#" onclick="event.stopPropagation();go('rgpd')" style="color:var(--accent)">politique de confidentialité</a>.
-          Données hébergées en Europe.
-        </span>
-      </label>
+      <div class="auth-consent">
+        <input type="checkbox" id="s-rgpd" style="margin-top:2px" required>
+        <label for="s-rgpd">J'accepte les <a href="#cgv" onclick="event.preventDefault();event.stopPropagation();openAuthLegal('cgv')">CGV</a> et la <a href="#confidentialite" onclick="event.preventDefault();event.stopPropagation();openAuthLegal('privacy')">politique de confidentialité</a>. Données hébergées en Europe.</label>
+      </div>
       <button class="btn btn-primary w-full" onclick="doSignup()" style="padding:12px;font-size:15px;margin-top:4px">
         🚀 Créer mon compte — 30 jours gratuits
       </button>
@@ -779,23 +844,25 @@ body.ct-mode
   </div>
 </div>
 
+<dialog id="auth-legal-dialog" aria-label="Conditions et confidentialité"><div class="legal-dialog-head"><strong id="auth-legal-title">Informations légales</strong><button type="button" class="modal-close" onclick="document.getElementById('auth-legal-dialog').close()" aria-label="Fermer">×</button></div><div id="auth-legal-content"></div></dialog>
+
 <div id="onboarding">
   <div class="ob-card" style="max-width:520px">
 
     <!-- HEADER -->
-    <div style="text-align:center;padding:32px 32px 20px">
+    <div class="ob-head" style="text-align:center;padding:32px 32px 20px">
       <div style="font-size:42px;margin-bottom:8px">🏗️</div>
       <div class="ob-logo" style="margin-bottom:4px">Bati<span>Pilot</span></div>
       <div style="font-size:13px;color:var(--text-muted)">Prêt en <strong>60 secondes</strong></div>
     </div>
 
     <!-- FORM — 1 seul écran -->
-    <div style="padding:0 28px 8px">
+    <div class="ob-form" style="padding:0 28px 8px">
 
       <!-- Nom entreprise — seul champ OBLIGATOIRE -->
       <div class="form-group" style="margin-bottom:14px">
         <label style="font-size:14px;font-weight:600">Nom de votre entreprise *</label>
-        <input id="ob-company" placeholder="Ex: DUPONT Rénovation" autofocus
+        <input id="ob-company" placeholder="Ex: DUPONT Rénovation"
                style="font-size:18px;padding:14px;font-weight:600"
                oninput="document.getElementById('ob-launch').disabled=!this.value.trim()">
       </div>
@@ -826,7 +893,7 @@ body.ct-mode
     </div>
 
     <!-- TRUST BADGES -->
-    <div style="display:flex;gap:10px;padding:12px 28px;background:var(--bg);margin:0 28px 20px;border-radius:var(--radius-md);flex-wrap:wrap">
+    <div class="ob-trust" style="display:flex;gap:10px;padding:12px 28px;background:var(--bg);margin:0 28px 20px;border-radius:var(--radius-md);flex-wrap:wrap">
       <span style="font-size:11.5px;color:var(--text-muted)">🔒 Données hébergées en Europe</span>
       <span style="font-size:11.5px;color:var(--text-muted)">·</span>
       <span style="font-size:11.5px;color:var(--text-muted)">📤 Export total en 1 clic</span>
@@ -835,7 +902,7 @@ body.ct-mode
     </div>
 
     <!-- CTA -->
-    <div style="padding:0 28px 28px">
+    <div class="ob-cta" style="padding:0 28px 28px">
       <button id="ob-launch" class="btn btn-primary w-full" onclick="obFinish()"
               style="padding:16px;font-size:16px;font-weight:700;border-radius:var(--radius-md)" disabled>
         🚀 Lancer BatiPilot
@@ -2223,7 +2290,22 @@ const $=id=>document.getElementById(id);
 function setContent(h){
   const el = $('content');
   if (!el) return;
-  el.innerHTML = h;
+  const active = document.activeElement;
+  const search = active && ['f-search','stock-search'].includes(active.id) ? active : null;
+  const oldRow = search && search.parentElement;
+  if(oldRow && oldRow.parentElement===el){
+    const template=document.createElement('template');template.innerHTML=h;
+    const nextSearch=template.content.querySelector('#'+search.id);
+    const nextRow=nextSearch && nextSearch.parentElement;
+    if(nextRow && nextRow.parentNode===template.content){
+      for(const node of [...el.childNodes]) if(node!==oldRow)node.remove();
+      let passed=false;
+      for(const node of [...template.content.childNodes]){
+        if(node===nextRow){passed=true;continue;}
+        if(passed)el.appendChild(node);else el.insertBefore(node,oldRow);
+      }
+    }else el.innerHTML=h;
+  }else el.innerHTML=h;
   el.querySelectorAll('[data-go]').forEach(btn => {
     btn.addEventListener('click', () => go(btn.dataset.go));
   });
@@ -2245,7 +2327,7 @@ function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-
 function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams)).map(t=>`<option value="${t}"${t===sel?' selected':''}>${t}</option>`).join('');}
 function catOpts(sel=''){return D.settings.categories.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c}</option>`).join('');}
 function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.innerHTML=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
-function modal(title,body,foot='',large=false){const m=$('modal-body');m.className='modal'+(large?' modal-lg':'');m.innerHTML=`<div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;$('modal-overlay').classList.add('open');}
+function modal(title,body,foot='',large=false){const m=$('modal-body');m.className='modal'+(large?' modal-lg':'');m.innerHTML=`<div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;$('modal-overlay').classList.add('open');}
 function closeModal(){$('modal-overlay').classList.remove('open');}
 
 function hideLoader(){
@@ -2287,7 +2369,8 @@ function switchTab(t) {
   $('auth-msg').style.display = 'none';
   // Autofocus sur le premier champ
   const firstInput = { login:'l-email', signup:'s-email', reset:'r-email', newpwd:'np-pwd' };
-  setTimeout(() => { try{ $(firstInput[t]).focus(); }catch(e){} }, 80);
+  const auth = $('auth-screen'); if(auth) auth.scrollTop = 0;
+  if(matchMedia('(pointer:fine)').matches) setTimeout(() => { try{ $(firstInput[t]).focus({preventScroll:true}); }catch(e){} }, 80);
 }
 
 function authMsg(msg, type) {
@@ -3226,13 +3309,13 @@ function pgChantiers(){
     +'<div class="flex gap-3 mb-6" style="flex-wrap:wrap">'
     +'<select id="f-etat" onchange="pgChantiers()" style="width:auto;min-width:140px"><option value="">Tous états</option><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select>'
     +'<select id="f-equipe" onchange="pgChantiers()" style="width:auto;min-width:160px"><option value="">Toutes équipes</option>'+equipeOpts+'</select>'
-    +'<input id="f-search" type="search" placeholder="🔍 Rechercher chantier / client..." onkeyup="pgChantiers()" style="width:auto;min-width:200px">'
+    +'<input id="f-search" type="search" placeholder="🔍 Rechercher chantier / client..." oninput="if(!event.isComposing)pgChantiers()" style="width:auto;min-width:200px">'
     +'</div>'
     +'<div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)">'
     +'<table><thead><tr><th>Chantier / Devis</th><th>État</th><th>Équipe</th><th>Dates</th><th>Montant TTC</th><th>Marge</th><th></th></tr></thead>'
     +'<tbody>'+tbody+'</tbody></table></div></div>'
   );
-  if(fE){const e=$('f-etat');if(e)e.value=fE;}if(fQ){const e=$('f-equipe');if(e)e.value=fQ;}if(fS){const e=$('f-search');if(e)e.value=fS;}
+  if(fE){const e=$('f-etat');if(e)e.value=fE;}if(fQ){const e=$('f-equipe');if(e)e.value=fQ;}if(fS){const e=$('f-search');if(e&&e!==document.activeElement)e.value=fS;}
   // Event delegation
   const tbl=document.querySelector('#content .table-wrapper');
   if(tbl)tbl.addEventListener('click',function(e){
@@ -3742,13 +3825,6 @@ async function lancerAnalysePlan() {
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Analyse en cours...'; }
   if (status) { status.style.display = 'block'; status.style.background = 'var(--bg-input)'; status.textContent = '📐 Lecture du plan par l&#39;IA...'; }
 
-  var apiKey = (typeof BPS_API_KEY !== 'undefined') ? BPS_API_KEY : '';
-  if (!apiKey || apiKey.includes('REMPLACER')) {
-    toast('Clé API non configurée', 'error');
-    if (btn) { btn.disabled = false; btn.textContent = '📐 Calculer les quantitatifs'; }
-    if (status) status.style.display = 'none';
-    return;
-  }
 
   // Catalogue de prix artisan
   var catalogue = [];
@@ -3813,17 +3889,8 @@ async function lancerAnalysePlan() {
     }
     contentBlocks.push({ type: 'text', text: promptText });
 
-    var resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type':      'application/json',
-        'x-api-key':         apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-request-source': 'user-originated',
-        'anthropic-beta':    'pdfs-2024-09-25'
-      },
-      body: JSON.stringify({
-        model:      'claude-opus-4-6',
+    var resp = await bpAIRequest({body:JSON.stringify({
+        model:      'claude-haiku-4-5-20251001',
         max_tokens: 2000,
         messages:   [{ role: 'user', content: contentBlocks }]
       })
@@ -3893,7 +3960,7 @@ async function lancerAnalysePlan() {
 
 // ══════════════════════════════════════════════════════════════════
 // ANALYSE DOCUMENT IA — DPGF, CCTP, mail, descriptif
-// Utilise Claude Haiku via BPS_API_KEY (même clé que Bob)
+// Utilise le proxy IA authentifié
 // Injecte les lignes directement dans devisLines sans rien toucher
 // ══════════════════════════════════════════════════════════════════
 
@@ -3968,23 +4035,8 @@ async function lancerAnalyseDocument() {
     + '\n\nDOCUMENT À ANALYSER :\n' + texte.substring(0, 8000);
 
   try {
-    var apiKey = (typeof BPS_API_KEY !== 'undefined') ? BPS_API_KEY : '';
-    if (!apiKey || apiKey.includes('REMPLACER')) {
-      toast('Clé API non configurée — contactez support', 'error');
-      if (btn) { btn.disabled = false; btn.textContent = '🔍 Analyser et créer les lignes'; }
-      if (status) status.style.display = 'none';
-      return;
-    }
 
-    var resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type':      'application/json',
-        'x-api-key':         apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-request-source': 'user-originated',
-      },
-      body: JSON.stringify({
+    var resp = await bpAIRequest({body:JSON.stringify({
         model:      'claude-haiku-4-5-20251001',
         max_tokens: 2000,
         messages:   [{ role: 'user', content: prompt }]
@@ -4364,8 +4416,8 @@ function pgStock(){
   const tbody=stocks.length?stocks.map(s=>{const al=+s.qte<=(+s.seuil||0);return`<tr${al?' style="background:var(--danger-soft)"':''}><td class="td-mono" style="font-size:11px">${s.ref||'—'}</td><td><strong>${s.libelle}</strong>${s.fournisseur?`<br><span class="td-muted text-sm">📦 ${s.fournisseur}</span>`:''}</td><td><span class="badge badge-copper">${s.categorie||'—'}</span></td><td class="td-mono" style="color:${al?'var(--danger)':'inherit'};font-weight:${al?700:400}">${s.qte} ${s.unite||''} ${al?`<span class="badge ${+s.qte===0?'badge-red':'badge-orange'}">${+s.qte===0?'Rupture':'Bas'}</span>`:''}</td><td class="td-mono">${eur(s.prix_achat)}</td><td class="td-mono">${eur((+s.qte||0)*(+s.prix_achat||0))}</td><td class="td-muted">${s.seuil||0}</td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="modalStock('${s.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" title="Entrée" onclick="ajuster('${s.id}','entree')">📥</button><button class="btn btn-ghost btn-icon btn-sm" title="Sortie chantier" onclick="ajuster('${s.id}','sortie')">📤</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delStock('${s.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">Stock vide</div></div></td></tr>`;
   const mvs=D.mouvements.slice(0,10);
   const mvsH=mvs.length?`<div class="table-wrapper" style="border:none"><table><thead><tr><th>Date</th><th>Article</th><th>Type</th><th>Qté</th><th>Chantier / Motif</th></tr></thead><tbody>${mvs.map(m=>`<tr><td class="td-muted">${fdate(m.date)}</td><td><strong>${m.libelle||'—'}</strong>${m.ref?` <span class="td-muted">(${m.ref})</span>`:''}</td><td><span class="badge ${m.type==='Entrée'?'badge-green':'badge-orange'}">${m.type}</span></td><td class="td-mono">${m.qte}</td><td class="td-muted">${m.chantier||'—'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="text-muted text-sm" style="padding:16px">Aucun mouvement enregistré.</div>`;
-  setContent(`<div class="page-header"><div class="page-title">Stock Dépôt</div></div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Références</div><div class="kpi-value">${D.stocks.length}</div></div><div class="kpi-card"><div class="kpi-label">Valeur totale</div><div class="kpi-value" style="font-size:18px">${eur(valTotal)}</div></div><div class="kpi-card ${alertes.length>0?'red':'green'}"><div class="kpi-label">Alertes</div><div class="kpi-value" style="color:${alertes.length>0?'var(--danger)':'var(--success)'}">${alertes.length}</div></div></div><div class="flex gap-3 mb-4"><select id="stock-cat" onchange="pgStock()" style="width:auto;min-width:160px"><option value="">Toutes catégories</option>${D.settings.categories.map(c=>`<option>${c}</option>`).join('')}</select><input id="stock-search" type="search" placeholder="🔍 Ref ou libellé..." onkeyup="pgStock()" style="width:auto;min-width:200px"></div><div class="card mb-6" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Réf.</th><th>Libellé / Fournisseur</th><th>Catégorie</th><th>Quantité</th><th>Prix Achat</th><th>Valeur</th><th>Seuil</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div><div class="card"><div class="card-title">📋 Historique des mouvements (${D.mouvements.length})</div>${mvsH}</div>`);
-  if(catF){const e=$('stock-cat');if(e)e.value=catF;}if(searchF){const e=$('stock-search');if(e)e.value=searchF;}
+  setContent(`<div class="page-header"><div class="page-title">Stock Dépôt</div></div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Références</div><div class="kpi-value">${D.stocks.length}</div></div><div class="kpi-card"><div class="kpi-label">Valeur totale</div><div class="kpi-value" style="font-size:18px">${eur(valTotal)}</div></div><div class="kpi-card ${alertes.length>0?'red':'green'}"><div class="kpi-label">Alertes</div><div class="kpi-value" style="color:${alertes.length>0?'var(--danger)':'var(--success)'}">${alertes.length}</div></div></div><div class="flex gap-3 mb-4"><select id="stock-cat" onchange="pgStock()" style="width:auto;min-width:160px"><option value="">Toutes catégories</option>${D.settings.categories.map(c=>`<option>${c}</option>`).join('')}</select><input id="stock-search" type="search" placeholder="🔍 Ref ou libellé..." oninput="if(!event.isComposing)pgStock()" style="width:auto;min-width:200px"></div><div class="card mb-6" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Réf.</th><th>Libellé / Fournisseur</th><th>Catégorie</th><th>Quantité</th><th>Prix Achat</th><th>Valeur</th><th>Seuil</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div><div class="card"><div class="card-title">📋 Historique des mouvements (${D.mouvements.length})</div>${mvsH}</div>`);
+  if(catF){const e=$('stock-cat');if(e)e.value=catF;}if(searchF){const e=$('stock-search');if(e&&e!==document.activeElement)e.value=searchF;}
 }
 function modalStock(id=null){const s=id?D.stocks.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Référence</label><input id="st-ref" value="${s?.ref||''}"></div><div class="form-group"><label>Libellé *</label><input id="st-lib" value="${s?.libelle||''}"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Catégorie</label><select id="st-cat">${catOpts(s?.categorie)}</select></div><div class="form-group"><label>Quantité</label><input id="st-qte" type="number" min="0" step="0.01" value="${s?.qte||0}"></div><div class="form-group"><label>Unité</label><input id="st-u" value="${s?.unite||''}"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Prix achat HT</label><input id="st-pu" type="number" min="0" step="0.01" value="${s?.prix_achat||0}"></div><div class="form-group"><label>Seuil alerte</label><input id="st-seuil" type="number" min="0" value="${s?.seuil||0}"></div><div class="form-group"><label>Fournisseur</label><input id="st-fourn" value="${s?.fournisseur||''}"></div></div>`;modal(id?'Modifier':'Nouvel article',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveStock('${id||''}')">💾 Enregistrer</button>`);}
 async function saveStock(id){const lib=$('st-lib').value.trim();if(!lib){toast('Libellé obligatoire','error');return;}
@@ -6043,71 +6095,63 @@ async function loadDemoData() {
   return; // La suite est dans _execLoadDemo()
 }
 async function _execLoadDemo() {
+  if (!USER || (D.team && D.team.is_member)) {
+    toast('Utilisez un compte propriétaire dédié à la démonstration.', 'error');
+    return;
+  }
+  if (_execLoadDemo.running) return;
+  _execLoadDemo.running = true;
   loader('Création des données démo...');
+  let inserted = 0;
   try {
-    const uid_demo = () => 'demo_' + Math.random().toString(36).slice(2, 10);
     const uid_base = USER.id;
+    const tables = ['clients','chantiers','stocks','devis_docs'];
+    for (const table of tables) {
+      const result = await SB.from(table).select('id').eq('user_id',uid_base).limit(1);
+      if (result.error) throw new Error(table + ': ' + result.error.message);
+      if (result.data && result.data.length) throw new Error('Utilisez un compte vierge : aucune donnée existante ne doit être mélangée aux exemples.');
+    }
+    const uid_demo = () => crypto.randomUUID();
     const today_str = today();
-
-    // — Clients démo
     const clients = [
-      { id: uid_demo(), user_id: uid_base, nom: 'Martin Dupont', email: '<template class="__cf_email__" data-cfemail="7815190a0c1116561c0d0817160c381d15191114561e0a">[email&#160;protected]</template>', telephone: '06 12 34 56 78', adresse: '12 rue des Lilas, 69001 Lyon', created_at: today_str },
-      { id: uid_demo(), user_id: uid_base, nom: 'SCI Bellevue', email: '<template class="__cf_email__" data-cfemail="5a3935342e3b392e1a29393377383f36363f2c2f3f743c28">[email&#160;protected]</template>', telephone: '04 78 90 12 34', adresse: '45 cours Gambetta, 69003 Lyon', created_at: today_str },
+      {id:uid_demo(),user_id:uid_base,nom:'Client Démo A',email:'client-a@example.invalid',tel:'',adresse:'Adresse fictive A',created_at:today_str},
+      {id:uid_demo(),user_id:uid_base,nom:'Client Démo B',email:'client-b@example.invalid',tel:'',adresse:'Adresse fictive B',created_at:today_str}
     ];
-    await SB.from('clients').insert(clients);
-
-    // — Chantiers démo
     const chantiers = [
-      // ⚠️ Budget matériaux délibérément à 85% → montre l'alerte rouge visuellement
-      { id: uid_demo(), user_id: uid_base, nom: 'Rénovation appartement T3', client: clients[0].nom, adresse: clients[0].adresse, etat: 'En cours', avancement: 45, devis: 18500, cout_mat: 6200, budget_mat: 7200, marge: 12300, reste_a_faire: 'Carrelage salle de bain + peinture chambre', created_at: today_str },
-      // ✅ Budget OK (50%) — chantier sain
-      { id: uid_demo(), user_id: uid_base, nom: 'Extension maison — véranda', client: clients[1].nom, adresse: '78 allée des Roses, 69100 Villeurbanne', etat: 'En cours', avancement: 20, devis: 32000, cout_mat: 4800, budget_mat: 9500, marge: 27200, reste_a_faire: 'Fondations à terminer, gros œuvre à démarrer', created_at: today_str },
-      // 🔴 Marge négative → illustration impact visuel badge rouge
-      { id: uid_demo(), user_id: uid_base, nom: 'Cuisine complète — devis signé', client: clients[0].nom, adresse: clients[0].adresse, etat: 'Terminé', avancement: 100, devis: 8900, cout_mat: 3100, budget_mat: 2800, marge: 5800, reste_a_faire: '', created_at: today_str },
+      {id:uid_demo(),user_id:uid_base,nom:'Rénovation appartement T3 — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'En cours',avancement:45,devis:18500,cout_mat:6200,budget_mat:7200,marge:12300,reste_a_faire:'Carrelage et peinture',created_at:today_str},
+      {id:uid_demo(),user_id:uid_base,nom:'Extension maison — Démo',client:clients[1].nom,adresse:clients[1].adresse,etat:'En cours',avancement:20,devis:32000,cout_mat:4800,budget_mat:9500,marge:27200,reste_a_faire:'Fondations et gros œuvre',created_at:today_str},
+      {id:uid_demo(),user_id:uid_base,nom:'Cuisine — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'Terminé',avancement:100,devis:8900,cout_mat:3100,budget_mat:2800,marge:5800,reste_a_faire:'',created_at:today_str}
     ];
-    await SB.from('chantiers').insert(chantiers);
-
-    // — Stocks démo
     const stocks = [
-      { id: uid_demo(), user_id: uid_base, libelle: 'Ciment Portland CEM II', categorie: 'Matériaux', qte: 24, unite: 'sac 25kg', prix_achat: 9.50, seuil: 5 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Carrelage grès cérame 60x60', categorie: 'Matériaux', qte: 42, unite: 'm²', prix_achat: 18.00, seuil: 10 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Enduit de lissage', categorie: 'Matériaux', qte: 8, unite: 'sac 20kg', prix_achat: 14.00, seuil: 3 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Vis à bois 5x80', categorie: 'Consommable', qte: 350, unite: 'pièce', prix_achat: 0.08, seuil: 50 },
-      { id: uid_demo(), user_id: uid_base, libelle: 'Niveau à bulle 120cm', categorie: 'Outillage', qte: 2, unite: 'pièce', prix_achat: 35.00, seuil: 1 },
+      {id:uid_demo(),user_id:uid_base,libelle:'Ciment Portland CEM II',categorie:'Matériaux',qte:24,unite:'sac 25kg',prix_achat:9.5,seuil:5},
+      {id:uid_demo(),user_id:uid_base,libelle:'Carrelage grès cérame 60x60',categorie:'Matériaux',qte:42,unite:'m²',prix_achat:18,seuil:10},
+      {id:uid_demo(),user_id:uid_base,libelle:'Enduit de lissage',categorie:'Matériaux',qte:2,unite:'sac 20kg',prix_achat:14,seuil:3},
+      {id:uid_demo(),user_id:uid_base,libelle:'Vis à bois 5x80',categorie:'Consommable',qte:350,unite:'pièce',prix_achat:0.08,seuil:50},
+      {id:uid_demo(),user_id:uid_base,libelle:'Niveau à bulle 120cm',categorie:'Outillage',qte:2,unite:'pièce',prix_achat:35,seuil:1}
     ];
-    await SB.from('stocks').insert(stocks);
-
-    // — Devis démo (sans lignes pour simplifier)
+    const line = (desc,qte,u,pu) => ({desc,qte,u,pu,total:Math.round(qte*pu*100)/100});
+    const makeQuote = (n,client,chantier,statut,lignes) => {
+      const total_ht = Math.round(lignes.reduce((sum,l)=>sum+l.total,0)*100)/100;
+      const total_tva = Math.round(total_ht*20)/100;
+      return {id:uid_demo(),user_id:uid_base,numero:n,date:today_str,validite:30,client:client.nom,client_adresse:client.adresse,chantier_id:chantier.id,ref_chantier:chantier.nom,statut,tva_pct:20,total_ht,total_tva,total_ttc:Math.round((total_ht+total_tva)*100)/100,lignes,created_at:today_str};
+    };
     const devis = [
-      { id: uid_demo(), user_id: uid_base, numero: 'DEV-001', date: today_str, validite: 30,
-        client: clients[0].nom, ref_chantier: chantiers[0].nom,
-        total_ht: 15417, total_tva: 3083, total_ttc: 18500,
-        statut: 'Signé', lignes: JSON.stringify([
-          { id:'l1', type:'ligne', designation:'Démolition et dépose', qte:1, unite:'forfait', pu_ht:1200, tva:20 },
-          { id:'l2', type:'ligne', designation:'Carrelage sol (68m²)', qte:68, unite:'m²', pu_ht:85, tva:20 },
-          { id:'l3', type:'ligne', designation:'Peinture 2 couches', qte:120, unite:'m²', pu_ht:22, tva:20 },
-          { id:'l4', type:'ligne', designation:'Fournitures et matériaux', qte:1, unite:'forfait', pu_ht:5977, tva:20 },
-        ]), created_at: today_str },
-      { id: uid_demo(), user_id: uid_base, numero: 'DEV-002', date: today_str, validite: 30,
-        client: clients[1].nom, ref_chantier: chantiers[1].nom,
-        total_ht: 26667, total_tva: 5333, total_ttc: 32000,
-        statut: 'Envoyé', lignes: JSON.stringify([
-          { id:'l1', type:'ligne', designation:'Terrassement et fondations', qte:1, unite:'forfait', pu_ht:8000, tva:20 },
-          { id:'l2', type:'ligne', designation:'Structure et charpente', qte:1, unite:'forfait', pu_ht:12000, tva:20 },
-          { id:'l3', type:'ligne', designation:'Toiture et vitrages', qte:1, unite:'forfait', pu_ht:6667, tva:20 },
-        ]), created_at: today_str },
+      makeQuote('DEMO-001',clients[0],chantiers[0],'Accepté',[line('Démolition et dépose',1,'forfait',1200),line('Carrelage sol',68,'m²',85),line('Peinture 2 couches',120,'m²',22),line('Fournitures et matériaux',1,'forfait',5796.67)]),
+      makeQuote('DEMO-002',clients[1],chantiers[1],'Envoyé',[line('Terrassement et fondations',1,'forfait',8000),line('Structure et charpente',1,'forfait',12000),line('Toiture et vitrages',1,'forfait',6666.67)])
     ];
-    await SB.from('devis_docs').insert(devis);
-
-    // Recharger les données
+    for (const [table,rows] of [['clients',clients],['chantiers',chantiers],['stocks',stocks],['devis_docs',devis]]) {
+      const result = await SB.from(table).insert(rows);
+      if (result.error) throw new Error(table + ': ' + result.error.message);
+      inserted += rows.length;
+    }
     await loadAll();
-    hideLoader();
-    toast('✅ Données démo chargées ! Explorez librement.');
+    toast('Données fictives chargées : 2 clients, 3 chantiers, 5 articles et 2 devis.');
     go('dashboard');
-
   } catch(e) {
+    toast('Chargement démo interrompu : ' + e.message + (inserted ? ' (' + inserted + ' exemples déjà enregistrés ; vérifiez le compte avant de recommencer.)' : ''), 'error');
+  } finally {
+    _execLoadDemo.running = false;
     hideLoader();
-    toast('Erreur lors du chargement démo : ' + e.message, 'error');
   }
 }
 
@@ -8330,8 +8374,8 @@ function ctBudgetConfirmOrder(fnStr) {
 }
 
 // ─── 3. CGV / MENTIONS LÉGALES ──────────────────────────────────
-function pgLegal() {
-  setContent(`
+function legalPageHTML() {
+  return `
     <div class="page-header"><div class="page-title">📄 CGV & Mentions légales</div></div>
     <div style="max-width:860px;margin:0 auto">
 
@@ -8402,7 +8446,18 @@ function pgLegal() {
         <button class="btn btn-ghost w-full" style="margin-top:10px" onclick="go('rgpd')">→ Gérer mes données personnelles</button>
       </div>
     </div>
-  `);
+  `;
+}
+function pgLegal(){setContent(legalPageHTML());}
+function openAuthLegal(section){
+  const dialog=$('auth-legal-dialog'), body=$('auth-legal-content');
+  const template=document.createElement('template');template.innerHTML=legalPageHTML();
+  const cards=template.content.querySelectorAll('.card');
+  const selected=cards[section==='privacy'?3:2];
+  $('auth-legal-title').textContent=section==='privacy'?'Politique de confidentialité':'Conditions générales de vente';
+  body.replaceChildren(selected?selected.cloneNode(true):document.createTextNode('Document indisponible.'));
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
 }
 
 
@@ -9632,10 +9687,7 @@ async function ocrTicket() {
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-    var resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01'},
-      body:JSON.stringify({
+    var resp = await bpAIRequest({body:JSON.stringify({
         model:'claude-haiku-4-5-20251001',
         max_tokens:300,
         messages:[{role:'user',content:[
@@ -9843,6 +9895,17 @@ async function confirmLeaveTeam() {
     </div>
     <button class="bps-close" onclick="bpsToggle()" aria-label="Fermer">×</button>
   </div>
+  <div style="padding:8px 12px;border-bottom:1px solid var(--border)">
+    <label for="bp-agent-mode" style="font-size:11px">Mode d’assistance IA</label>
+    <select id="bp-agent-mode" onchange="if(!_bpsLoading){_bpsHistory=[];document.getElementById('bps-messages').textContent='';_bpsWelcome();}">
+      <option value="support">Bob — Support</option>
+      <option value="commercial">Commercial — devis et suivi</option>
+      <option value="chantier">Conducteur — chantiers et marges</option>
+      <option value="admin">Administratif — facturation et suivi</option>
+      <option value="logistique">Logistique — stocks et approvisionnement</option>
+    </select>
+    <small style="font-size:10px">Indicateurs agrégés du compte transmis au service IA. Conseils à vérifier.</small>
+  </div>
   <div class="bps-messages" id="bps-messages"></div>
   <div class="bps-suggestions" id="bps-suggestions">
     <button class="bps-sug" onclick="bpsSend('Comment créer un devis ?')">📄 Créer un devis</button>
@@ -9875,7 +9938,7 @@ async function confirmLeaveTeam() {
 <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
 /* ══════════════════════════════════════════════════════════════════
    AGENT IA SUPPORT — Logic
-   Utilise l'API Anthropic /v1/messages via fetch (clé publique safe)
+   Utilise le proxy IA authentifié côté serveur
    Contexte injecté : métier, page courante, plan, nb chantiers
    ══════════════════════════════════════════════════════════════════ */
 
@@ -9885,9 +9948,15 @@ var _bpsHistory   = []; // conversation multi-tour
 var _bpsBadgeSeen = false;
 
 // ── Config ─────────────────────────────────────────────────────────────
-// ⚠️  Remplacez par votre clé Anthropic (créez une clé restreinte
-//    sur console.anthropic.com → ne jamais mettre une clé Admin ici)
-var BPS_API_KEY = 'REMPLACER_CLE_ANTHROPIC';
+async function bpAIRequest(options) {
+  const {data,error} = await SB.auth.getSession();
+  const token=data && data.session && data.session.access_token;
+  if(error || !token) throw new Error('Connectez-vous pour utiliser les fonctions IA.');
+  return fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/chat-proxy',{
+    method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+    body:options.body
+  });
+}
 
 // Système prompt : personnalité + connaissances BatiPilot
 function _bpsSystemPrompt() {
@@ -9910,11 +9979,23 @@ function _bpsSystemPrompt() {
     "- Mode terrain (conducteur) : notes, photos, chrono, planning",
     "- Mode hors-ligne : tout fonctionne en mode avion, sync à la reconnexion",
     "- Données : export complet JSON/CSV en 1 clic depuis Mes données > RGPD",
-    "- Abonnement : 30j gratuits, puis Solo 39 EUR/mois ou Team 79 EUR/mois",
+    "- Abonnement : 30j gratuits, puis Solo 39 EUR/mois, Pro 69 EUR/mois ou Team 99 EUR/mois",
     "",
     "Si la question dépasse tes connaissances, oriente vers contact@batipilot.fr.",
     "Ne réponds JAMAIS à des questions hors du contexte BatiPilot ou BTP.",
   ];
+  var mode = (document.getElementById('bp-agent-mode') || {}).value || 'support';
+  var d = (typeof D !== 'undefined' && D) ? D : {};
+  var items = function(k){return Array.isArray(d[k]) ? d[k] : [];};
+  var sum = function(a,k){return a.reduce(function(t,x){return t+(Number(x[k])||0);},0);};
+  var modes = {
+    commercial: "Aide au suivi des devis. Indicateurs : "+items('devis_docs').length+" devis, "+items('devis_docs').filter(function(x){return x.statut==='Envoyé';}).length+" envoyés.",
+    chantier: "Aide à prioriser les chantiers. Indicateurs : "+items('chantiers').length+" chantiers, budget devis total "+sum(items('chantiers'),'devis')+" EUR, coûts matériaux "+sum(items('chantiers'),'cout_mat')+" EUR.",
+    admin: "Aide au suivi des factures et justificatifs. Indicateurs : "+items('factures_client').length+" factures client. Pas d'avis comptable ou fiscal.",
+    logistique: "Aide à planifier les approvisionnements. Indicateurs : "+items('stocks').length+" références, "+items('materiaux').length+" lignes de matériaux."
+  };
+  if(modes[mode]) lines.push(modes[mode]);
+  lines.push("Conseils uniquement : ne prétends pas exécuter des actions ni inventer de données. Demande les précisions manquantes.");
   return lines.join("\n");
 }
 
@@ -10011,34 +10092,8 @@ async function bpsSend(userMsg) {
   var typingEl = _bpsShowTyping();
 
   try {
-    if (BPS_API_KEY.includes('REMPLACER')) {
-      // Mode démo sans clé API : réponses statiques pour montrer l'UX
-      await new Promise(function(r){ setTimeout(r, 900); });
-      if (typingEl) typingEl.remove();
-      var demoAnswers = {
-        'devis':   'Pour créer un devis, allez dans Devis → "+ Nouveau devis". Renseignez le client, les lignes de travaux et cliquez sur "Générer PDF". Il inclut automatiquement vos mentions légales BTP. 📄',
-        'chantier': 'Dans Chantiers, cliquez sur "+ Nouveau chantier". Renseignez le nom, le client et le budget estimé. Vous pourrez ensuite ajouter des matériaux et suivre la marge en temps réel. 🚧',
-        'hors-ligne': 'BatiPilot fonctionne intégralement en mode avion ! Les actions (ajout, modif, suppression) sont stockées localement et synchronisées automatiquement à la reconnexion. 📶',
-        'export':   'Allez dans Paramètres → Mes données → "Export complet JSON". Toutes vos données (chantiers, clients, devis, factures…) sont téléchargées en un clic. Vous en êtes propriétaire. ⬇️',
-        'facture':  'Les factures se créent depuis un chantier ou directement dans Finances. Elles intègrent les mentions LME obligatoires (pénalités de retard, indemnité 40€). ✅',
-      };
-      var answer = 'Je suis en mode démonstration (clé API non configurée). Configurez BPS_API_KEY dans le code pour des réponses IA. Contactez contact@batipilot.fr pour toute question urgente.';
-      for (var key in demoAnswers) {
-        if (userMsg.toLowerCase().includes(key)) { answer = demoAnswers[key]; break; }
-      }
-      _bpsAddMsg(answer, 'bot');
-      _bpsHistory.push({ role: 'assistant', content: answer });
-    } else {
-      // Appel réel à l'API Anthropic
-      var response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type':         'application/json',
-          'x-api-key':            BPS_API_KEY,
-          'anthropic-version':    '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
-        },
-        body: JSON.stringify({
+    {
+      var response = await bpAIRequest({body:JSON.stringify({
           model:      'claude-haiku-4-5-20251001', // Haiku : ultra-rapide + économique pour le support
           max_tokens: 300,                          // Court = réponses directes et rapides
           system:     _bpsSystemPrompt(),
