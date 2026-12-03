@@ -680,6 +680,11 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
   input,select,textarea,.devis-line input,table input,table select{min-width:0;max-width:100%;font-size:16px!important;}
   .form-row-2,.form-row-3,.form-row-4,.grid-2{grid-template-columns:minmax(0,1fr);}
   #content [style*="grid-template-columns:1fr 220px"],#content [style*="grid-template-columns:1fr 260px"],.modal [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:minmax(0,1fr)!important;}
+  #content [style*="grid-template-columns:1fr 1fr"]:not(.kpi-grid){grid-template-columns:minmax(0,1fr)!important;}
+  #content [style*="grid-template-columns:repeat(4,1fr)"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  #content .page-header>.flex{min-width:0;max-width:100%;flex-wrap:wrap;}
+  #appro-sel,#stock-cat,#stock-search,#f-search,#f-etat,#f-equipe{min-width:0!important;width:100%!important;}
+  #content .flex:has(>#stock-search){flex-wrap:wrap;}
   .table-wrapper{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;}
   #content table:not(.table-wrapper table),#ct-content table:not(.table-wrapper table),.modal table:not(.table-wrapper table){display:block;min-width:0;max-width:100%;overflow-x:auto;}
   .modal-overlay{overflow:hidden;}
@@ -2285,7 +2290,22 @@ const $=id=>document.getElementById(id);
 function setContent(h){
   const el = $('content');
   if (!el) return;
-  el.innerHTML = h;
+  const active = document.activeElement;
+  const search = active && ['f-search','stock-search'].includes(active.id) ? active : null;
+  const oldRow = search && search.parentElement;
+  if(oldRow && oldRow.parentElement===el){
+    const template=document.createElement('template');template.innerHTML=h;
+    const nextSearch=template.content.querySelector('#'+search.id);
+    const nextRow=nextSearch && nextSearch.parentElement;
+    if(nextRow && nextRow.parentNode===template.content){
+      for(const node of [...el.childNodes]) if(node!==oldRow)node.remove();
+      let passed=false;
+      for(const node of [...template.content.childNodes]){
+        if(node===nextRow){passed=true;continue;}
+        if(passed)el.appendChild(node);else el.insertBefore(node,oldRow);
+      }
+    }else el.innerHTML=h;
+  }else el.innerHTML=h;
   el.querySelectorAll('[data-go]').forEach(btn => {
     btn.addEventListener('click', () => go(btn.dataset.go));
   });
@@ -3289,13 +3309,13 @@ function pgChantiers(){
     +'<div class="flex gap-3 mb-6" style="flex-wrap:wrap">'
     +'<select id="f-etat" onchange="pgChantiers()" style="width:auto;min-width:140px"><option value="">Tous états</option><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select>'
     +'<select id="f-equipe" onchange="pgChantiers()" style="width:auto;min-width:160px"><option value="">Toutes équipes</option>'+equipeOpts+'</select>'
-    +'<input id="f-search" type="search" placeholder="🔍 Rechercher chantier / client..." onkeyup="pgChantiers()" style="width:auto;min-width:200px">'
+    +'<input id="f-search" type="search" placeholder="🔍 Rechercher chantier / client..." oninput="if(!event.isComposing)pgChantiers()" style="width:auto;min-width:200px">'
     +'</div>'
     +'<div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)">'
     +'<table><thead><tr><th>Chantier / Devis</th><th>État</th><th>Équipe</th><th>Dates</th><th>Montant TTC</th><th>Marge</th><th></th></tr></thead>'
     +'<tbody>'+tbody+'</tbody></table></div></div>'
   );
-  if(fE){const e=$('f-etat');if(e)e.value=fE;}if(fQ){const e=$('f-equipe');if(e)e.value=fQ;}if(fS){const e=$('f-search');if(e)e.value=fS;}
+  if(fE){const e=$('f-etat');if(e)e.value=fE;}if(fQ){const e=$('f-equipe');if(e)e.value=fQ;}if(fS){const e=$('f-search');if(e&&e!==document.activeElement)e.value=fS;}
   // Event delegation
   const tbl=document.querySelector('#content .table-wrapper');
   if(tbl)tbl.addEventListener('click',function(e){
@@ -4396,8 +4416,8 @@ function pgStock(){
   const tbody=stocks.length?stocks.map(s=>{const al=+s.qte<=(+s.seuil||0);return`<tr${al?' style="background:var(--danger-soft)"':''}><td class="td-mono" style="font-size:11px">${s.ref||'—'}</td><td><strong>${s.libelle}</strong>${s.fournisseur?`<br><span class="td-muted text-sm">📦 ${s.fournisseur}</span>`:''}</td><td><span class="badge badge-copper">${s.categorie||'—'}</span></td><td class="td-mono" style="color:${al?'var(--danger)':'inherit'};font-weight:${al?700:400}">${s.qte} ${s.unite||''} ${al?`<span class="badge ${+s.qte===0?'badge-red':'badge-orange'}">${+s.qte===0?'Rupture':'Bas'}</span>`:''}</td><td class="td-mono">${eur(s.prix_achat)}</td><td class="td-mono">${eur((+s.qte||0)*(+s.prix_achat||0))}</td><td class="td-muted">${s.seuil||0}</td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="modalStock('${s.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" title="Entrée" onclick="ajuster('${s.id}','entree')">📥</button><button class="btn btn-ghost btn-icon btn-sm" title="Sortie chantier" onclick="ajuster('${s.id}','sortie')">📤</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delStock('${s.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">Stock vide</div></div></td></tr>`;
   const mvs=D.mouvements.slice(0,10);
   const mvsH=mvs.length?`<div class="table-wrapper" style="border:none"><table><thead><tr><th>Date</th><th>Article</th><th>Type</th><th>Qté</th><th>Chantier / Motif</th></tr></thead><tbody>${mvs.map(m=>`<tr><td class="td-muted">${fdate(m.date)}</td><td><strong>${m.libelle||'—'}</strong>${m.ref?` <span class="td-muted">(${m.ref})</span>`:''}</td><td><span class="badge ${m.type==='Entrée'?'badge-green':'badge-orange'}">${m.type}</span></td><td class="td-mono">${m.qte}</td><td class="td-muted">${m.chantier||'—'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="text-muted text-sm" style="padding:16px">Aucun mouvement enregistré.</div>`;
-  setContent(`<div class="page-header"><div class="page-title">Stock Dépôt</div></div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Références</div><div class="kpi-value">${D.stocks.length}</div></div><div class="kpi-card"><div class="kpi-label">Valeur totale</div><div class="kpi-value" style="font-size:18px">${eur(valTotal)}</div></div><div class="kpi-card ${alertes.length>0?'red':'green'}"><div class="kpi-label">Alertes</div><div class="kpi-value" style="color:${alertes.length>0?'var(--danger)':'var(--success)'}">${alertes.length}</div></div></div><div class="flex gap-3 mb-4"><select id="stock-cat" onchange="pgStock()" style="width:auto;min-width:160px"><option value="">Toutes catégories</option>${D.settings.categories.map(c=>`<option>${c}</option>`).join('')}</select><input id="stock-search" type="search" placeholder="🔍 Ref ou libellé..." onkeyup="pgStock()" style="width:auto;min-width:200px"></div><div class="card mb-6" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Réf.</th><th>Libellé / Fournisseur</th><th>Catégorie</th><th>Quantité</th><th>Prix Achat</th><th>Valeur</th><th>Seuil</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div><div class="card"><div class="card-title">📋 Historique des mouvements (${D.mouvements.length})</div>${mvsH}</div>`);
-  if(catF){const e=$('stock-cat');if(e)e.value=catF;}if(searchF){const e=$('stock-search');if(e)e.value=searchF;}
+  setContent(`<div class="page-header"><div class="page-title">Stock Dépôt</div></div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Références</div><div class="kpi-value">${D.stocks.length}</div></div><div class="kpi-card"><div class="kpi-label">Valeur totale</div><div class="kpi-value" style="font-size:18px">${eur(valTotal)}</div></div><div class="kpi-card ${alertes.length>0?'red':'green'}"><div class="kpi-label">Alertes</div><div class="kpi-value" style="color:${alertes.length>0?'var(--danger)':'var(--success)'}">${alertes.length}</div></div></div><div class="flex gap-3 mb-4"><select id="stock-cat" onchange="pgStock()" style="width:auto;min-width:160px"><option value="">Toutes catégories</option>${D.settings.categories.map(c=>`<option>${c}</option>`).join('')}</select><input id="stock-search" type="search" placeholder="🔍 Ref ou libellé..." oninput="if(!event.isComposing)pgStock()" style="width:auto;min-width:200px"></div><div class="card mb-6" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Réf.</th><th>Libellé / Fournisseur</th><th>Catégorie</th><th>Quantité</th><th>Prix Achat</th><th>Valeur</th><th>Seuil</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div><div class="card"><div class="card-title">📋 Historique des mouvements (${D.mouvements.length})</div>${mvsH}</div>`);
+  if(catF){const e=$('stock-cat');if(e)e.value=catF;}if(searchF){const e=$('stock-search');if(e&&e!==document.activeElement)e.value=searchF;}
 }
 function modalStock(id=null){const s=id?D.stocks.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Référence</label><input id="st-ref" value="${s?.ref||''}"></div><div class="form-group"><label>Libellé *</label><input id="st-lib" value="${s?.libelle||''}"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Catégorie</label><select id="st-cat">${catOpts(s?.categorie)}</select></div><div class="form-group"><label>Quantité</label><input id="st-qte" type="number" min="0" step="0.01" value="${s?.qte||0}"></div><div class="form-group"><label>Unité</label><input id="st-u" value="${s?.unite||''}"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Prix achat HT</label><input id="st-pu" type="number" min="0" step="0.01" value="${s?.prix_achat||0}"></div><div class="form-group"><label>Seuil alerte</label><input id="st-seuil" type="number" min="0" value="${s?.seuil||0}"></div><div class="form-group"><label>Fournisseur</label><input id="st-fourn" value="${s?.fournisseur||''}"></div></div>`;modal(id?'Modifier':'Nouvel article',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveStock('${id||''}')">💾 Enregistrer</button>`);}
 async function saveStock(id){const lib=$('st-lib').value.trim();if(!lib){toast('Libellé obligatoire','error');return;}
