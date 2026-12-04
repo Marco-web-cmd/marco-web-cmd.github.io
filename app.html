@@ -2342,7 +2342,7 @@ function statB(s){const m={'À commander':'badge-blue','Commandé':'badge-orange
 function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-blue','Accepté':'badge-green','Refusé':'badge-red'};return`<span class="badge ${m[s]||'badge-gray'} badge-clickable" onclick="cycleDevisStatut('${dvId}')" title="Cliquer pour changer">${s||'Brouillon'}</span>`;}
 function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams)).map(t=>`<option value="${t}"${t===sel?' selected':''}>${t}</option>`).join('');}
 function catOpts(sel=''){return D.settings.categories.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c}</option>`).join('');}
-function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.innerHTML=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
+function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.textContent=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+String(msg??'');c.appendChild(t);setTimeout(()=>t.remove(),3500);}
 function modal(title,body,foot='',large=false){const m=$('modal-body');m.className='modal'+(large?' modal-lg':'');m.innerHTML=`<div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;$('modal-overlay').classList.add('open');}
 function closeModal(){$('modal-overlay').classList.remove('open');}
 
@@ -2792,6 +2792,8 @@ async function loadAll(){
    Appelé après launchApp() pour ne pas retarder le premier affichage.
    Peut être rappelé pour rafraîchir un module spécifique. */
 async function loadLazyData(module) {
+  if(!USER?.id)return;
+  const owner=D.team?.owner_id||USER.id,sessionUser=USER.id;
   function sq(q){ return q.catch(() => ({data:null,error:true})); }
   var now = new Date();
   // Fenêtre glissante : 90 jours pour notes/mouvements, mois courant pour time_entries
@@ -2800,17 +2802,18 @@ async function loadLazyData(module) {
 
   try {
     const [mvr, ncr, blr, er, tr] = await Promise.all([
-      sq(SB.from('mouvements').select('*').eq('user_id',USER.id)
+      sq(SB.from('mouvements').select('*').eq('user_id',owner)
          .gte('created_at', d90).order('created_at',{ascending:false}).range(0,199)),
-      sq(SB.from('notes_chantier').select('*').eq('user_id',USER.id)
+      sq(SB.from('notes_chantier').select('*').eq('user_id',owner)
          .gte('created_at', d90).order('created_at',{ascending:false}).range(0,299)),
-      sq(SB.from('bl_items').select('*').eq('user_id',USER.id)
+      sq(SB.from('bl_items').select('*').eq('user_id',owner)
          .order('created_at',{ascending:false}).range(0,199)),
-      sq(SB.from('employees').select('*').eq('user_id',USER.id)
+      sq(SB.from('employees').select('*').eq('user_id',owner)
          .order('created_at',{ascending:false})),
-      sq(SB.from('time_entries').select('*').eq('user_id',USER.id)
+      sq(SB.from('time_entries').select('*').eq('user_id',owner)
          .gte('date_travail', moisDebut).order('date_travail',{ascending:false}).range(0,499)),
     ]);
+    if(USER?.id!==sessionUser||(D.team?.owner_id||sessionUser)!==owner)return;
     if (!mvr.error)  D.mouvements     = mvr.data || D.mouvements;
     if (!ncr.error)  D.notes_chantier = ncr.data || D.notes_chantier;
     if (!blr.error)  D.bl_items       = blr.data || D.bl_items;
@@ -3003,10 +3006,10 @@ async function upsert(table, row) {
 async function recalcChantier(cid){const c=D.chantiers.find(x=>x.id===cid);if(!c)return;const mats=D.materiaux.filter(m=>m.chantier_id===cid);c.cout_mat=mats.reduce((a,m)=>a+(+m.total||0),0);c.marge=bpSiteMargin(c);try{await SB.from('chantiers').update({cout_mat:c.cout_mat,marge:c.marge}).eq('id',cid).eq('user_id',USER.id);}catch(e){toast('Erreur sync marge : '+e.message,'error');}}
 
 // ── ONBOARDING ────────────────────────────────────
-function obRenderMetrics(){const el=$('ob-metrics-list');if(!el)return;el.innerHTML=OB.metrics.map((m,i)=>`<div class="metric-row"><div class="form-group" style="margin:0"><label>Métrique ${i+1}</label><input placeholder="Ex: Sol m², Nb prises..." value="${m.label}" oninput="OB.metrics[${i}].label=this.value"></div><div class="form-group" style="margin:0"><label>Unité</label><input placeholder="m², h..." value="${m.unit}" oninput="OB.metrics[${i}].unit=this.value"></div><div style="align-self:flex-end;padding-bottom:2px"><button class="btn btn-ghost btn-sm" onclick="OB.metrics.splice(${i},1);obRenderMetrics()" style="color:var(--danger);padding:6px">×</button></div></div>`).join('');}
+function obRenderMetrics(){const el=$('ob-metrics-list');if(!el)return;el.innerHTML=OB.metrics.map((m,i)=>`<div class="metric-row"><div class="form-group" style="margin:0"><label>Métrique ${i+1}</label><input placeholder="Ex: Sol m², Nb prises..." value="${esc(m.label)}" oninput="OB.metrics[${i}].label=this.value"></div><div class="form-group" style="margin:0"><label>Unité</label><input placeholder="m², h..." value="${esc(m.unit)}" oninput="OB.metrics[${i}].unit=this.value"></div><div style="align-self:flex-end;padding-bottom:2px"><button class="btn btn-ghost btn-sm" onclick="OB.metrics.splice(${i},1);obRenderMetrics()" style="color:var(--danger);padding:6px">×</button></div></div>`).join('');}
 function obAddMetric(){OB.metrics.push({label:'',unit:''});obRenderMetrics();}
-function obRenderTeams(){const el=$('ob-teams');if(!el)return;el.innerHTML=OB.teams.length?OB.teams.map((t,i)=>`<span class="team-tag">${t} <button onclick="OB.teams.splice(${i},1);obRenderTeams()">×</button></span>`).join(''):'<span class="text-sm text-muted">Aucune équipe</span>';}
-function obRenderCats(){const el=$('ob-cats');if(!el)return;el.innerHTML=OB.cats.map((c,i)=>`<span class="cat-tag">${c} <button onclick="OB.cats.splice(${i},1);obRenderCats()">×</button></span>`).join('');}
+function obRenderTeams(){const el=$('ob-teams');if(!el)return;el.innerHTML=OB.teams.length?OB.teams.map((t,i)=>`<span class="team-tag">${esc(t)} <button onclick="OB.teams.splice(${i},1);obRenderTeams()">×</button></span>`).join(''):'<span class="text-sm text-muted">Aucune équipe</span>';}
+function obRenderCats(){const el=$('ob-cats');if(!el)return;el.innerHTML=OB.cats.map((c,i)=>`<span class="cat-tag">${esc(c)} <button onclick="OB.cats.splice(${i},1);obRenderCats()">×</button></span>`).join('');}
 function obAddTeam(){const v=$('ob-team').value.trim();if(v&&!OB.teams.includes(v)){OB.teams.push(v);obRenderTeams();}$('ob-team').value='';}
 function obAddCat(){const v=$('ob-cat').value.trim();if(v&&!OB.cats.includes(v)){OB.cats.push(v);obRenderCats();}$('ob-cat').value='';}
 function obNext(n){
