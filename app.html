@@ -2316,6 +2316,9 @@ function esc(str){
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
 }
 
+function bpNumber(value, fallback=0){if(value===null||value===undefined||String(value).trim()==='')return fallback;const n=Number(value);return Number.isFinite(n)?n:fallback;}
+function bpCents(value){return Math.round((bpNumber(value)+Number.EPSILON)*100);}
+function bpPaymentStatus(total, payments, previous){const paid=(payments||[]).reduce((a,p)=>a+bpCents(p.montant),0);return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;}
 function uid(){return crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));}
 function eur(n){return(+n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2});}
 function fdate(d){if(!d)return'—';try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR');}catch{return d;}}
@@ -2519,8 +2522,8 @@ async function doSignup() {
       plan: 'gratuit'
     }, { onConflict: 'user_id' }).then(() => {});
   }
-  authMsg('✅ Compte créé ! Un email de confirmation a été envoyé. Vérifiez votre boîte mail puis connectez-vous.', 'success');
   switchTab('login');
+  authMsg('✅ Compte créé ! Vérifiez votre boîte mail puis connectez-vous.', 'success');
   try { $('l-email').value = email; } catch(e) {}
 }
 
@@ -2612,6 +2615,9 @@ async function doUpdatePwd() {
 // Compatibilité ancienne fonction (si appelée ailleurs)
 async function resetPwd() { switchTab('reset'); }
 async function doLogout(){
+  const previousUser=USER?.id,previousOwner=D.team?.owner_id||previousUser;
+  if(previousUser){try{await dbTransaction('cached_data','readwrite',store=>store.delete('app_data:'+previousUser+':'+previousOwner));await dbTransaction('cached_data','readwrite',store=>store.delete('app_data'));}catch(e){}}
+  _syncQueue=[];
   try { await SB.auth.signOut(); } catch(e) {}
   // Purge complète du cache navigateur
   try { localStorage.clear(); } catch(e) {}
@@ -2619,7 +2625,7 @@ async function doLogout(){
   USER = null; _appLoaded = false;
   D.chantiers=[]; D.stocks=[]; D.materiaux=[]; D.clients=[];
   D.mouvements=[]; D.devis_docs=[]; D.factures=[]; D.factures_client=[];
-  D.conducteur_pins=[]; D.notes_chantier=[]; D.bl_items=[]; D.ct_docs=[];
+  D.conducteur_pins=[]; D.notes_chantier=[]; D.bl_items=[]; D.ct_docs=[];D.employees=[];D.time_entries=[];D._loaded=false;D.team={is_member:false,owner_id:null,members:[],member_count:0,role:'owner'};D.settings={company:'',plan:'gratuit',subscription_status:'trial',metrics:[],categories:[],teams:[]};
   if (document.body.classList.contains('ct-mode')) {
     document.body.classList.remove('ct-mode');
     const appCT = $('conducteur-app');
@@ -2907,12 +2913,13 @@ async function saveSetting(){
       } else {
         toast('Erreur sauvegarde : ' + errMsg, 'error');
       }
+      return false;
     } else {
       const sc = $('sidebar-company');
       if(sc) sc.textContent = D.settings.company || 'Mon Entreprise';
-      toast('✅ Paramètres sauvegardés');
+      toast('✅ Paramètres sauvegardés');return true;
     }
-  } catch(e) { toast('Erreur sauvegarde : '+e.message,'error'); hideSync(); }
+  } catch(e) { toast('Erreur sauvegarde : '+e.message,'error'); hideSync();return false; }
 }
 
 async function insert(table, row) {
@@ -3015,7 +3022,7 @@ async function obFinish(){
     trial_ends_at: (function(){ var d=new Date(); d.setDate(d.getDate()+30); return d.toISOString().slice(0,10); })(),
     devis_couleur: '#2D3E8C', devis_acompte: 30,
     devis_conditions: 'Paiement à 30 jours fin de mois.',
-    devis_mentions:   'Devis valable 30 jours. TVA non applicable si micro-entreprise.',
+    devis_mentions:   'Devis valable 30 jours.',
     teams:      OB.teams  || [],
     categories: cats,
     accent_color: '#C0622A',
@@ -3026,7 +3033,8 @@ async function obFinish(){
     qualibat:   '',
   };
 
-  await saveSetting();
+  if(!await saveSetting()){if(launchBtn){launchBtn.disabled=false;launchBtn.textContent='🚀 Lancer BatiPilot';}return;}
+  D._loaded=true;
   $('onboarding').style.display = 'none';
   _appLoaded = false;
   launchApp();
@@ -3354,11 +3362,12 @@ async function saveChantier(id){
   const avancement=+($('m-avancement')?.value||0);
   const reste_a_faire=$('m-raf')?.value||'';
   const data={id:id||uid(),nom,client,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value,date_fin:$('m-fin').value,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
-  data.marge=data.devis-data.cout_mat;closeModal();
-  if(id){const idx=D.chantiers.findIndex(c=>c.id===id);if(idx>=0)D.chantiers[idx]=data;}
-  else{D.chantiers.unshift(data);if(!D.clients.find(c=>c.nom===client)){const nc={id:uid(),nom:client,email:'',tel:'',adresse:'',notes:''};D.clients.push(nc);await insert('clients',nc);}}
-  const ok = await upsert('chantiers', data);
-  if (ok) {
+  data.marge=data.devis-data.cout_mat;
+  const ok=await upsert('chantiers',data);
+  if(ok){
+    closeModal();
+    if(id){const idx=D.chantiers.findIndex(c=>c.id===id);if(idx>=0)D.chantiers[idx]={...D.chantiers[idx],...data};}
+    else{D.chantiers.unshift(data);await ensureClient(client,'','');}
     toast(id ? 'Chantier mis à jour !' : 'Chantier créé !');
     pgChantiers();
   }
@@ -3651,7 +3660,7 @@ function modalDevisEdit(dvId) {
     + '<div class="form-group"><label>Statut</label><select id="dv-statut">'
     + ['Brouillon','Envoyé','Accepté','Refusé'].map(function(s){ return '<option' + (s===dv.statut?' selected':'') + '>' + s + '</option>'; }).join('')
     + '</select></div>'
-    + '<div class="form-group"><label>TVA (%)</label><input id="dv-tva" type="number" value="' + (dv.tva_pct||D.settings.tva||20) + '" min="0" max="100" step="0.1" oninput="$(\'dv-tva-rate\').textContent=this.value;calcDevisTotal()"></div>'
+    + '<div class="form-group"><label>TVA (%)</label><input id="dv-tva" type="number" value="' + (dv.tva_pct??D.settings.tva??20) + '" min="0" max="100" step="0.1" oninput="$(\'dv-tva-rate\').textContent=this.value;calcDevisTotal()"></div>'
     + '</div>'
     + '<div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:14px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)">👤 Client & Chantier</div>'
     + '<div class="form-row form-row-2">'
@@ -3677,7 +3686,7 @@ function modalDevisEdit(dvId) {
     + '<div class="form-group"><label>Acompte à la commande (%)</label><input id="dv-acompte" type="number" min="0" max="100" value="' + (dv.acompte||D.settings.devis_acompte||30) + '"></div>'
     + '<div style="background:var(--bg-input);border-radius:var(--radius-sm);padding:14px 16px;margin-top:8px">'
     + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>Total HT</span><span id="dv-total-ht" style="font-weight:600">0,00 €</span></div>'
-    + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>TVA (<span id="dv-tva-rate">' + (dv.tva_pct||D.settings.tva||20) + '</span>%)</span><span id="dv-total-tva">0,00 €</span></div>'
+    + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>TVA (<span id="dv-tva-rate">' + (dv.tva_pct??D.settings.tva??20) + '</span>%)</span><span id="dv-total-tva">0,00 €</span></div>'
     + '<div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700"><span>Total TTC</span><span id="dv-total-ttc" style="color:var(--accent)">0,00 €</span></div>'
     + '</div>'
     + '<input type="hidden" id="dv-edit-id" value="' + dvId + '">';
@@ -3697,7 +3706,7 @@ async function saveDevisEdit() {
   var dv = D.devis_docs.find(function(x){ return x.id === dvId; });
   if (!dv) return;
   var lignes = devisLines.filter(function(l){ return l && l.desc; });
-  var tva = +($('dv-tva')||{value:20}).value || 20;
+  var tva = bpNumber($('dv-tva')?.value,20);
   var ht = lignes.reduce(function(a,l){ return a + (+l.total||0); }, 0);
   var updates = {
     numero:        ($('dv-num')||{value:''}).value.trim(),
@@ -3716,11 +3725,14 @@ async function saveDevisEdit() {
     total_tva:     +(ht * tva / 100).toFixed(2),
     total_ttc:     +(ht * (1 + tva/100)).toFixed(2),
   };
-  Object.assign(dv, updates);
-  closeModal();
+  if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
   showSync();
-  await SB.from('devis_docs').update(updates).eq('id', dvId).eq('user_id', USER.id);
-  hideSync();
+  try{
+    const res=await SB.from('devis_docs').update(updates).eq('id',dvId).eq('user_id',USER.id).select().single();
+    if(res.error)throw res.error;
+    Object.assign(dv,res.data);closeModal();
+  }catch(e){toast('Enregistrement impossible. Vos saisies sont conservées.','error');return;}
+  finally{hideSync();}
   toast('Devis modifié !');
   pgDevis();
 }
@@ -4183,7 +4195,7 @@ function addDevisLine(){
 }
 function calcDevisTotal(){
   const ht=(devisLines||[]).filter(Boolean).reduce((a,l)=>a+(+l.total||0),0);
-  const tv=+($('dv-tva')?.value||D.settings.tva||20)/100;
+  const tv=bpNumber($('dv-tva')?.value,D.settings.tva??20)/100;
   if($('dv-tot-ht'))$('dv-tot-ht').textContent=eur(ht);
   if($('dv-tot-tva'))$('dv-tot-tva').textContent=eur(ht*tv);
   if($('dv-tot-ttc'))$('dv-tot-ttc').textContent=eur(ht*(1+tv));
@@ -4195,13 +4207,8 @@ async function ensureClient(nom,adresse,ville){
   if(D.clients.find(c=>c.nom===nom))return; // déjà présent
   const adr=[adresse,ville].filter(Boolean).join(', ');
   const nc={id:uid(),nom,email:'',tel:'',adresse:adr,notes:''};
-  D.clients.push(nc);
   const saved=await insert('clients',nc);
-  if(saved){
-    // Remplacer l'objet local par celui retourné (avec id Supabase)
-    const idx=D.clients.findIndex(c=>c.id===nc.id);
-    if(idx>=0)D.clients[idx]=saved;
-  }
+  if(saved)D.clients.push(saved);
 }
 
 async function saveDevis(doClose=true){
@@ -4209,10 +4216,11 @@ async function saveDevis(doClose=true){
   if(!checkLimit('devis', D.devis_docs ? D.devis_docs.length : (D.bl_items||[]).filter(x=>x.type==='devis').length)) return;
   const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0));
   const ht=lines.reduce((a,l)=>a+(+l.total||0),0);
-  const tv=+($('dv-tva')?.value||D.settings.tva||20)/100;
+  const tv=bpNumber($('dv-tva')?.value,D.settings.tva??20)/100;
   const clientNom=($('dv-client')?.value||'').trim();
   const refChantier=($('dv-ref')?.value||'').trim();
   const nomChantier=refChantier||clientNom||('Devis '+($('dv-num')?.value||'').trim());
+  if(!clientNom||!($('dv-num')?.value||'').trim()||!lines.length||!Number.isFinite(ht)||tv<0||tv>1){toast('Vérifiez le client, le numéro, les lignes et la TVA.','error');return null;}
 
   // ── ÉTAPE 1 : Trouver ou créer le chantier D'ABORD ──────────────
   let chantierId=null;
@@ -4274,9 +4282,9 @@ async function saveDevis(doClose=true){
     conditions:($('dv-conditions')?.value||D.settings.devis_conditions||'')
   };
 
-  if(doClose)closeModal();
   const saved=await insert('devis_docs',data);
   if(!saved)return null;
+  if(doClose)closeModal();
   D.devis_docs.unshift(saved);
 
   if(chantierNom)toast('✅ Devis + chantier "'+chantierNom+'" enregistrés');
@@ -4319,13 +4327,7 @@ function doSendEmail(dvId){
     window.location.href='mailto:'+to+'?subject='+subject+'&body='+body;
     closeModal();
     toast('Messagerie ouverte — Pensez à attacher le PDF !','success');
-    // Marquer comme envoyé automatiquement
-    const dv=D.devis_docs.find(x=>x.id===dvId);
-    if(dv&&dv.statut==='Brouillon'){
-      dv.statut='Envoyé';
-      SB.from('devis_docs').update({statut:'Envoyé'}).eq('id',dvId).eq('user_id',USER.id);
-      if(D.page==='devis')pgDevis();
-    }
+    // L'ouverture de la messagerie ne prouve pas l'envoi.
   },800);
 }
 async function saveAndPrintDevis(){
@@ -4345,7 +4347,7 @@ function modalFactureCreate(chantierId){
 }
 async function saveFacture(){
   const data={id:uid(),numero:$('fa-num').value.trim(),date:$('fa-date').value,fournisseur:$('fa-fourn').value.trim(),chantier_id:$('fa-ch').value||null,montant:+$('fa-mont').value||0,categorie:$('fa-cat').value,payee:$('fa-payee').value==='true',ref:$('fa-ref').value.trim(),notes:$('fa-notes').value};
-  closeModal();const saved=await insert('factures',data);if(saved){D.factures.unshift(saved);toast('Facture enregistrée !');}
+  const saved=await insert('factures',data);if(saved){closeModal();D.factures.unshift(saved);toast('Facture enregistrée !');}
 }
 
 // ── APPRO ─────────────────────────────────────────
@@ -4374,9 +4376,8 @@ async function saveMat(){
   if(!des){toast('Désignation obligatoire','error');return;}
   const cid=$('mat-ch').value,qte=+$('mat-qte').value||0,pu=+$('mat-pu').value||0;
   const mat={id:uid(),chantier_id:cid,ref:$('mat-ref').value.trim(),designation:des,qte,prix_u:pu,total:qte*pu,unite:$('mat-u').value.trim(),source:$('mat-src').value,statut:$('mat-stat').value};
-  closeModal();
-  D.materiaux.unshift(mat);
-  await insert('materiaux',mat);
+  const saved=await insert('materiaux',mat);if(!saved)return;
+  closeModal();D.materiaux.unshift(saved);
   await recalcChantier(cid);
   // Alerte budget matériaux
   const ch=D.chantiers.find(c=>c.id===cid);
@@ -4422,7 +4423,7 @@ function pgStock(){
 function modalStock(id=null){const s=id?D.stocks.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Référence</label><input id="st-ref" value="${s?.ref||''}"></div><div class="form-group"><label>Libellé *</label><input id="st-lib" value="${s?.libelle||''}"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Catégorie</label><select id="st-cat">${catOpts(s?.categorie)}</select></div><div class="form-group"><label>Quantité</label><input id="st-qte" type="number" min="0" step="0.01" value="${s?.qte||0}"></div><div class="form-group"><label>Unité</label><input id="st-u" value="${s?.unite||''}"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Prix achat HT</label><input id="st-pu" type="number" min="0" step="0.01" value="${s?.prix_achat||0}"></div><div class="form-group"><label>Seuil alerte</label><input id="st-seuil" type="number" min="0" value="${s?.seuil||0}"></div><div class="form-group"><label>Fournisseur</label><input id="st-fourn" value="${s?.fournisseur||''}"></div></div>`;modal(id?'Modifier':'Nouvel article',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveStock('${id||''}')">💾 Enregistrer</button>`);}
 async function saveStock(id){const lib=$('st-lib').value.trim();if(!lib){toast('Libellé obligatoire','error');return;}
   // Bloquer si plan gratuit et limite stock atteinte (création seulement)
-  if(!id && !checkLimit('stocks', D.stocks.length)) return;const data={id:id||uid(),ref:$('st-ref').value.trim(),libelle:lib,categorie:$('st-cat').value,qte:+$('st-qte').value||0,unite:$('st-u').value.trim(),prix_achat:+$('st-pu').value||0,seuil:+$('st-seuil').value||0,fournisseur:$('st-fourn').value.trim()};closeModal();if(id){const idx=D.stocks.findIndex(s=>s.id===id);if(idx>=0)D.stocks[idx]=data;}else D.stocks.push(data);await upsert('stocks',data);toast(id?'Mis à jour !':'Article ajouté !');pgStock();}
+  if(!id && !checkLimit('stocks', D.stocks.length)) return;const data={id:id||uid(),ref:$('st-ref').value.trim(),libelle:lib,categorie:$('st-cat').value,qte:+$('st-qte').value||0,unite:$('st-u').value.trim(),prix_achat:+$('st-pu').value||0,seuil:+$('st-seuil').value||0,fournisseur:$('st-fourn').value.trim()};if(!await upsert('stocks',data))return;closeModal();if(id){const idx=D.stocks.findIndex(x=>x.id===id);if(idx>=0)D.stocks[idx]={...D.stocks[idx],...data};}else D.stocks.push(data);toast(id?'Mis à jour !':'Article ajouté !');pgStock();}
 function ajuster(id,typeForce=null){
   const s=D.stocks.find(x=>x.id===id);if(!s)return;
   const chOpts=D.chantiers.map(c=>`<option value="${c.nom}">${c.nom} — ${c.client||''}</option>`).join('');
@@ -4498,7 +4499,7 @@ function detailClient(id){
 function modalClient(id=null){const cl=id?D.clients.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="cl-nom" value="${cl?.nom||''}"></div><div class="form-group"><label>Email</label><input id="cl-email" type="email" value="${cl?.email||''}"></div></div><div class="form-row form-row-2"><div class="form-group"><label>Téléphone</label><input id="cl-tel" type="tel" value="${cl?.tel||''}"></div><div class="form-group"><label>Adresse</label><input id="cl-adr" value="${cl?.adresse||''}"></div></div><div class="form-group"><label>Notes</label><textarea id="cl-notes">${cl?.notes||''}</textarea></div>`;modal(id?'Modifier':'Nouveau client',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveClient('${id||''}')">💾 Enregistrer</button>`);}
 async function saveClient(id){const nom=$('cl-nom').value.trim();if(!nom){toast('Nom obligatoire','error');return;}
   // Bloquer si plan gratuit et limite clients atteinte (création seulement)
-  if(!id && !checkLimit('clients', D.clients.length)) return;const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),notes:$('cl-notes').value.trim()};closeModal();if(id){const idx=D.clients.findIndex(c=>c.id===id);if(idx>=0)D.clients[idx]=data;}else D.clients.push(data);await upsert('clients',data);toast(id?'Mis à jour !':'Client ajouté !');pgClients();}
+  if(!id && !checkLimit('clients', D.clients.length)) return;const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),notes:$('cl-notes').value.trim()};if(!await upsert('clients',data))return;closeModal();if(id){const idx=D.clients.findIndex(x=>x.id===id);if(idx>=0)D.clients[idx]={...D.clients[idx],...data};}else D.clients.push(data);toast(id?'Mis à jour !':'Client ajouté !');pgClients();}
 async function delClient(id){ delClientSafe(id); }
 
 // ── PLANNING CALENDRIER ───────────────────────────
@@ -4565,7 +4566,7 @@ function pgAbonnement(){
     <span style="font-size:24px">🎁</span>
     <div>
       <strong style="font-size:15px">Offre de lancement — 30 jours gratuits</strong><br>
-      <span style="opacity:0.9;font-size:13px">Aucune carte bancaire requise pour démarrer. Accès complet pendant 30 jours. Résiliation en 1 clic, sans engagement.</span>
+      <span style="opacity:0.9;font-size:13px">Aucune carte bancaire requise pour démarrer. Accès complet pendant 30 jours. Résiliation sans engagement — contactez le support.</span>
       <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
         <span style="background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:20px;font-size:12px">✅ Chantiers illimités</span>
         <span style="background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:20px;font-size:12px">✅ Devis PDF</span>
@@ -4794,7 +4795,7 @@ async function saveCmpSettings(){
   D.settings.siret   = $('s-sir').value.trim();
   D.settings.tva_num = ($('s-tva-num') ? $('s-tva-num').value.trim() : '');
   D.settings.logo    = $('s-logo').value.trim();
-  D.settings.tva     = +$('s-tva').value || 20;
+  D.settings.tva     = bpNumber($('s-tva').value,20);
   applyAccent();
   await saveSetting();
   var sc = document.getElementById('sidebar-company');
@@ -5077,7 +5078,7 @@ function buildDevisHTML(dvId){
       +'<div style="padding:20px 24px">'
         +'<div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:'+col+';margin-bottom:12px">Récapitulatif</div>'
         +'<div style="display:flex;justify-content:space-between;margin-bottom:7px;font-size:12px"><span style="color:#777">Total HT</span><span style="font-family:monospace;font-weight:500">'+eur(dv.total_ht)+'</span></div>'
-        +'<div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:12px;padding-bottom:12px;border-bottom:1px solid #eee"><span style="color:#777">TVA ('+( dv.tva_pct||20)+'%)</span><span style="font-family:monospace">'+eur(dv.total_tva)+'</span></div>'
+        +'<div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:12px;padding-bottom:12px;border-bottom:1px solid #eee"><span style="color:#777">TVA ('+( dv.tva_pct??20)+'%)</span><span style="font-family:monospace">'+eur(dv.total_tva)+'</span></div>'
         +'<div style="background:'+col+';border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center">'
           +'<span style="color:rgba(255,255,255,0.85);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px">Total TTC</span>'
           +'<span style="color:#fff;font-size:20px;font-weight:900;font-family:monospace;letter-spacing:-0.5px">'+eur(dv.total_ttc)+'</span>'
@@ -5989,7 +5990,7 @@ function getLimits() {
 function checkLimit(resource, currentCount) {
   var plan = getPlan();
   var limits = getLimits();
-  if (plan !== 'gratuit') return true;
+  if (plan !== 'gratuit'||(D.settings.subscription_status==='trial'&&!getTrialInfo().expired)) return true;
   var max = limits[resource];
   if (currentCount < max) return true;
   var html = '<div style="text-align:center;padding:8px 0">'
@@ -6010,7 +6011,7 @@ function upgradeToSolo() { openStripe('solo'); }
 // Vérifie que le plan est Pro ou Team — sinon affiche une modale d'upgrade
 function checkPlanPro(featureName) {
   var plan = getPlan();
-  if (plan === 'pro' || plan === 'team') return true;
+  if (plan === 'pro' || plan === 'team' || (D.settings.subscription_status==='trial'&&!getTrialInfo().expired)) return true;
   var html = '<div style="text-align:center;padding:8px 0">'
     + '<div style="font-size:48px;margin-bottom:12px">🤖</div>'
     + '<p style="font-size:15px;font-weight:600;margin-bottom:8px">' + featureName + '</p>'
@@ -6249,7 +6250,7 @@ function openPortailStripe() {
       '<div class="alert alert-warning"><span>ℹ️</span>'
       + '<div>Le portail de facturation sera disponible prochainement.<br><br>'
       + 'Pour modifier ou résilier votre abonnement, contactez-nous :<br>'
-      + '<a href="mailto:support@batipilot.fr" style="color:var(--accent);font-weight:600">support@batipilot.fr</a>'
+      + '<a href="mailto:contact@bati-pilot.fr" style="color:var(--accent);font-weight:600">contact@bati-pilot.fr</a>'
       + '</div></div>',
       '<button class="btn btn-primary" onclick="closeModal()">Fermer</button>'
     );
@@ -6732,7 +6733,7 @@ function genNumeroFacture() {
 
 async function saveFactureClient() {
   var ht  = +($('fc-ht')||{value:0}).value  || 0;
-  var pct = +($('fc-tva-pct')||{value:20}).value || 20;
+  var pct = bpNumber($('fc-tva-pct')?.value,20);
   var ttc = ht * (1 + pct/100);
   var acp = +($('fc-acompte')||{value:0}).value || 0;
 
@@ -6761,11 +6762,12 @@ async function saveFactureClient() {
   if (!data.numero) { toast('N° de facture requis', 'error'); return; }
   if (!data.total_ttc) { toast('Montant TTC requis', 'error'); return; }
 
-  closeModal();
+  if(!data.client||!data.date||!Number.isFinite(ht)||ht<=0||pct<0||pct>100){toast('Vérifiez le client, la date, le montant et la TVA.','error');return;}
   showSync();
   var res = await SB.from('factures_client').insert(data).select().single();
   hideSync();
   if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
+  closeModal();
   D.factures_client = D.factures_client || [];
   D.factures_client.unshift(res.data);
   toast('Facture créée !');
@@ -6828,11 +6830,20 @@ async function updateFactureClient(fcId) {
     statut:      ($('fce-statut')||{value:'Brouillon'}).value,
     notes:       ($('fce-notes')||{value:''}).value,
   };
-  closeModal();
+  const previous=(D.factures_client||[]).find(f=>f.id===fcId);
+  if(!previous)return;
+  if(!updates.numero||!updates.client||!updates.date||updates.total_ttc<=0){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
+  if(bpCents(updates.total_ttc)!==bpCents(previous.total_ttc)){
+    if(previous.statut!=='Brouillon'||(previous.lignes||[]).length||(previous.reglements||[]).length){toast('Le montant ne peut pas être modifié ici : conservez la cohérence des lignes et règlements.','error');return;}
+    const rate=bpNumber(previous.tva_pct,20)/100;
+    updates.total_ht=bpCents(updates.total_ttc/(1+rate))/100;
+    updates.total_tva=(bpCents(updates.total_ttc)-bpCents(updates.total_ht))/100;
+  }
   showSync();
   var res = await SB.from('factures_client').update(updates).eq('id', fcId).eq('user_id', USER.id).select().single();
   hideSync();
   if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
+  closeModal();
   var idx = (D.factures_client||[]).findIndex(function(f){ return f.id === fcId; });
   if (idx >= 0) D.factures_client[idx] = Object.assign({}, D.factures_client[idx], updates);
   toast('Facture mise à jour');
@@ -6880,7 +6891,8 @@ async function saveReglement(fcId) {
   if (!f) return;
 
   var montant = +($('rg-montant')||{value:0}).value || 0;
-  if (!montant) { toast('Montant requis', 'error'); return; }
+  if (!Number.isFinite(montant)||bpCents(montant)<=0) { toast('Saisissez un montant positif.', 'error'); return; }
+  if(bpCents(montant)>bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0)){toast('Le règlement dépasse le solde restant. Vérifiez le montant.','error');return;}
 
   var newReg = {
     date:    ($('rg-date')||{value:today()}).value,
@@ -6891,11 +6903,8 @@ async function saveReglement(fcId) {
 
   var reglements = (f.reglements||[]).concat([newReg]);
   var totalRegle = reglements.reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-  var newStatut  = totalRegle >= (+f.total_ttc||0) * 0.99 ? 'Payée'
-    : totalRegle > 0 ? 'Partiellement payée'
-    : f.statut;
+  var newStatut = bpPaymentStatus(f.total_ttc,reglements,f.statut);
 
-  closeModal();
   showSync();
   var res = await SB.from('factures_client')
     .update({ reglements: reglements, statut: newStatut })
@@ -6904,6 +6913,7 @@ async function saveReglement(fcId) {
   hideSync();
 
   if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
+  closeModal();
   var idx = (D.factures_client||[]).findIndex(function(x){ return x.id === fcId; });
   if (idx >= 0) D.factures_client[idx] = res.data;
   toast(newStatut === 'Payée' ? '🎉 Facture soldée !' : 'Règlement enregistré');
@@ -7021,7 +7031,7 @@ function buildFactureHTML(fcId) {
       + '<div style="padding:20px 24px">' + reglH + '</div>'
       + '<div style="padding:20px 24px;border-left:1px solid #eee">'
         + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:#666">Total HT</span><span style="font-family:monospace">' + eur(f.total_ht) + '</span></div>'
-        + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:#666">TVA (' + (f.tva_pct||20) + '%)</span><span style="font-family:monospace">' + eur(f.total_tva) + '</span></div>'
+        + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:#666">TVA (' + (f.tva_pct??20) + '%)</span><span style="font-family:monospace">' + eur(f.total_tva) + '</span></div>'
         + '<div style="display:flex;justify-content:space-between;padding:10px 0;border-top:2px solid ' + col + ';margin-top:6px">'
           + '<span style="font-size:15px;font-weight:800">Total TTC</span>'
           + '<span style="font-size:18px;font-weight:900;font-family:monospace;color:' + col + '">' + eur(f.total_ttc) + '</span>'
@@ -7526,6 +7536,8 @@ function dbTransaction(storeName, mode, fn) {
 }
 
 function addToSyncQueue(action) {
+  if(!USER?.id)return;
+  action.bp_user=USER.id;action.bp_owner=D.team?.owner_id||USER.id;
   action.id         = action.id || uid();
   action.ts         = Date.now();
   action.queued_at  = new Date().toISOString(); // Pour la résolution de conflits offline
@@ -7540,7 +7552,7 @@ function loadOfflineQueue() {
     var store = tx.objectStore('sync_queue');
     var req   = store.getAll();
     req.onsuccess = function() {
-      _syncQueue = req.result || [];
+      _syncQueue = (req.result||[]).filter(a=>USER?.id&&a.bp_user===USER.id&&a.bp_owner===(D.team?.owner_id||USER.id));
       updateOfflineIndicator();
       if (_syncQueue.length > 0 && _isOnline) {
         syncOfflineQueue();
@@ -7550,7 +7562,8 @@ function loadOfflineQueue() {
 }
 
 async function syncOfflineQueue() {
-  if (_syncInProgress || _syncQueue.length === 0 || !_isOnline) return;
+  if (_syncInProgress || _syncQueue.length === 0 || !_isOnline || !USER?.id) return;
+  const syncUser=USER.id,syncOwner=D.team?.owner_id||syncUser;
   _syncInProgress = true;
   showSync();
   updateOfflineIndicator();
@@ -7560,6 +7573,8 @@ async function syncOfflineQueue() {
 
   for (var i = 0; i < toProcess.length; i++) {
     var action = toProcess[i];
+    if(USER?.id!==syncUser||(D.team?.owner_id||syncUser)!==syncOwner)break;
+    if(action.bp_user!==syncUser||action.bp_owner!==syncOwner)continue;
     try {
       var res;
       if (action.op === 'insert') {
@@ -7762,10 +7777,11 @@ function initOfflineInsert() {
 
 // ── Cache des données pour mode offline ───────────────────────────────
 async function cacheDataForOffline() {
-  if (!_isOnline || !_offlineDB) return;
+  if (!_isOnline || !_offlineDB || !USER || !D._loaded) return;
   try {
     var cacheData = {
-      key:             'app_data',
+      key: 'app_data:'+USER.id+':'+(D.team?.owner_id||USER.id),
+      owner: D.team?.owner_id||USER.id, user: USER.id,
       ts:              Date.now(),
       // ── Phase 1 (chargées au démarrage) ──────────────
       chantiers:       D.chantiers       || [],
@@ -7790,8 +7806,10 @@ async function cacheDataForOffline() {
 
 async function loadCachedData() {
   try {
-    var data = await dbTransaction('cached_data', 'readonly', function(store){ return store.get('app_data'); });
-    if (data && data.ts) {
+    if(!USER||!USER.id)return;
+    const user=USER.id,owner=D.team?.owner_id||user;
+    var data = await dbTransaction('cached_data','readonly',store=>store.get('app_data:'+user+':'+owner));
+    if (data && data.ts && USER?.id===user && data.user===user && data.owner===owner) {
       // Priorité aux données serveur : ne remplacer que ce qui est vide
       var fill = function(live, cached) { return (live && live.length) ? live : (cached || []); };
       D.chantiers       = fill(D.chantiers,       data.chantiers);
@@ -8390,7 +8408,7 @@ function legalPageHTML() {
           <strong>Éditeur :</strong> [Nom de votre société] — [Forme juridique] — Capital [X] € — SIRET [000 000 000 00000]<br>
           <strong>Siège social :</strong> [Adresse complète]<br>
           <strong>Directeur de publication :</strong> [Prénom Nom]<br>
-          <strong>Contact :</strong> contact@batipilot.fr<br><br>
+          <strong>Contact :</strong> contact@bati-pilot.fr<br><br>
           <strong>Hébergement :</strong> Supabase Inc. / AWS EU-Central-1 (Francfort, Allemagne) — conforme RGPD<br>
           <strong>DPO / RGPD :</strong> dpo@batipilot.fr<br><br>
           <strong>Propriété intellectuelle :</strong> L'ensemble du contenu de BatiPilot (logo, interface, code) est protégé par le droit de la propriété intellectuelle français. Toute reproduction est interdite sans autorisation préalable.<br><br>
@@ -8423,7 +8441,7 @@ function legalPageHTML() {
       <div class="card" style="margin-bottom:20px">
         <div style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)">🔒 Politique de confidentialité (RGPD)</div>
         <div style="font-size:13px;color:var(--text-muted);line-height:2.1">
-          <strong>Responsable du traitement :</strong> [Nom société] — contact@batipilot.fr<br><br>
+          <strong>Responsable du traitement :</strong> [Nom société] — contact@bati-pilot.fr<br><br>
           <strong>Données collectées :</strong><br>
           • Données de compte : adresse email, mot de passe (haché) — base légale : exécution du contrat<br>
           • Données métier saisies par l'utilisateur (chantiers, clients, devis, factures) — base légale : exécution du contrat<br>
@@ -8440,7 +8458,7 @@ function legalPageHTML() {
       <div class="card">
         <div style="font-family:var(--font-display);font-size:15px;font-weight:700;margin-bottom:12px">📬 Contact & Support</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <a href="mailto:contact@batipilot.fr" class="btn btn-secondary">✉️ contact@batipilot.fr</a>
+          <a href="mailto:contact@bati-pilot.fr" class="btn btn-secondary">✉️ contact@bati-pilot.fr</a>
           <a href="mailto:dpo@batipilot.fr" class="btn btn-secondary">🔒 dpo@batipilot.fr (DPO)</a>
         </div>
         <button class="btn btn-ghost w-full" style="margin-top:10px" onclick="go('rgpd')">→ Gérer mes données personnelles</button>
@@ -8698,7 +8716,7 @@ function checkPaywall() {
         + '<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">'
           + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Toutes vos données sont conservées</div>'
           + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Reprise immédiate sans re-saisie</div>'
-          + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Résiliation en 1 clic, sans engagement</div>'
+          + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Résiliation sans engagement — contactez le support</div>'
         + '</div>'
         + '<button class="btn btn-primary w-full" style="font-size:15px;padding:14px;margin-bottom:10px" onclick="closePaywall()">🚀 Choisir mon plan</button>'
         + '<button onclick="doLogout()" style="background:none;border:none;color:var(--text-muted);font-size:12px;cursor:pointer;width:100%;text-align:center;padding:6px">Se déconnecter</button>'
@@ -9977,11 +9995,11 @@ function _bpsSystemPrompt() {
     "- Factures : création, suivi paiement, mentions LME obligatoires",
     "- Stock & Appro : gestion matériaux, alertes stock, BL fournisseurs imprimables",
     "- Mode terrain (conducteur) : notes, photos, chrono, planning",
-    "- Mode hors-ligne : tout fonctionne en mode avion, sync à la reconnexion",
-    "- Données : export complet JSON/CSV en 1 clic depuis Mes données > RGPD",
+    "- Mode hors-ligne : consultation de données locales lorsque disponibles; synchronisation à vérifier",
+    "- Données : export JSON/CSV depuis Mes données > RGPD; certaines périodes peuvent être limitées",
     "- Abonnement : 30j gratuits, puis Solo 39 EUR/mois, Pro 69 EUR/mois ou Team 99 EUR/mois",
     "",
-    "Si la question dépasse tes connaissances, oriente vers contact@batipilot.fr.",
+    "Si la question dépasse tes connaissances, oriente vers contact@bati-pilot.fr.",
     "Ne réponds JAMAIS à des questions hors du contexte BatiPilot ou BTP.",
   ];
   var mode = (document.getElementById('bp-agent-mode') || {}).value || 'support';
@@ -10016,7 +10034,7 @@ function bpsToggle() {
     if (badge) badge.style.display = 'none';
     _bpsBadgeSeen = true;
     if (_bpsHistory.length === 0) _bpsWelcome();
-    setTimeout(function(){ var inp = document.getElementById('bps-input'); if(inp) inp.focus(); }, 300);
+    if(matchMedia('(pointer:fine)').matches)setTimeout(function(){ var inp = document.getElementById('bps-input'); if(inp) inp.focus(); }, 300);
   } else {
     panel.classList.remove('open');
     btn.classList.remove('open');
@@ -10106,14 +10124,14 @@ async function bpsSend(userMsg) {
       }
 
       var data    = await response.json();
-      var answer  = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text.trim() : "Je n'ai pas pu obtenir de réponse. Contactez contact@batipilot.fr.";
+      var answer  = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text.trim() : "Je n'ai pas pu obtenir de réponse. Contactez contact@bati-pilot.fr.";
       if (typingEl) typingEl.remove();
       _bpsAddMsg(answer, 'bot');
       _bpsHistory.push({ role: 'assistant', content: answer });
     }
   } catch(err) {
     if (typingEl) typingEl.remove();
-    var errMsg = 'Désolé, une erreur est survenue. Contactez-nous à contact@batipilot.fr ou réessayez.';
+    var errMsg = 'Désolé, une erreur est survenue. Contactez-nous à contact@bati-pilot.fr ou réessayez.';
     _bpsAddMsg(errMsg, 'bot');
     _bpsHistory.push({ role: 'assistant', content: errMsg });
   }
@@ -10122,7 +10140,7 @@ async function bpsSend(userMsg) {
   if (sendBtn) sendBtn.disabled = false;
   // Remettre le focus sur l'input
   var inp = document.getElementById('bps-input');
-  if (inp && _bpsOpen) inp.focus();
+  if (inp && _bpsOpen && matchMedia('(pointer:fine)').matches) inp.focus();
 }
 
 // ── Afficher le badge "?" après 30s si l'utilisateur n'a pas ouvert le chat ──
