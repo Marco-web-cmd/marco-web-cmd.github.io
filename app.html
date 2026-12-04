@@ -2910,6 +2910,7 @@ async function saveSetting(){
       assurance_decennale:  D.settings.assurance_decennale  || '',
       rcp:                  D.settings.rcp                  || '',
       qualibat:             D.settings.qualibat             || '',
+      email_comptable: D.settings.email_comptable||'',seuil_repas:bpNumber(D.settings.seuil_repas,25),relance_delai:bpNumber(D.settings.relance_delai,30),
     };
     // Colonnes optionnelles qui peuvent manquer selon la version du schéma
     // Retirer dynamiquement la colonne mentionnée dans l'erreur et réessayer
@@ -3172,6 +3173,7 @@ function go(page){
 
 // ── MOBILE NAV ───────────────────────────────────
 function bpQuickCreate(){
+  if(_readOnlyMode){go('abonnement');return;}
   const actions=[['chantiers','🚧 Nouveau chantier','modalChantier()'],['devis','📋 Nouveau devis','modalDevisCreate()'],['clients','👥 Nouveau client','modalClient()'],['facturation','🧾 Nouvelle facture','modalFactureClientCreate()'],['stock','📦 Nouvel article','modalStock()']];
   modal('Créer rapidement','<div style="display:grid;gap:10px">'+actions.map(a=>'<button class="btn btn-secondary w-full" style="min-height:44px;justify-content:flex-start" onclick="closeModal();go(\''+a[0]+'\');'+a[2]+'">'+a[1]+'</button>').join('')+'</div>');
 }
@@ -3390,7 +3392,7 @@ async function saveChantier(id){
   const devis=+$('m-devis').value||0,mv=getMetricsValues();
   const avancement=+($('m-avancement')?.value||0);
   const reste_a_faire=$('m-raf')?.value||'';
-  const data={id:id||uid(),nom,client,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value,date_fin:$('m-fin').value,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
+  const data={id:id||uid(),nom,client,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value||null,date_fin:$('m-fin').value||null,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
   data.marge=data.devis-data.cout_mat;
   const ok=await upsert('chantiers',data);
   if(ok){
@@ -4138,7 +4140,8 @@ function modalDevisCreate(chantierId){
   devisLines=[];
   const chOpts=D.chantiers.map(c=>`<option value="${c.id}" ${c.id===chantierId?'selected':''}>${c.nom} — ${c.client||''}</option>`).join('');
   const clOpts=D.clients.map(c=>`<option value="${c.nom}">`).join('');
-  const num='DEV-'+String(D.devis_docs.length+1).padStart(3,'0');
+  const maxNumber=D.devis_docs.reduce((a,d)=>Math.max(a,Number(String(d.numero||'').match(/^DEV-(\d+)$/)?.[1]||0)),0);
+  const num='DEV-'+String(maxNumber+1).padStart(3,'0');
   const body=`<div class="form-row form-row-3">
     <div class="form-group"><label>N° Devis</label><input id="dv-num" value="${num}"></div>
     <div class="form-group"><label>Date</label><input id="dv-date" type="date" value="${today()}"></div>
@@ -4152,6 +4155,7 @@ function modalDevisCreate(chantierId){
   <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;background:var(--accent-soft);padding:8px 12px;border-radius:var(--radius-sm)">
     ✨ <strong>Le chantier est créé automatiquement</strong> depuis ce devis. Renseignez le client et la référence.
   </div>
+  <input type="hidden" id="dv-existing-ch" value="${esc(chantierId||'')}">
   <div class="form-row form-row-2">
     <div class="form-group"><label>Nom client *</label><input id="dv-client" placeholder="Nom du client / entreprise" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">${clOpts}</datalist></div>
     <div class="form-group"><label>Référence chantier (nom)</label><input id="dv-ref" placeholder="Ex: Coliving Bordeaux, Villa Martin..."></div>
@@ -4178,14 +4182,14 @@ function modalDevisCreate(chantierId){
   <div class="form-row form-row-2">
     <div class="form-group">
       <label>Acompte à la commande (%)</label>
-      <input id="dv-acompte" type="number" min="0" max="100" value="\${D.settings.devis_acompte??30}" placeholder="30">
+      <input id="dv-acompte" type="number" min="0" max="100" value="${D.settings.devis_acompte??30}" placeholder="30">
     </div>
     <div class="form-group">
       <label>Conditions de paiement</label>
-      <input id="dv-conditions" value="\${D.settings.devis_conditions||'Paiement à 30 jours fin de mois.'}" placeholder="Ex: Paiement à 30 jours">
+      <input id="dv-conditions" value="${esc(D.settings.devis_conditions||'Paiement à 30 jours fin de mois.')}" placeholder="Ex: Paiement à 30 jours">
     </div>
   </div>
-  <div class="form-group"><label>Mentions légales</label><textarea id="dv-mentions" style="min-height:50px">\${D.settings.devis_mentions||'Devis valable 30 jours à compter de sa date d\'émission.'}</textarea></div>
+  <div class="form-group"><label>Mentions légales</label><textarea id="dv-mentions" style="min-height:50px">${esc(D.settings.devis_mentions||'Devis valable 30 jours à compter de sa date d\'émission.')}</textarea></div>
   <div style="background:var(--bg);padding:14px 18px;border-radius:var(--radius-md)">
     <div class="flex justify-between mb-4"><span class="text-muted">Total HT</span><strong id="dv-tot-ht">0,00 €</strong></div>
     <div class="flex justify-between mb-4"><span class="text-muted">TVA (<span id="dv-tva-rate">${D.settings.tva??20}</span>%)</span><strong id="dv-tot-tva">0,00 €</strong></div>
@@ -4240,94 +4244,49 @@ async function ensureClient(nom,adresse,ville){
   if(saved)D.clients.push(saved);
 }
 
+let _bpSavingQuote=false;
+function bpMergeRow(collection,row){if(!row?.id)return;const i=collection.findIndex(x=>x.id===row.id);if(i<0)collection.unshift(row);else collection[i]={...collection[i],...row};}
 async function saveDevis(doClose=true){
-  // Bloquer si plan gratuit et limite devis atteinte
-  if(!checkLimit('devis', D.devis_docs ? D.devis_docs.length : (D.bl_items||[]).filter(x=>x.type==='devis').length)) return;
-  const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0));
-  const ht=lines.reduce((a,l)=>a+(+l.total||0),0);
-  const tv=bpNumber($('dv-tva')?.value,D.settings.tva??20)/100;
-  const clientNom=($('dv-client')?.value||'').trim();
-  const refChantier=($('dv-ref')?.value||'').trim();
-  const nomChantier=refChantier||clientNom||('Devis '+($('dv-num')?.value||'').trim());
-  if(!clientNom||!($('dv-num')?.value||'').trim()||!lines.length||!Number.isFinite(ht)||tv<0||tv>1){toast('Vérifiez le client, le numéro, les lignes et la TVA.','error');return null;}
-
-  // ── ÉTAPE 1 : Trouver ou créer le chantier D'ABORD ──────────────
-  let chantierId=null;
-  let chantierNom='';
-  if(clientNom){
-    // Chercher un chantier existant exact (même client + même nom)
-    const existing=D.chantiers.find(c=>
-      c.client===clientNom &&
-      (c.nom===nomChantier||c.nom===refChantier||c.nom===clientNom) &&
-      (c.etat==='Devis'||c.etat==='En cours')
-    );
-    if(existing){
-      chantierId=existing.id;
-      chantierNom=existing.nom;
-      // Mettre à jour le montant du chantier si 0
-      if(!existing.devis||+existing.devis===0){
-        existing.devis=ht*(1+tv);
-        existing.marge=existing.devis-(existing.cout_mat||0);
-        await SB.from('chantiers').update({devis:existing.devis,marge:existing.marge}).eq('id',chantierId).eq('user_id',USER.id);
+  if(_bpSavingQuote)return null;
+  if(!checkLimit('devis',D.devis_docs.length))return null;
+  if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return null;}
+  const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0)).map(l=>({desc:(l.desc||'').trim(),qte:bpNumber(l.qte),u:l.u||'',pu:bpNumber(l.pu),total:bpCents(bpNumber(l.qte)*bpNumber(l.pu))/100}));
+  const ht=lines.reduce((a,l)=>a+bpCents(l.total),0)/100;
+  const rate=bpNumber($('dv-tva')?.value,D.settings.tva??20);
+  const vat=bpCents(ht*rate/100)/100;
+  const client=($('dv-client')?.value||'').trim(),numero=($('dv-num')?.value||'').trim();
+  const data={id:uid(),numero,date:$('dv-date')?.value||today(),client,client_adresse:($('dv-adr')?.value||'').trim(),client_ville:($('dv-ville')?.value||'').trim(),ref_chantier:($('dv-ref')?.value||'').trim(),objet:($('dv-objet')?.value||'').trim(),statut:$('dv-statut')?.value||'Brouillon',tva_pct:rate,total_ht:ht,total_tva:vat,total_ttc:(bpCents(ht)+bpCents(vat))/100,lignes:lines,validite:bpNumber($('dv-valid')?.value,30),mentions:$('dv-mentions')?.value||'',acompte:bpNumber($('dv-acompte')?.value,D.settings.devis_acompte??30),conditions:$('dv-conditions')?.value||D.settings.devis_conditions||''};
+  if(!client||!numero||!lines.length||lines.some(l=>!l.desc)||ht<0||rate<0||rate>100||data.acompte<0||data.acompte>100){toast('Vérifiez le client, le numéro, les lignes, la TVA et l’acompte.','error');return null;}
+  if(D.devis_docs.some(d=>d.numero===numero)){toast('Ce numéro de devis existe déjà.','error');return null;}
+  const selected=$('dv-existing-ch')?.value||null;
+  _bpSavingQuote=true;showSync();
+  try{
+    let saved;
+    if(navigator.onLine){
+      const res=await SB.rpc('bp_create_quote',{p_quote:data,p_chantier:selected});
+      if(res.error||!res.data?.devis)throw new Error(res.error?.message||'Réponse incomplète');
+      saved=res.data.devis;bpMergeRow(D.chantiers,res.data.chantier);bpMergeRow(D.clients,res.data.client);
+    }else{
+      const nom=data.ref_chantier||client;
+      let ch=selected?D.chantiers.find(c=>c.id===selected):D.chantiers.find(c=>c.client===client&&c.nom===nom&&['Devis','En cours'].includes(c.etat));
+      if(ch&&ch.client!==client)throw new Error('Client différent du chantier sélectionné');
+      if(!ch){
+        ch=await insert('chantiers',{id:uid(),nom,client,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
+        if(!ch)throw new Error('Chantier non enregistré');
+        bpMergeRow(D.chantiers,ch);
       }
-    } else {
-      // Créer un nouveau chantier
-      const chData={
-        id:uid(),nom:nomChantier,client:clientNom,
-        etat:'Devis',equipe:'Non assigné',
-        devis:ht*(1+tv),date_debut:($('dv-date')?.value||today()),
-        date_fin:'',notes:'Chantier créé depuis devis '+($('dv-num')?.value||'').trim(),
-        metrics:[],cout_mat:0,marge:ht*(1+tv)
-      };
-      const savedCh=await insert('chantiers',chData);
-      if(savedCh){
-        chantierId=savedCh.id;
-        chantierNom=savedCh.nom;
-        D.chantiers.unshift(savedCh);
-      }
+      await ensureClient(client,data.client_adresse,data.client_ville);
+      saved=await insert('devis_docs',{...data,chantier_id:ch.id,ref_chantier:ch.nom});
+      if(!saved)throw new Error('Devis non enregistré');
     }
-    // Garantir que le client existe dans la base
-    await ensureClient(clientNom,($('dv-adr')?.value||'').trim(),($('dv-ville')?.value||'').trim());
-  }
-
-  // ── ÉTAPE 2 : Insérer le devis AVEC le chantier_id déjà connu ──
-  const data={
-    id:uid(),
-    numero:($('dv-num')?.value||'').trim(),
-    date:($('dv-date')?.value||today()),
-    chantier_id:chantierId,          // ← déjà renseigné dès l'insertion
-    client:clientNom,
-    client_adresse:($('dv-adr')?.value||'').trim(),
-    client_ville:($('dv-ville')?.value||'').trim(),
-    ref_chantier:refChantier,
-    objet:($('dv-objet')?.value||'').trim(),
-    statut:($('dv-statut')?.value||'Brouillon'),
-    tva_pct:tv*100,
-    total_ht:ht,total_tva:ht*tv,total_ttc:ht*(1+tv),
-    lignes:lines.map(l=>({desc:l.desc,qte:+l.qte,u:l.u||'',pu:+l.pu,total:+l.total})),
-    validite:+($('dv-valid')?.value||30),
-    mentions:($('dv-mentions')?.value||''),
-    acompte:+($('dv-acompte')?.value??D.settings.devis_acompte??30),
-    conditions:($('dv-conditions')?.value||D.settings.devis_conditions||'')
-  };
-
-  const saved=await insert('devis_docs',data);
-  if(!saved)return null;
-  if(doClose)closeModal();
-  D.devis_docs.unshift(saved);
-
-  if(chantierNom)toast('✅ Devis + chantier "'+chantierNom+'" enregistrés');
-  else toast('Devis sauvegardé !');
-
-  devisLines=[];
-  // Rafraîchir la vue
-  setTimeout(function(){
-    if(D.page==='devis')pgDevis();
-    else if(D.page==='chantiers')pgChantiers();
-    else if(D.page==='dashboard')pgDashboard();
-    else pgChantiers(); // fallback
-  },200);
-  return saved;
+    bpMergeRow(D.devis_docs,saved);
+    if(doClose)closeModal();
+    devisLines=[];
+    toast(navigator.onLine?'Devis et chantier enregistrés.':'Devis conservé hors ligne — synchronisation en attente.');
+    setTimeout(()=>{if(D.page==='devis')pgDevis();else if(D.page==='dashboard')pgDashboardPro();else pgChantiers();},200);
+    return saved;
+  }catch(e){toast('Devis non enregistré : '+e.message+'. Vos saisies sont conservées.','error');return null;}
+  finally{_bpSavingQuote=false;hideSync();}
 }
 function sendDevisEmail(dvId){
   const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return;
@@ -6320,9 +6279,9 @@ async function exportMesData() {
     a.download = 'batipilot-mes-donnees-' + today() + '.json';
     a.click();
     URL.revokeObjectURL(url);
-    // Export JSON indépendant des listes affichées.
+    setTimeout(()=>exportCSVChantiers(true,exportObj.chantiers),500);
     hideLoader();
-    toast('Export des données du compte téléchargé !');
+    toast('Export des données du compte téléchargé (JSON et CSV chantiers) !');
   } catch(e) {
     hideLoader();
     toast('Erreur export : ' + e.message, 'error');
@@ -6399,10 +6358,10 @@ async function _execSupprimerCompte() {
   }
 }
 
-function exportCSVChantiers(silent) {
+function exportCSVChantiers(silent,source=D.chantiers) {
   var SEP=';', NL='\r\n';
   var rows=[['Chantier','Client','État','Avancement %','Devis TTC','Coût mat.','Marge','Date création']];
-  D.chantiers.forEach(function(c){
+  source.forEach(function(c){
     rows.push([c.nom||'',c.client||'',c.etat||'',(c.avancement||0),(c.devis||0),(c.cout_mat||0),
       ((+c.devis||0)-(+c.cout_mat||0)).toFixed(2),c.created_at?c.created_at.split('T')[0]:'']);
   });
@@ -6627,7 +6586,7 @@ function modalFactureClientCreate(chantierId, devisId, opts) {
   var defaultTTC    = opts.ttc != null ? opts.ttc : (dv ? (+dv.total_ttc||0) : 0);
   var defaultTVA    = dv ? (+dv.total_tva||0) : 0;
   var defaultNum    = genNumeroFacture();
-  var defaultTvaPct = D.settings.tva??20;
+  var defaultTvaPct = dv?.tva_pct??D.settings.tva??20;
   var defaultType   = opts.type || 'Facture libre';
 
   // Calcul date d'échéance (30j par défaut)
@@ -9014,6 +8973,9 @@ async function envoyerRelanceAvecEmail(fcId) {
 
 async function _doEnvoyerRelance(f, emailDest) {
   var s = D.settings || {};
+  if(['Brouillon','Annulée','Payée'].includes(f.statut)){toast('Cette facture ne doit pas être relancée.','error');return;}
+  const reste=Math.max(0,bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0))/100;
+  if(!reste){toast('Aucun solde restant.','error');return;}
   var ech = f.echeance ? new Date(f.echeance + 'T12:00:00').toLocaleDateString('fr-FR') : '';
   var joursRetard = f.echeance
     ? Math.floor((new Date() - new Date(f.echeance + 'T12:00:00')) / 86400000)
@@ -9028,7 +8990,7 @@ async function _doEnvoyerRelance(f, emailDest) {
       + '<p style="font-size:15px;font-weight:600;margin-bottom:16px">Rappel de paiement — Facture ' + (f.numero||'') + '</p>'
       + '<p style="color:#374151;line-height:1.7">Bonjour ' + (f.client||'') + ',</p>'
       + '<p style="color:#374151;line-height:1.7">Sauf erreur de notre part, la facture <strong>' + (f.numero||'') + '</strong> '
-        + 'd&#39;un montant de <strong>' + eur(f.total_ttc) + '</strong>, dont l&#39;échéance était fixée au <strong>' + ech + '</strong>, '
+        + 'd&#39;un montant de <strong>' + eur(reste) + '</strong>, dont l&#39;échéance était fixée au <strong>' + ech + '</strong>, '
         + 'demeure impayée à ce jour' + (joursRetard > 0 ? ' (' + joursRetard + ' jour' + (joursRetard>1?'s':'') + ' de retard)' : '') + '.</p>'
       + '<p style="color:#374151;line-height:1.7">Nous vous remercions de bien vouloir procéder au règlement dans les meilleurs délais.</p>'
       + '<p style="color:#374151;line-height:1.7">Si vous avez déjà effectué ce paiement, veuillez ignorer ce message et nous en informer.</p>'
@@ -9046,7 +9008,7 @@ async function _doEnvoyerRelance(f, emailDest) {
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({
         to: emailDest,
-        subject: 'Relance — Facture ' + (f.numero||'') + ' — ' + eur(f.total_ttc),
+        subject: 'Relance — Facture ' + (f.numero||'') + ' — ' + eur(reste),
         html: html
       })
     });
@@ -9054,12 +9016,12 @@ async function _doEnvoyerRelance(f, emailDest) {
     // Enregistrer date de relance
     f.derniere_relance = new Date().toISOString().slice(0,10);
     f.nb_relances = (f.nb_relances || 0) + 1;
-    await SB.from('factures_client').update({
+    const saved=await SB.from('factures_client').update({
       derniere_relance: f.derniere_relance,
       nb_relances: f.nb_relances
     }).eq('id', f.id).eq('user_id', USER.id);
     hideSync();
-    toast('✅ Relance envoyée à ' + emailDest);
+    if(saved.error)toast('E-mail transmis mais historique de relance non enregistré.','error');else toast('✅ Relance envoyée à '+emailDest);
     pgFacturation();
   } catch(e) {
     hideSync();
@@ -9398,11 +9360,10 @@ function saveEmailComptable() {
   var email = document.getElementById('email-comptable-input');
   if (!email) return;
   var v = email.value.trim();
-  if (!v) { toast('Email invalide','error'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('Email invalide','error'); return; }
   if (!D.settings) D.settings = {};
   D.settings.email_comptable = v;
-  saveSetting('email_comptable', v);
-  toast('Email comptable enregistré !');
+  saveSetting().then(ok=>{if(ok)toast('Email comptable enregistré !');});
 }
 
 async function envoyerComptable() {
@@ -9946,6 +9907,7 @@ async function confirmLeaveTeam() {
     <small style="font-size:10px">Indicateurs agrégés du compte transmis au service IA. Conseils à vérifier.</small>
   </div>
   <div class="bps-messages" id="bps-messages"></div>
+  <div id="bps-actions" style="padding:6px 12px;display:grid;gap:6px;max-height:120px;overflow:auto"></div>
   <div class="bps-suggestions" id="bps-suggestions">
     <button class="bps-sug" onclick="bpsSend('Comment créer un devis ?')">📄 Créer un devis</button>
     <button class="bps-sug" onclick="bpsSend('Comment envoyer une facture d\'acompte ?')">💰 Facture acompte</button>
@@ -9998,6 +9960,27 @@ async function bpAIRequest(options) {
 }
 
 // Système prompt : personnalité + connaissances BatiPilot
+function bpAssistantSummary(){
+  const quotes=D.devis_docs||[],sites=D.chantiers||[],invoices=(D.factures_client||[]).filter(f=>!['Brouillon','Annulée'].includes(f.statut)),stocks=D.stocks||[];
+  const balance=f=>Math.max(0,bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0))/100;
+  const overdue=invoices.filter(f=>f.statut!=='Payée'&&f.echeance&&f.echeance<today()&&balance(f)>0);
+  return {quotesWaiting:quotes.filter(q=>q.statut==='Envoyé').length,quotesAccepted:quotes.filter(q=>['Accepté','Facturé'].includes(q.statut)).length,quotesDraft:quotes.filter(q=>q.statut==='Brouillon').length,sitesActive:sites.filter(c=>c.etat==='En cours').length,sitesLate:sites.filter(c=>c.etat==='En cours'&&c.date_fin&&c.date_fin<today()).length,budgetRisk:sites.filter(c=>+c.budget_mat>0&&+c.cout_mat>=.8*+c.budget_mat).length,overdue:overdue.length,overdueAmount:overdue.reduce((a,f)=>a+bpCents(balance(f)),0)/100,stockLow:stocks.filter(x=>+x.seuil>0&&+x.qte<=+x.seuil).length,toOrder:(D.materiaux||[]).filter(m=>m.statut==='À commander').length};
+}
+function bpRefreshAssistantActions(){
+  const el=$('bps-actions');if(!el)return;el.replaceChildren();if(!USER?.id)return;
+  const mode=$('bp-agent-mode')?.value||'support',m=bpAssistantSummary();
+  const list={
+    support:[['Créer rapidement',()=>bpQuickCreate()]],
+    commercial:[['Préparer un devis',()=>{go('devis');modalDevisCreate();}],[m.quotesWaiting+' devis à suivre',()=>go('devis')]],
+    chantier:[[m.sitesLate+' chantiers en retard',()=>go('chantiers')],[m.budgetRisk+' budgets à vérifier',()=>go('chantiers')]],
+    admin:[[m.overdue+' factures à vérifier — '+eur(m.overdueAmount),()=>go('facturation')],['Contrôler les justificatifs',()=>go('justificatifs')]],
+    logistique:[[m.stockLow+' stocks bas',()=>go('stock')],[m.toOrder+' lignes à commander',()=>go('appro')]]
+  };
+  for(const [label,action] of list[mode]||list.support){
+    const button=document.createElement('button');button.type='button';button.className='btn btn-secondary btn-sm';button.style.whiteSpace='normal';button.textContent=label;
+    button.addEventListener('click',()=>{if(_bpsOpen)bpsToggle();action();});el.appendChild(button);
+  }
+}
 function _bpsSystemPrompt() {
   var s    = (typeof D !== 'undefined' && D.settings) ? D.settings : {};
   var page = window._currentPage || 'dashboard';
@@ -10033,7 +10016,7 @@ function _bpsSystemPrompt() {
     admin: "Aide au suivi des factures et justificatifs. Indicateurs : "+items('factures_client').length+" factures client. Pas d'avis comptable ou fiscal.",
     logistique: "Aide à planifier les approvisionnements. Indicateurs : "+items('stocks').length+" références, "+items('materiaux').length+" lignes de matériaux."
   };
-  if(modes[mode]) lines.push(modes[mode]);
+  if(modes[mode]){lines.push(modes[mode]);lines.push('Indicateurs métier locaux, agrégés et non nominatifs : '+JSON.stringify(bpAssistantSummary()));if(D._partial)lines.push('Attention : chargement partiel; ne présente pas les totaux comme exhaustifs.');}
   lines.push("Conseils uniquement : ne prétends pas exécuter des actions ni inventer de données. Demande les précisions manquantes.");
   return lines.join("\n");
 }
@@ -10054,7 +10037,7 @@ function bpsToggle() {
     if (bubble) { bubble.style.opacity = '0'; bubble.style.pointerEvents = 'none'; }
     if (badge) badge.style.display = 'none';
     _bpsBadgeSeen = true;
-    if (_bpsHistory.length === 0) _bpsWelcome();
+    if (_bpsHistory.length === 0) _bpsWelcome();else bpRefreshAssistantActions();
     if(matchMedia('(pointer:fine)').matches)setTimeout(function(){ var inp = document.getElementById('bps-input'); if(inp) inp.focus(); }, 300);
   } else {
     panel.classList.remove('open');
@@ -10067,6 +10050,7 @@ function bpsToggle() {
 function _bpsWelcome() {
   var s    = (typeof D !== 'undefined' && D.settings) ? D.settings : {};
   var nCh  = (typeof D !== 'undefined' && D.chantiers) ? D.chantiers.length : 0;
+  bpRefreshAssistantActions();
   var name = s.company ? s.company.split(' ')[0] : null;
   var msg  = nCh === 0
     ? 'Salut' + (name ? ' ' + name : '') + ' ! 👷 Je suis Bob, votre assistant IA. Commencez par créer votre premier chantier — ça prend 30 secondes !'
