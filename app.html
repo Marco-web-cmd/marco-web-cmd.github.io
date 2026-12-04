@@ -955,6 +955,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
         <div class="topbar-title" id="topbar-title">Tableau de bord</div>
       </div>
       <div class="topbar-actions">
+        <button class="btn btn-secondary btn-sm" onclick="bpQuickCreate()" aria-label="Créer rapidement">＋ Créer</button>
         <span class="sync-dot" id="sync" style="display:none">⟳ Sync...</span>
         <button class="btn btn-secondary btn-sm" id="t-sec" style="display:none"></button>
         <button class="btn btn-primary btn-sm" id="t-pri" style="display:none"></button>
@@ -2282,6 +2283,7 @@ let D={
   employees:[],time_entries:[],
   page:'dashboard'
 };
+const BP_INITIAL_SETTINGS=JSON.stringify(D.settings);
 let OB={step:0,teams:[],cats:['Matériaux','Consommable','Outillage'],metrics:JSON.parse(JSON.stringify(DM))};
 let CAL={weekStart:null};
 
@@ -2290,6 +2292,7 @@ const $=id=>document.getElementById(id);
 function setContent(h){
   const el = $('content');
   if (!el) return;
+  if(D._partial)h='<div class="alert alert-warning" role="status">⚠️ Certaines données n’ont pas pu être chargées. Les chiffres peuvent être incomplets. <button class="btn btn-secondary btn-sm" onclick="loadAll()">Réessayer</button></div>'+h;
   const active = document.activeElement;
   const search = active && ['f-search','stock-search'].includes(active.id) ? active : null;
   const oldRow = search && search.parentElement;
@@ -2370,6 +2373,7 @@ function switchTab(t) {
     });
   }
   $('auth-msg').style.display = 'none';
+  $('auth-msg').setAttribute('role','status');
   // Autofocus sur le premier champ
   const firstInput = { login:'l-email', signup:'s-email', reset:'r-email', newpwd:'np-pwd' };
   const auth = $('auth-screen'); if(auth) auth.scrollTop = 0;
@@ -2378,6 +2382,7 @@ function switchTab(t) {
 
 function authMsg(msg, type) {
   const m = $('auth-msg');
+  m.setAttribute('role',type==='error'?'alert':'status');
   m.textContent = msg;
   m.className = 'auth-msg ' + (type||'');
   m.style.display = 'block';
@@ -2625,7 +2630,7 @@ async function doLogout(){
   USER = null; _appLoaded = false;
   D.chantiers=[]; D.stocks=[]; D.materiaux=[]; D.clients=[];
   D.mouvements=[]; D.devis_docs=[]; D.factures=[]; D.factures_client=[];
-  D.conducteur_pins=[]; D.notes_chantier=[]; D.bl_items=[]; D.ct_docs=[];D.employees=[];D.time_entries=[];D._loaded=false;D.team={is_member:false,owner_id:null,members:[],member_count:0,role:'owner'};D.settings={company:'',plan:'gratuit',subscription_status:'trial',metrics:[],categories:[],teams:[]};
+  D.conducteur_pins=[]; D.notes_chantier=[]; D.bl_items=[]; D.ct_docs=[];D.employees=[];D.time_entries=[];D._loaded=false;D.team={is_member:false,owner_id:null,members:[],member_count:0,role:'owner'};D.settings=JSON.parse(BP_INITIAL_SETTINGS);D.justificatifs=[];document.getElementById('team-member-banner')?.remove();
   if (document.body.classList.contains('ct-mode')) {
     document.body.classList.remove('ct-mode');
     const appCT = $('conducteur-app');
@@ -2657,6 +2662,21 @@ function showSkeletonLoader(n) {
   var el = $('content');
   if (el) el.innerHTML = '<div class="page-header"><div class="skeleton skeleton-title" style="width:200px;height:24px"></div></div>' + cards;
 }
+async function bpReadAll(table,owner,sort='id',ascending=true){
+  const rows=[],size=200;
+  for(let offset=0;offset<200000;offset+=size){
+    let q=SB.from(table).select('*').eq('user_id',owner).order(sort,{ascending});
+    if(sort!=='id')q=q.order('id',{ascending:true});
+    const result=await q.range(offset,offset+size-1);
+    if(result.error)throw new Error(table+': '+result.error.message);
+    const page=result.data||[];rows.push(...page);
+    if(page.length<size)return rows;
+  }
+  throw new Error(table+': historique trop volumineux pour cet export. Contactez le support.');
+}
+async function bpReadResult(table,owner,sort,ascending){
+  try{return {data:await bpReadAll(table,owner,sort,ascending),error:null};}catch(e){return {data:null,error:e};}
+}
 async function loadAll(){
   showSkeletonLoader(4);
   loader('Chargement...');
@@ -2678,15 +2698,17 @@ async function loadAll(){
       sq(SB.from('settings').select('*').eq('user_id',OID).maybeSingle()),
       sq(SB.from('chantiers').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
       sq(SB.from('clients').select('*').eq('user_id',OID).order('nom')),
-      sq(SB.from('devis_docs').select('*').eq('user_id',OID).order('created_at',{ascending:false}).range(0,99)),
-      sq(SB.from('factures').select('*').eq('user_id',OID).order('created_at',{ascending:false}).range(0,99)),
-      sq(SB.from('factures_client').select('*').eq('user_id',OID).order('created_at',{ascending:false}).range(0,99)),
+      bpReadResult('devis_docs',OID,'created_at',false),
+      bpReadResult('factures',OID,'created_at',false),
+      bpReadResult('factures_client',OID,'created_at',false),
       sq(SB.from('stocks').select('*').eq('user_id',OID).order('libelle')),
       sq(SB.from('materiaux').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
       sq(SB.from('conducteur_pins').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
       sq(SB.from('ct_docs').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
     ]);
 
+    if(!USER|| (D.team?.owner_id||USER.id)!==OID)return;
+    D._partial=[sr,cr,clr,dr,fr,fclr,str,mr,cpr,docr].some(r=>!!r.error);
     // Hydrater D.settings
     if (sr.data) {
       D.settings = {
@@ -2708,18 +2730,20 @@ async function loadAll(){
         // Champs assurance BTP (v11)
         assurance_decennale:sr.data.assurance_decennale||'',
         rcp:sr.data.rcp||'',
-        qualibat:sr.data.qualibat||'',
+        qualibat:sr.data.qualibat||'',email_comptable:sr.data.email_comptable||'',seuil_repas:sr.data.seuil_repas??25,relance_delai:sr.data.relance_delai??30,
+        // Les justificatifs sont conservés dans settings.
       };
+      D.justificatifs=Array.isArray(sr.data.justificatifs)?sr.data.justificatifs:[];
     }
-    D.chantiers       = cr.data   || [];
-    D.clients         = clr.data  || [];
-    D.devis_docs      = dr.data   || [];
-    D.factures        = fr.data   || [];
-    D.factures_client = fclr.data || [];
-    D.stocks          = str.data  || [];
-    D.materiaux       = mr.data   || [];
-    D.conducteur_pins = cpr.data  || [];
-    D.ct_docs         = docr.error ? [] : (docr.data || []);
+    if(!cr.error)D.chantiers=cr.data||[];
+    if(!clr.error)D.clients=clr.data||[];
+    if(!dr.error)D.devis_docs=dr.data||[];
+    if(!fr.error)D.factures=fr.data||[];
+    if(!fclr.error)D.factures_client=fclr.data||[];
+    if(!str.error)D.stocks=str.data||[];
+    if(!mr.error)D.materiaux=mr.data||[];
+    if(!cpr.error)D.conducteur_pins=cpr.data||[];
+    if(!docr.error)D.ct_docs=docr.data||[];
     // Initialiser les collections lazy à vide (remplies en Phase 2)
     D.mouvements      = D.mouvements    || [];
     D.notes_chantier  = D.notes_chantier || [];
@@ -2742,6 +2766,7 @@ async function loadAll(){
     }
   } catch(e) {
     hideLoader();
+    D._partial=true;
     const msg = e.message && e.message !== 'timeout' ? e.message : 'Connexion lente ou instable';
     toast('⚠️ Chargement partiel — ' + msg, 'error');
     launchApp();
@@ -3146,6 +3171,10 @@ function go(page){
 }
 
 // ── MOBILE NAV ───────────────────────────────────
+function bpQuickCreate(){
+  const actions=[['chantiers','🚧 Nouveau chantier','modalChantier()'],['devis','📋 Nouveau devis','modalDevisCreate()'],['clients','👥 Nouveau client','modalClient()'],['facturation','🧾 Nouvelle facture','modalFactureClientCreate()'],['stock','📦 Nouvel article','modalStock()']];
+  modal('Créer rapidement','<div style="display:grid;gap:10px">'+actions.map(a=>'<button class="btn btn-secondary w-full" style="min-height:44px;justify-content:flex-start" onclick="closeModal();go(\''+a[0]+'\');'+a[2]+'">'+a[1]+'</button>').join('')+'</div>');
+}
 function toggleMobDrawer(){
   const d=$('mobile-more-drawer');
   if(d)d.classList.toggle('open');
@@ -3746,7 +3775,7 @@ async function saveDevisEdit() {
 
 function modalAnalysePlan() {
   if (!checkPlanPro('Analyse de plan par IA — Quantitatifs')) return;
-  var tva = (typeof D !== 'undefined' && D.settings && D.settings.tva) || 20;
+  var tva = (typeof D !== 'undefined' ? D.settings?.tva : null) ?? 20;
   var travaux = [
     'Carrelage / Faïence','Peinture / Enduit','Plâtrerie / Cloison BA13',
     'Isolation thermique','Parquet / Revêtement sol','Menuiserie intérieure',
@@ -3830,7 +3859,7 @@ async function lancerAnalysePlan() {
 
   var typeTravaux = (document.getElementById('plan-travaux') || {value: 'Général'}).value;
   var notes = (document.getElementById('plan-notes') || {value: ''}).value.trim();
-  var tvaPlan = +(document.getElementById('plan-tva') || {value: 20}).value || 20;
+  var tvaPlan = bpNumber(document.getElementById('plan-tva')?.value,20);
 
   var btn = document.getElementById('plan-btn');
   var status = document.getElementById('plan-status');
@@ -3989,7 +4018,7 @@ function modalAnalyseDocument() {
     + '</div>'
     + '<div class="form-group">'
       + '<label>TVA à appliquer (%)</label>'
-      + '<input id="ia-doc-tva" type="number" min="0" max="100" step="0.1" value="' + ((typeof D !== 'undefined' && D.settings && D.settings.tva) || 20) + '" style="max-width:100px">'
+      + '<input id="ia-doc-tva" type="number" min="0" max="100" step="0.1" value="' + ((typeof D !== 'undefined' ? D.settings?.tva : null) ?? 20) + '" style="max-width:100px">'
     + '</div>'
     + '<div id="ia-doc-status" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;margin-top:8px"></div>';
 
@@ -4117,7 +4146,7 @@ function modalDevisCreate(chantierId){
   </div>
   <div class="form-row form-row-2">
     <div class="form-group"><label>Statut</label><select id="dv-statut"><option>Brouillon</option><option>Envoyé</option><option>Accepté</option><option>Refusé</option></select></div>
-    <div class="form-group"><label>TVA (%)</label><input id="dv-tva" type="number" value="${D.settings.tva||20}" min="0" max="100" step="0.1" oninput="$('dv-tva-rate').textContent=this.value;calcDevisTotal()"></div>
+    <div class="form-group"><label>TVA (%)</label><input id="dv-tva" type="number" value="${D.settings.tva??20}" min="0" max="100" step="0.1" oninput="$('dv-tva-rate').textContent=this.value;calcDevisTotal()"></div>
   </div>
   <div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:14px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)">👤 Client & Chantier</div>
   <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;background:var(--accent-soft);padding:8px 12px;border-radius:var(--radius-sm)">
@@ -4159,7 +4188,7 @@ function modalDevisCreate(chantierId){
   <div class="form-group"><label>Mentions légales</label><textarea id="dv-mentions" style="min-height:50px">\${D.settings.devis_mentions||'Devis valable 30 jours à compter de sa date d\'émission.'}</textarea></div>
   <div style="background:var(--bg);padding:14px 18px;border-radius:var(--radius-md)">
     <div class="flex justify-between mb-4"><span class="text-muted">Total HT</span><strong id="dv-tot-ht">0,00 €</strong></div>
-    <div class="flex justify-between mb-4"><span class="text-muted">TVA (<span id="dv-tva-rate">${D.settings.tva||20}</span>%)</span><strong id="dv-tot-tva">0,00 €</strong></div>
+    <div class="flex justify-between mb-4"><span class="text-muted">TVA (<span id="dv-tva-rate">${D.settings.tva??20}</span>%)</span><strong id="dv-tot-tva">0,00 €</strong></div>
     <div class="flex justify-between" style="font-size:16px"><span style="font-weight:700">Total TTC</span><strong id="dv-tot-ttc" style="color:var(--accent)">0,00 €</strong></div>
   </div>`;
   modal('Nouveau devis',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-secondary" onclick="saveDevis(true)">💾 Sauvegarder</button><button class="btn btn-primary" onclick="saveAndPrintDevis()">🖨️ Imprimer</button>`,'modal-lg');
@@ -4867,7 +4896,7 @@ async function inviteTeamMember() {
     var acceptUrl    = 'https://bati-pilot.fr/app.html?team_invite=' + encodeURIComponent(USER.id);
     var { data: sess } = await SB.auth.getSession();
     var token = sess?.session?.access_token || '';
-    await fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/send-email', {
+    const delivery=await fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({
@@ -4883,12 +4912,12 @@ async function inviteTeamMember() {
           + '<p style="color:#999;font-size:12px;margin-top:32px">Si vous n\'attendiez pas cet email, ignorez-le simplement.</p>'
           + '</div>'
       })
-    }).catch(function(){});
+    }).catch(()=>null);
 
     // Recharger D.team
     var { data: ti } = await SB.rpc('get_my_team_info');
     if (ti) { D.team.members = ti.members || []; D.team.member_count = ti.member_count || 0; }
-    toast('Invitation envoyée à ' + email);
+    if(delivery?.ok)toast('Invitation envoyée à '+email);else toast('Invitation enregistrée, mais e-mail non confirmé. Contactez le support.','error');
     hideSync();
     pgSettings();
   } catch(e) {
@@ -6278,27 +6307,11 @@ async function exportMesData() {
   if (!USER) return;
   loader('Export de vos données...');
   try {
-    // Rassembler toutes les données de l'utilisateur
-    // Charger d'abord les données lazy si absentes
-    if (!D.employees || D.employees.length === 0) await loadLazyData();
-    const exportObj = {
-      export_date:    new Date().toISOString(),
-      version:        'BatiPilot v11',
-      compte:         { id: USER.id, email: USER.email },
-      settings:       D.settings,
-      chantiers:      D.chantiers,
-      clients:        D.clients,
-      devis:          D.devis_docs,
-      factures:       D.factures,
-      factures_client:D.factures_client || [],
-      stocks:         D.stocks,
-      materiaux:      D.materiaux,
-      mouvements:     D.mouvements     || [],
-      bl_items:       D.bl_items       || [],
-      notes:          D.notes_chantier || [],
-      employees:      D.employees      || [],   // ← ajouté v11
-      time_entries:   D.time_entries   || [],   // ← ajouté v11
-    };
+    const owner=USER.id;
+    const tables=['settings','chantiers','clients','devis_docs','factures','factures_client','stocks','materiaux','mouvements','bl_items','notes_chantier','conducteur_pins','ct_docs','employees','time_entries','activity_log'];
+    const entries=await Promise.all(tables.map(async t=>[t,await bpReadAll(t,owner)]));
+    if(USER?.id!==owner)throw new Error('Session modifiée pendant l’export');
+    const exportObj={export_date:new Date().toISOString(),version:'BatiPilot v12',compte:{id:owner,email:USER.email},...Object.fromEntries(entries)};
     const json = JSON.stringify(exportObj, null, 2);
     const blob = new Blob([json], { type: 'application/json' });
     const url  = URL.createObjectURL(blob);
@@ -6307,10 +6320,9 @@ async function exportMesData() {
     a.download = 'batipilot-mes-donnees-' + today() + '.json';
     a.click();
     URL.revokeObjectURL(url);
-    // Export CSV chantiers en bonus
-    setTimeout(() => exportCSVChantiers(true), 500);
+    // Export JSON indépendant des listes affichées.
     hideLoader();
-    toast('Export téléchargé (JSON + CSV chantiers) !');
+    toast('Export des données du compte téléchargé !');
   } catch(e) {
     hideLoader();
     toast('Erreur export : ' + e.message, 'error');
@@ -6615,7 +6627,7 @@ function modalFactureClientCreate(chantierId, devisId, opts) {
   var defaultTTC    = opts.ttc != null ? opts.ttc : (dv ? (+dv.total_ttc||0) : 0);
   var defaultTVA    = dv ? (+dv.total_tva||0) : 0;
   var defaultNum    = genNumeroFacture();
-  var defaultTvaPct = D.settings.tva||20;
+  var defaultTvaPct = D.settings.tva??20;
   var defaultType   = opts.type || 'Facture libre';
 
   // Calcul date d'échéance (30j par défaut)
@@ -7777,7 +7789,7 @@ function initOfflineInsert() {
 
 // ── Cache des données pour mode offline ───────────────────────────────
 async function cacheDataForOffline() {
-  if (!_isOnline || !_offlineDB || !USER || !D._loaded) return;
+  if (!_isOnline || !_offlineDB || !USER || !D._loaded || D._partial) return;
   try {
     var cacheData = {
       key: 'app_data:'+USER.id+':'+(D.team?.owner_id||USER.id),
@@ -8745,9 +8757,11 @@ function pgDashboardPro() {
   var termines = ch.filter(function(c){ return c.etat==='Terminé'; }).length;
   var ca       = ch.reduce(function(a,c){ return a+(+c.devis||0); },0);
   var couts    = ch.reduce(function(a,c){ return a+(+c.cout_mat||0); },0);
-  var totalEnc = fcs.filter(function(f){ return f.statut==='Payée'; }).reduce(function(a,f){ return a+(+f.total_ttc||0); },0);
-  var totalFact= fcs.reduce(function(a,f){ return a+(+f.total_ttc||0); },0);
-  var retard   = fcs.filter(function(f){ return f.statut!=='Payée'&&f.statut!=='Annulée'&&f.echeance&&new Date(f.echeance)<now; }).length;
+  var issued=fcs.filter(f=>!['Brouillon','Annulée'].includes(f.statut));
+  var collected=f=>Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+bpCents(r.montant),0)/100:(f.statut==='Payée'?bpNumber(f.total_ttc):0);
+  var totalEnc=issued.reduce((a,f)=>a+collected(f),0);
+  var totalFact=issued.reduce((a,f)=>a+bpNumber(f.total_ttc),0);
+  var retard=issued.filter(f=>bpCents(collected(f))<bpCents(f.total_ttc)&&f.echeance&&f.echeance<today()).length;
   var devisEnv = D.devis_docs.filter(function(d){ return d.statut==='Envoyé'; }).length;
   var alerts   = D.stocks.filter(function(s){ return +s.qte<=(+s.seuil||0)&&+s.seuil>0; }).length;
   var ecL      = ch.filter(function(c){ return c.etat==='En cours'; });
@@ -8834,6 +8848,11 @@ function pgDashboardPro() {
     '<div class="page-enter">'
     + bandeauDemarrage
     + bandeauAlert
+    + '<div class="card" style="margin-bottom:16px"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Vos priorités</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'
+      + '<button class="btn btn-secondary" onclick="go(\'devis\')">'+devisEnv+' devis à suivre</button>'
+      + '<button class="btn btn-secondary" onclick="go(\'facturation\')">'+retard+' factures en retard</button>'
+      + '<button class="btn btn-secondary" onclick="go(\'stock\')">'+alerts+' alertes de stock</button>'
+      + '</div></div>'
     // KPI row
     + '<div class="kpi-grid" style="margin-bottom:24px">'
       + '<div class="kpi-card"><div class="kpi-icon">🚧</div><div class="kpi-label">Chantiers actifs</div><div class="kpi-value">'+enCours+'</div><div class="kpi-sub">'+ch.length+' total · '+termines+' terminés</div></div>'
@@ -9394,7 +9413,7 @@ async function envoyerComptable() {
   try {
     var { data: _sessC } = await SB.auth.getSession();
     var _tokenC = _sessC?.session?.access_token || '';
-    await fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/send-email', {
+    const delivery=await fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/send-email', {
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer ' + _tokenC},
       body: JSON.stringify({
@@ -9406,6 +9425,7 @@ async function envoyerComptable() {
           + '</table>'
       })
     });
+    if(!delivery.ok)throw new Error('Envoi non confirmé');
     D.justificatifs = (D.justificatifs||[]).map(function(j){ return Object.assign({}, j, {envoye:true}); });
     saveJustificatifs();
     toast('Envoyé à ' + s.email_comptable + ' !');
@@ -9445,8 +9465,8 @@ function modalExportComptable() {
       // FEC
       + '<div style="border:1px solid var(--border);border-radius:10px;padding:14px 16px">'
         + '<div style="font-weight:700;font-size:14px;margin-bottom:4px">📋 FEC — Fichier des Écritures Comptables</div>'
-        + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Format officiel DGFiP — Importable dans <strong>tous</strong> les logiciels comptables. Requis en cas de contrôle fiscal.</div>'
-        + '<button class="btn btn-primary w-full" onclick="exportFEC()">⬇️ Exporter FEC (.txt)</button>'
+        + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Pré-export des ventes et justificatifs pour votre comptable. Ce fichier n’est pas un FEC réglementaire validé.</div>'
+        + '<button class="btn btn-primary w-full" onclick="exportFEC()">⬇️ Télécharger le pré-export (.txt)</button>'
       + '</div>'
 
       // Sage / EBP
@@ -9465,7 +9485,7 @@ function modalExportComptable() {
 
     + '</div>'
     + '<div style="margin-top:14px;font-size:12px;color:var(--text-muted);padding:10px;background:var(--bg-input);border-radius:8px">'
-      + '💡 <strong>Conseil :</strong> envoyez le fichier FEC à votre comptable — il contient toutes vos factures clients et fournisseurs avec les numéros de compte appropriés.'
+      + '💡 <strong>Conseil :</strong> faites contrôler les écritures, l’exhaustivité, la TVA et les comptes par votre comptable avant import.'
     + '</div>';
 
   modal('📊 Export comptable', body,
@@ -9498,7 +9518,7 @@ function exportFEC() {
 
   // Journal VT — Ventes (factures clients)
   (D.factures_client || []).forEach(function(f) {
-    if (f.statut === 'Annulée') return;
+    if (f.statut === 'Annulée'||f.statut==='Brouillon'||!String(f.date||'').startsWith(String(exercice)+'-')) return;
     var num = String(numEcriture++).padStart(8, '0');
     var dateEcr = fecDate(f.date);
     var ht  = parseFloat(f.total_ht  || 0);
@@ -9544,6 +9564,7 @@ function exportFEC() {
 
   // Journal AC — Achats (justificatifs / dépenses)
   (D.justificatifs || []).forEach(function(j) {
+    if(!String(j.date||'').startsWith(String(exercice)+'-'))return;
     var num = String(numEcriture++).padStart(8, '0');
     var dateEcr = fecDate(j.date);
     var montant = parseFloat(j.montant || 0);
@@ -9588,9 +9609,9 @@ function exportFEC() {
   var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = siren + 'FEC' + exercice + '.txt';
+  a.download = siren + '-pre-export-comptable-' + exercice + '.txt';
   a.click();
-  toast('✅ FEC exporté — ' + (rows.length - 1) + ' écritures');
+  toast('Pré-export comptable — ' + (rows.length - 1) + ' écritures');
   closeModal();
 }
 
