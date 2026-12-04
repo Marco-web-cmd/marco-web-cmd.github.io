@@ -2292,6 +2292,7 @@ const $=id=>document.getElementById(id);
 function setContent(h){
   const el = $('content');
   if (!el) return;
+  if(['dashboard','finances','chantiers','clients'].includes(D.page)&&D.chantiers?.length)h=bpMarginNotice()+h;
   if(D._partial)h='<div class="alert alert-warning" role="status">⚠️ Certaines données n’ont pas pu être chargées. Les chiffres peuvent être incomplets. <button class="btn btn-secondary btn-sm" onclick="loadAll()">Réessayer</button></div>'+h;
   const active = document.activeElement;
   const search = active && ['f-search','stock-search'].includes(active.id) ? active : null;
@@ -2322,6 +2323,15 @@ function esc(str){
 function bpNumber(value, fallback=0){if(value===null||value===undefined||String(value).trim()==='')return fallback;const n=Number(value);return Number.isFinite(n)?n:fallback;}
 function bpCents(value){return Math.round((bpNumber(value)+Number.EPSILON)*100);}
 function bpPaymentStatus(total, payments, previous){const paid=(payments||[]).reduce((a,p)=>a+bpCents(p.montant),0);return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;}
+function bpSiteHT(c){
+  if(c?.devis_ht!==null&&c?.devis_ht!==undefined&&c.devis_ht!==''&&Number.isFinite(Number(c.devis_ht)))return Number(c.devis_ht);
+  const candidates=(D.devis_docs||[]).filter(d=>d.chantier_id===c?.id&&d.statut!=='Refusé'&&d.total_ht!=null&&bpCents(d.total_ttc)===bpCents(c.devis));
+  if(candidates.length&&candidates.every(d=>bpCents(d.total_ht)===bpCents(candidates[0].total_ht)))return bpCents(candidates[0].total_ht)/100;
+  return null;
+}
+function bpSiteBase(c){return bpSiteHT(c)??bpNumber(c?.devis);}
+function bpSiteMargin(c){return (bpCents(bpSiteBase(c))-bpCents(c?.cout_mat)-bpCents(c?.cout_mo))/100;}
+function bpMarginNotice(){return '<div class="alert alert-info" style="font-size:12px">Rentabilité indicative : base HT si connue, sinon montant TTC à confirmer. Les coûts saisis, la main-d’œuvre connue et les éventuels frais généraux doivent être vérifiés.</div>';}
 function uid(){return crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));}
 function eur(n){return(+n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2});}
 function fdate(d){if(!d)return'—';try{return new Date(d+'T12:00:00').toLocaleDateString('fr-FR');}catch{return d;}}
@@ -2623,6 +2633,7 @@ async function doLogout(){
   const previousUser=USER?.id,previousOwner=D.team?.owner_id||previousUser;
   if(previousUser){try{await dbTransaction('cached_data','readwrite',store=>store.delete('app_data:'+previousUser+':'+previousOwner));await dbTransaction('cached_data','readwrite',store=>store.delete('app_data'));}catch(e){}}
   _syncQueue=[];
+  D._partial=false;
   try { await SB.auth.signOut(); } catch(e) {}
   // Purge complète du cache navigateur
   try { localStorage.clear(); } catch(e) {}
@@ -2989,7 +3000,7 @@ async function upsert(table, row) {
   } catch(e) { hideSync(); toast('Erreur réseau : '+e.message, 'error'); return false; }
 }
 
-async function recalcChantier(cid){const c=D.chantiers.find(x=>x.id===cid);if(!c)return;const mats=D.materiaux.filter(m=>m.chantier_id===cid);c.cout_mat=mats.reduce((a,m)=>a+(+m.total||0),0);c.marge=(+c.devis||0)-c.cout_mat;try{await SB.from('chantiers').update({cout_mat:c.cout_mat,marge:c.marge}).eq('id',cid).eq('user_id',USER.id);}catch(e){toast('Erreur sync marge : '+e.message,'error');}}
+async function recalcChantier(cid){const c=D.chantiers.find(x=>x.id===cid);if(!c)return;const mats=D.materiaux.filter(m=>m.chantier_id===cid);c.cout_mat=mats.reduce((a,m)=>a+(+m.total||0),0);c.marge=bpSiteMargin(c);try{await SB.from('chantiers').update({cout_mat:c.cout_mat,marge:c.marge}).eq('id',cid).eq('user_id',USER.id);}catch(e){toast('Erreur sync marge : '+e.message,'error');}}
 
 // ── ONBOARDING ────────────────────────────────────
 function obRenderMetrics(){const el=$('ob-metrics-list');if(!el)return;el.innerHTML=OB.metrics.map((m,i)=>`<div class="metric-row"><div class="form-group" style="margin:0"><label>Métrique ${i+1}</label><input placeholder="Ex: Sol m², Nb prises..." value="${m.label}" oninput="OB.metrics[${i}].label=this.value"></div><div class="form-group" style="margin:0"><label>Unité</label><input placeholder="m², h..." value="${m.unit}" oninput="OB.metrics[${i}].unit=this.value"></div><div style="align-self:flex-end;padding-bottom:2px"><button class="btn btn-ghost btn-sm" onclick="OB.metrics.splice(${i},1);obRenderMetrics()" style="color:var(--danger);padding:6px">×</button></div></div>`).join('');}
@@ -3205,8 +3216,8 @@ function pgDashboard(){
   const enCours=ch.filter(c=>c.etat==='En cours').length;
   const termines=ch.filter(c=>c.etat==='Terminé').length;
   const valStock=st.reduce((a,s)=>a+(+s.qte||0)*(+s.prix_achat||0),0);
-  const ca=ch.reduce((a,c)=>a+(+c.devis||0),0);
-  const marge=ch.reduce((a,c)=>a+(+c.marge||0),0);
+  const ca=ch.reduce((a,c)=>a+bpSiteBase(c),0);
+  const marge=ch.reduce((a,c)=>a+bpSiteMargin(c),0);
   const mr=ca>0?Math.round(marge/ca*100):0;
   const alertes=st.filter(s=>+s.qte<=(+s.seuil||0));
   const devisEnAttente=D.devis_docs.filter(d=>d.statut==='Envoyé').length;
@@ -3255,7 +3266,7 @@ function pgDashboard(){
       +'<div class="kpi-card"><div class="kpi-icon">🚧</div><div class="kpi-label">En cours</div><div class="kpi-value">'+enCours+'</div><div class="kpi-sub">'+ch.length+' total</div></div>'
       +'<div class="kpi-card green"><div class="kpi-icon">✅</div><div class="kpi-label">Terminés</div><div class="kpi-value">'+termines+'</div></div>'
       +'<div class="kpi-card"><div class="kpi-icon">💰</div><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:20px">'+eur(ca)+'</div></div>'
-      +'<div class="kpi-card '+(mr>=20?'green':mr>=10?'orange':'red')+'"><div class="kpi-icon">📊</div><div class="kpi-label">Marge brute</div><div class="kpi-value" style="font-size:20px">'+eur(marge)+'</div><div class="kpi-sub">'+mr+'%</div></div>'
+      +'<div class="kpi-card '+(mr>=20?'green':mr>=10?'orange':'red')+'"><div class="kpi-icon">📊</div><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">'+eur(marge)+'</div><div class="kpi-sub">'+mr+'%</div></div>'
       +(devisEnAttente?'<div class="kpi-card orange"><div class="kpi-icon">📋</div><div class="kpi-label">Devis en attente</div><div class="kpi-value">'+devisEnAttente+'</div><div class="kpi-sub">À relancer</div></div>':'')
       +'<div class="kpi-card orange"><div class="kpi-icon">📦</div><div class="kpi-label">Valeur Stock</div><div class="kpi-value" style="font-size:20px">'+eur(valStock)+'</div></div>'
     +'</div>'
@@ -3305,7 +3316,7 @@ function pgChantiers(){
   if(fS)ch=ch.filter(c=>c.nom?.toLowerCase().includes(fS)||c.client?.toLowerCase().includes(fS));
   const metrics=(D.settings.metrics||[]).filter(m=>m.label?.trim());
   function chRow(c){
-    const r=+c.devis>0?Math.round(+c.marge/+c.devis*100):0;
+    const r=bpSiteBase(c)>0?Math.round(bpSiteMargin(c)/bpSiteBase(c)*100):0;
     const av=+c.avancement||0;
     const avColor=av>=100?'var(--success)':av>=50?'var(--accent)':'var(--warning)';
     const md=metrics.length&&c.metrics?metrics.map((m,i)=>m.label+':'+(c.metrics[i]??0)+(m.unit?' '+m.unit:'')).join(' · '):'';
@@ -3333,7 +3344,7 @@ function pgChantiers(){
       // Badge marge couleur (promesse produit centrale)
       +'<td class="td-mono td-hide-mobile">'
       +'<span class="badge '+(r>=25?'badge-green':r>=10?'badge-orange':'badge-red')+'" style="font-size:11px;padding:2px 8px">'+(r>=25?'🟢':r>=10?'🟠':'🔴')+' '+r+'%</span>'
-      +'<br><span style="font-size:12px;font-weight:700;color:'+(r>=25?'var(--success)':r>=10?'var(--warning)':'var(--danger)')+'">'+eur(c.marge)+'</span>'
+      +'<br><span style="font-size:12px;font-weight:700;color:'+(r>=25?'var(--success)':r>=10?'var(--warning)':'var(--danger)')+'">'+eur(bpSiteMargin(c))+'</span>'
       +'</td>'
       +'<td style="white-space:nowrap;min-width:100px;width:100px">'
         +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-fiche="'+c.id+'" title="Fiche complète">👁️</button>'
@@ -3371,6 +3382,7 @@ function modalChantier(id=null){
   const av=c?.avancement??0;
   const avColor=av>=100?'#2D7A4F':av>=50?'#C0622A':'#B8860B';
   const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="m-nom" value="${c?.nom||''}" placeholder="Ex: Appartement Dupont"></div><div class="form-group"><label>Client *</label><input id="m-client" value="${c?.client||''}" list="cl-list" placeholder="Nom du client"><datalist id="cl-list">${D.clients.map(cl=>`<option value="${cl.nom}">`).join('')}</datalist></div></div><div class="form-row form-row-3"><div class="form-group"><label>État</label><select id="m-etat"><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select></div><div class="form-group"><label>Équipe</label><select id="m-equipe">${teamOpts(c?.equipe||'Non assigné')}</select></div><div class="form-group"><label>Devis TTC (€)</label><input id="m-devis" type="number" min="0" step="0.01" value="${c?.devis||0}"></div></div>
+  <div class="form-group"><label>Montant du devis HT (€) — si connu</label><input id="m-devis-ht" type="number" min="0" step="0.01" value="${c?bpSiteHT(c)??'':''}" placeholder="Montant HT pour calculer la rentabilité"></div>
   <div class="form-row form-row-2"><div class="form-group"><label>Budget matériaux max (€) <span style="color:var(--text-muted);font-weight:400;font-size:11px">— alerte à 80%</span></label><input id="m-budget-mat" type="number" min="0" step="0.01" value="${c?.budget_mat||0}" placeholder="Ex: 4500"></div><div class="form-group"><label style="visibility:hidden">_</label></div></div><div class="form-row form-row-2"><div class="form-group"><label>Date début</label><input id="m-debut" type="date" value="${fdi(c?.date_debut||today())}"></div><div class="form-group"><label>Fin prévue</label><input id="m-fin" type="date" value="${fdi(c?.date_fin||'')}"></div></div>
   <div class="form-group">
     <label>Avancement du chantier — <span id="av-pct-display" style="color:var(--accent);font-weight:700">${av}%</span></label>
@@ -3393,7 +3405,11 @@ async function saveChantier(id){
   const avancement=+($('m-avancement')?.value||0);
   const reste_a_faire=$('m-raf')?.value||'';
   const data={id:id||uid(),nom,client,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value||null,date_fin:$('m-fin').value||null,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
-  data.marge=data.devis-data.cout_mat;
+  const htRaw=$('m-devis-ht')?.value;
+  data.devis_ht=htRaw==null||htRaw===''?null:bpNumber(htRaw,NaN);
+  if(data.devis_ht!==null&&(!Number.isFinite(data.devis_ht)||data.devis_ht<0||data.devis_ht>devis)){toast('Vérifiez les montants HT et TTC.','error');return;}
+  data.cout_mo=id?bpNumber(D.chantiers.find(c=>c.id===id)?.cout_mo):0;
+  data.marge=bpSiteMargin(data);
   const ok=await upsert('chantiers',data);
   if(ok){
     closeModal();
@@ -3444,10 +3460,10 @@ function openFicheChantier(cid){
   const mats=D.materiaux.filter(m=>m.chantier_id===cid);
   const dvs=D.devis_docs.filter(d=>d.chantier_id===cid);
   const facs=D.factures.filter(f=>f.chantier_id===cid);
-  const dv=+c.devis||0,cm=+c.cout_mat||0,mg=dv-cm;
+  const dv=+c.devis||0,cm=+c.cout_mat||0,mg=bpSiteMargin(c);
   const facTotal=facs.reduce((a,f)=>a+(+f.montant||0),0);
   const facPay=facs.filter(f=>f.payee).reduce((a,f)=>a+(+f.montant||0),0);
-  const mr=dv>0?Math.round(mg/dv*100):0;
+  const mr=bpSiteBase(c)>0?Math.round(mg/bpSiteBase(c)*100):0;
   const metrics=(D.settings.metrics||[]).filter(m=>m.label?.trim());
   // KPIs
   const av=+c.avancement||0;
@@ -3455,7 +3471,7 @@ function openFicheChantier(cid){
   const kpis='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">'
     +'<div class="kpi-card"><div class="kpi-label">Devis TTC</div><div class="kpi-value" style="font-size:20px;color:var(--accent)">'+eur(dv)+'</div></div>'
     +'<div class="kpi-card orange"><div class="kpi-label">Achats</div><div class="kpi-value" style="font-size:20px">'+eur(facTotal)+'</div><div class="kpi-sub">'+eur(facPay)+' payées</div></div>'
-    +'<div class="kpi-card '+(mr>=20?'green':mr>=10?'orange':'red')+'"><div class="kpi-label">Marge brute</div><div class="kpi-value" style="font-size:20px">'+eur(mg)+'</div><div class="kpi-sub">'+mr+'% du CA</div></div>'
+    +'<div class="kpi-card '+(mr>=20?'green':mr>=10?'orange':'red')+'"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">'+eur(mg)+'</div><div class="kpi-sub">'+mr+'% du CA</div></div>'
     +'<div class="kpi-card"><div class="kpi-label">Matériaux</div><div class="kpi-value" style="font-size:20px">'+mats.length+'</div><div class="kpi-sub">'+eur(cm)+' coût</div></div>'
     +'</div>'
     // Barre d'avancement principale
@@ -4271,7 +4287,7 @@ async function saveDevis(doClose=true){
       let ch=selected?D.chantiers.find(c=>c.id===selected):D.chantiers.find(c=>c.client===client&&c.nom===nom&&['Devis','En cours'].includes(c.etat));
       if(ch&&ch.client!==client)throw new Error('Client différent du chantier sélectionné');
       if(!ch){
-        ch=await insert('chantiers',{id:uid(),nom,client,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
+        ch=await insert('chantiers',{id:uid(),nom,client,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,devis_ht:data.total_ht,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
         if(!ch)throw new Error('Chantier non enregistré');
         bpMergeRow(D.chantiers,ch);
       }
@@ -4441,7 +4457,7 @@ async function delStock(id){ delStockSafe(id); }
 function pgClients(){
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Nouveau client';$('t-pri').onclick=()=>modalClient();
   const sortBy=$('cl-sort')?.value||'ca';
-  let clients=D.clients.map(cl=>{const ch=D.chantiers.filter(c=>c.client===cl.nom);return{...cl,ca:ch.reduce((a,c)=>a+(+c.devis||0),0),marge:ch.reduce((a,c)=>a+(+c.marge||0),0),nb:ch.length,chantiers:ch};});
+  let clients=D.clients.map(cl=>{const ch=D.chantiers.filter(c=>c.client===cl.nom);return{...cl,ca:ch.reduce((a,c)=>a+(+c.devis||0),0),marge:ch.reduce((a,c)=>a+bpSiteMargin(c),0),nb:ch.length,chantiers:ch};});
   if(sortBy==='ca')clients.sort((a,b)=>b.ca-a.ca);
   else if(sortBy==='nom')clients.sort((a,b)=>a.nom.localeCompare(b.nom));
   else clients.sort((a,b)=>b.nb-a.nb);
@@ -4460,10 +4476,10 @@ function detailClient(id){
     return false;
   });
   var ca=ch.reduce(function(a,c){return a+(+c.devis||0);},0);
-  var marge=ch.reduce(function(a,c){return a+(+c.marge||0);},0);
+  var marge=ch.reduce(function(a,c){return a+bpSiteMargin(c);},0);
   var mr=ca>0?Math.round(marge/ca*100):0;
   var dvCA=dvs.reduce(function(a,d){return a+(+d.total_ttc||0);},0);
-  var chH=ch.length?'<div class="table-wrapper" style="margin-bottom:16px"><table><thead><tr><th>Nom</th><th>État</th><th>Devis</th><th>Marge</th><th></th></tr></thead><tbody>'+ch.map(function(c){return'<tr><td><strong>'+c.nom+'</strong></td><td>'+etatB(c.etat)+'</td><td class="td-mono">'+eur(c.devis)+'</td><td class="td-mono" style="color:'+(+c.marge>=0?'var(--success)':'var(--danger)')+'">'+eur(c.marge)+'</td><td><button class="btn btn-ghost btn-sm" onclick="closeModal();openFicheChantier(\''+c.id+'\')">👁️</button></td></tr>';}).join('')+'</tbody></table></div>':'<div class="text-sm td-muted" style="padding:10px 0">Aucun chantier</div>';
+  var chH=ch.length?'<div class="table-wrapper" style="margin-bottom:16px"><table><thead><tr><th>Nom</th><th>État</th><th>Devis</th><th>Marge</th><th></th></tr></thead><tbody>'+ch.map(function(c){return'<tr><td><strong>'+c.nom+'</strong></td><td>'+etatB(c.etat)+'</td><td class="td-mono">'+eur(c.devis)+'</td><td class="td-mono" style="color:'+(+c.marge>=0?'var(--success)':'var(--danger)')+'">'+eur(bpSiteMargin(c))+'</td><td><button class="btn btn-ghost btn-sm" onclick="closeModal();openFicheChantier(\''+c.id+'\')">👁️</button></td></tr>';}).join('')+'</tbody></table></div>':'<div class="text-sm td-muted" style="padding:10px 0">Aucun chantier</div>';
   var dvsH=dvs.length?dvs.map(function(d){return'<div class="doc-card"><div><div style="font-weight:600">'+d.numero+' — '+eur(d.total_ttc)+'</div><div class="text-sm text-muted">'+fdate(d.date)+' · '+etatDevisB(d.statut,d.id)+(d.ref_chantier?' · '+d.ref_chantier:'')+'</div></div><button class="btn btn-ghost btn-sm" onclick="printDevis(\''+d.id+'\')">🖨️</button></div>';}).join(''):'<div class="text-sm td-muted" style="padding:10px 0">Aucun devis</div>';
   var body='<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:18px">'
     +'<div class="kpi-card"><div class="kpi-label">Chantiers</div><div class="kpi-value">'+ch.length+'</div></div>'
@@ -4520,10 +4536,10 @@ function pgFinances(){
   var moByChF={};
   (D.time_entries||[]).forEach(function(t){ if(!moByChF[t.chantier_id])moByChF[t.chantier_id]=0; moByChF[t.chantier_id]+=(+t.cout_total||0); });
   const totalMO=Object.values(moByChF).reduce(function(a,v){return a+v;},0);
-  const ca=ch.reduce((a,c)=>a+(+c.devis||0),0),couts=ch.reduce((a,c)=>a+(+c.cout_mat||0),0)+totalMO,marge=ca-couts,mr=ca>0?(marge/ca*100).toFixed(1):0;
+  const ca=ch.reduce((a,c)=>a+bpSiteBase(c),0),couts=ch.reduce((a,c)=>a+bpNumber(c.cout_mat)+bpNumber(c.cout_mo),0),marge=ca-couts,mr=ca>0?(marge/ca*100).toFixed(1):0;
   const facTotal=D.factures.reduce((a,f)=>a+(+f.montant||0),0);
-  const tbody=ch.filter(c=>+c.devis>0).sort((a,b)=>+b.marge-+a.marge).map(c=>{const cm=+c.cout_mat||0,dv=+c.devis||0,mg=dv-cm,r=dv>0?Math.round(mg/dv*100):0,bw=dv>0?Math.min(100,cm/dv*100):0;const fs=D.factures.filter(f=>f.chantier_id===c.id),fs2=fs.reduce((a,f)=>a+(+f.montant||0),0);return`<tr><td><strong>${c.nom}</strong><br><span class="td-muted text-sm">${c.client||''}</span></td><td>${etatB(c.etat)}</td><td class="td-mono">${eur(dv)}</td><td class="td-mono">${eur(cm)}<div class="progress-bar" style="margin-top:4px;width:80px"><div class="progress-fill ${bw>80?'red':''}" style="width:${bw}%"></div></div></td><td class="td-mono text-muted">${eur(fs2)}</td><td class="td-mono" style="color:${r>=20?'var(--success)':r>=10?'var(--warning)':'var(--danger)'};font-weight:700">${eur(mg)}<br><span style="font-size:11px">${r}%</span></td><td><button class="btn btn-secondary btn-sm" onclick="printFiche('${c.id}')">📄</button></td></tr>`}).join('');
-  setContent(`<div class="page-header"><div class="page-title">Finances</div></div><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:20px">${eur(ca)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coûts Mat.</div><div class="kpi-value" style="font-size:20px">${eur(couts)}</div></div><div class="kpi-card"><div class="kpi-label">Factures achat</div><div class="kpi-value" style="font-size:20px">${eur(facTotal)}</div></div><div class="kpi-card ${+mr>=20?'green':+mr>=10?'orange':'red'}"><div class="kpi-label">Marge Brute</div><div class="kpi-value" style="font-size:20px">${eur(marge)}</div><div class="kpi-sub">${mr}%</div></div></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Chantier</th><th>État</th><th>Devis TTC</th><th>Coût Mat.</th><th>Factures</th><th>Marge</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  const tbody=ch.filter(c=>+c.devis>0).sort((a,b)=>+b.marge-+a.marge).map(c=>{const cm=+c.cout_mat||0,dv=+c.devis||0,mg=bpSiteMargin(c),r=bpSiteBase(c)>0?Math.round(mg/bpSiteBase(c)*100):0,bw=dv>0?Math.min(100,cm/dv*100):0;const fs=D.factures.filter(f=>f.chantier_id===c.id),fs2=fs.reduce((a,f)=>a+(+f.montant||0),0);return`<tr><td><strong>${c.nom}</strong><br><span class="td-muted text-sm">${c.client||''}</span></td><td>${etatB(c.etat)}</td><td class="td-mono">${eur(dv)}</td><td class="td-mono">${eur(cm)}<div class="progress-bar" style="margin-top:4px;width:80px"><div class="progress-fill ${bw>80?'red':''}" style="width:${bw}%"></div></div></td><td class="td-mono text-muted">${eur(fs2)}</td><td class="td-mono" style="color:${r>=20?'var(--success)':r>=10?'var(--warning)':'var(--danger)'};font-weight:700">${eur(mg)}<br><span style="font-size:11px">${r}%</span></td><td><button class="btn btn-secondary btn-sm" onclick="printFiche('${c.id}')">📄</button></td></tr>`}).join('');
+  setContent(`<div class="page-header"><div class="page-title">Finances</div></div><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:20px">${eur(ca)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coûts Mat.</div><div class="kpi-value" style="font-size:20px">${eur(couts)}</div></div><div class="kpi-card"><div class="kpi-label">Factures achat</div><div class="kpi-value" style="font-size:20px">${eur(facTotal)}</div></div><div class="kpi-card ${+mr>=20?'green':+mr>=10?'orange':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">${eur(marge)}</div><div class="kpi-sub">${mr}%</div></div></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Chantier</th><th>État</th><th>Devis TTC</th><th>Coût Mat.</th><th>Factures</th><th>Marge</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
 }
 
 // ── ABONNEMENT ────────────────────────────────────
@@ -5672,7 +5688,7 @@ async function savePointage() {
   var ch = D.chantiers.find(function(c){ return c.id===chId; });
   if(ch){
     ch.cout_mo = (D.time_entries||[]).filter(function(t){ return t.chantier_id===chId; }).reduce(function(a,t){ return a+(+t.cout_total||0); },0);
-    ch.marge = (+ch.devis||0)-(+ch.cout_mat||0)-ch.cout_mo;
+    ch.marge = bpSiteMargin(ch);
   }
   await insert('time_entries', entry);
   toast('Pointage enregistré — Coût : '+eur(entry.cout_total));
@@ -6360,10 +6376,10 @@ async function _execSupprimerCompte() {
 
 function exportCSVChantiers(silent,source=D.chantiers) {
   var SEP=';', NL='\r\n';
-  var rows=[['Chantier','Client','État','Avancement %','Devis TTC','Coût mat.','Marge','Date création']];
+  var rows=[['Chantier','Client','État','Avancement %','Devis TTC','Devis HT connu','Coût mat.','Coût MO connu','Écart estimé','Base','Date création']];
   source.forEach(function(c){
-    rows.push([c.nom||'',c.client||'',c.etat||'',(c.avancement||0),(c.devis||0),(c.cout_mat||0),
-      ((+c.devis||0)-(+c.cout_mat||0)).toFixed(2),c.created_at?c.created_at.split('T')[0]:'']);
+    rows.push([c.nom||'',c.client||'',c.etat||'',(c.avancement||0),(c.devis||0),bpSiteHT(c)??'',(c.cout_mat||0),bpNumber(c.cout_mo),
+      bpSiteMargin(c).toFixed(2),bpSiteHT(c)===null?'TTC à confirmer':'HT',c.created_at?c.created_at.split('T')[0]:'']);
   });
   var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(SEP);}).join(NL);
   var blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
@@ -7546,10 +7562,11 @@ async function syncOfflineQueue() {
     var action = toProcess[i];
     if(USER?.id!==syncUser||(D.team?.owner_id||syncUser)!==syncOwner)break;
     if(action.bp_user!==syncUser||action.bp_owner!==syncOwner)continue;
+    const cleanData=action.data?{...action.data}:null;if(cleanData)delete cleanData._offline;
     try {
       var res;
       if (action.op === 'insert') {
-        res = await SB.from(action.table).insert(action.data).select().single();
+        res = await SB.from(action.table).insert(cleanData).select().single();
       } else if (action.op === 'update') {
         // ── Résolution de conflit offline (P2 audit) ────────────────────
         // Si l'action a été créée avant la dernière version serveur → conflit
@@ -7575,15 +7592,15 @@ async function syncOfflineQueue() {
         }
         if (!conflictDetected) {
           // Forcer updated_at côté client pour les triggers DB
-          var updateData = Object.assign({}, action.data, { updated_at: new Date().toISOString() });
+          var updateData = Object.assign({}, cleanData, { updated_at: new Date().toISOString() });
           res = await SB.from(action.table).update(updateData).eq('id', action.data.id).eq('user_id', USER.id);
         } else {
-          res = { data: null, error: null }; // Traiter comme succès (skip volontaire)
+          res = {data:null,error:{message:'Conflit à résoudre'}}; // conserver la file tant que non résolue
         }
       } else if (action.op === 'delete') {
         res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', USER.id);
       }
-      if (!res || !res.error) {
+      if (res && !res.error) {
         succeeded.push(action.id);
         // Si insert, mettre à jour D avec les données serveur
         if (action.op === 'insert' && res && res.data) {
@@ -7603,13 +7620,13 @@ async function syncOfflineQueue() {
           if (refreshed.data && refreshed.data.session) {
             // Réessayer cette action une fois avec le nouveau token
             if (action.op === 'insert') {
-              res = await SB.from(action.table).insert(action.data).select().single();
+              res = await SB.from(action.table).insert(cleanData).select().single();
             } else if (action.op === 'update') {
-              res = await SB.from(action.table).update(action.data).eq('id', action.data.id).eq('user_id', USER.id);
+              res = await SB.from(action.table).update(cleanData).eq('id', action.data.id).eq('user_id', USER.id);
             } else if (action.op === 'delete') {
               res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', USER.id);
             }
-            if (!res || !res.error) {
+            if (res && !res.error) {
               succeeded.push(action.id);
               if (action.op === 'insert' && res && res.data) updateLocalData(action.table, res.data);
             }
@@ -8724,8 +8741,8 @@ function pgDashboardPro() {
   var devisEnv = D.devis_docs.filter(function(d){ return d.statut==='Envoyé'; }).length;
   var alerts   = D.stocks.filter(function(s){ return +s.qte<=(+s.seuil||0)&&+s.seuil>0; }).length;
   var ecL      = ch.filter(function(c){ return c.etat==='En cours'; });
-  var caEC     = ecL.reduce(function(a,c){ return a+(+c.devis||0); },0);
-  var coutsEC  = ecL.reduce(function(a,c){ return a+(+c.cout_mat||0); },0);
+  var caEC=ecL.reduce((a,c)=>a+bpSiteBase(c),0);
+  var coutsEC=ecL.reduce((a,c)=>a+bpNumber(c.cout_mat)+bpNumber(c.cout_mo),0);
   var mrEC     = caEC>0 ? Math.round((caEC-coutsEC)/caEC*100) : 0;
   var mrCls    = mrEC>=25?'green':mrEC>=10?'orange':'red';
 
@@ -8815,7 +8832,7 @@ function pgDashboardPro() {
     // KPI row
     + '<div class="kpi-grid" style="margin-bottom:24px">'
       + '<div class="kpi-card"><div class="kpi-icon">🚧</div><div class="kpi-label">Chantiers actifs</div><div class="kpi-value">'+enCours+'</div><div class="kpi-sub">'+ch.length+' total · '+termines+' terminés</div></div>'
-      + '<div class="kpi-card '+mrCls+'"><div class="kpi-icon">'+(mrEC>=25?'📈':mrEC>=10?'📊':'⚠️')+'</div><div class="kpi-label">Marge chantiers actifs</div><div class="kpi-value">'+mrEC+'%</div><div class="kpi-sub">'+eur(caEC-coutsEC)+' / '+eur(caEC)+' CA</div></div>'
+      + '<div class="kpi-card '+mrCls+'"><div class="kpi-icon">'+(mrEC>=25?'📈':mrEC>=10?'📊':'⚠️')+'</div><div class="kpi-label">Marge estimée des chantiers actifs</div><div class="kpi-value">'+mrEC+'%</div><div class="kpi-sub">'+eur(caEC-coutsEC)+' / '+eur(caEC)+' CA</div></div>'
       + '<div class="kpi-card '+(retard>0?'red':'')+'"><div class="kpi-icon">'+(retard>0?'🔴':'✅')+'</div><div class="kpi-label">Factures en retard</div><div class="kpi-value">'+retard+'</div><div class="kpi-sub">'+eur(totalEnc)+' encaissé</div></div>'
       + '<div class="kpi-card"><div class="kpi-icon">📋</div><div class="kpi-label">Devis envoyés</div><div class="kpi-value">'+devisEnv+'</div><div class="kpi-sub">En attente de réponse</div></div>'
     + '</div>'
