@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {generateUbl} from "./ubl.mjs";
+function fixture(){return {seller:{id:"s",name:"Burger Queen",siret:"00000000200000",street:"1 rue Test",city:"Paris",postalCode:"75001",country:"FR",routingId:"000000002",routingScheme:"0225",vatNumber:"FR18000000002"},buyer:{id:"b",kind:"business",name:"Tricatel",siret:"00000000100000",street:"2 rue Test",city:"Paris",postalCode:"75002",country:"FR",routingId:"000000001",routingScheme:"0225",vatNumber:"FR15000000001"},invoice:{number:"BP-SANDBOX-AE-001",date:"2026-12-05",dueDate:"2027-01-05",currency:"EUR",type:"Facture libre",billingFramework:"S1",finalized:true,clientId:"b",paymentTerms:"30 jours",latePaymentTerms:"conditions test",recoveryFeeTerms:"40 EUR",earlyPaymentDiscountTerms:"aucun",prepaidAmount:0,totalNet:150,totalVat:0,totalGross:150,taxTreatment:"FR_BTP_REVERSE_CHARGE",reverseChargeEligibilityConfirmed:true,lines:[{description:"Sous-traitance fictive",unitCode:"C62",quantity:3,unitPrice:50,netAmount:150,vatCategory:"AE",vatRate:0}]}};}
+test("AE generated",()=>assert.ok((()=>{const r=generateUbl(fixture());return r.ok&&r.xml.includes("VATEX-EU-AE")&&r.xml.includes("Autoliquidation");})()));
+test("missing buyer VAT rejected",()=>assert.ok((()=>{const f=fixture();delete f.buyer.vatNumber;return !generateUbl(f).ok;})()));
+test("eligibility required",()=>assert.ok((()=>{const f=fixture();f.invoice.reverseChargeEligibilityConfirmed=false;return !generateUbl(f).ok;})()));
+test("nonzero AE rate rejected",()=>assert.ok((()=>{const f=fixture();f.invoice.lines[0].vatRate=20;return !generateUbl(f).ok;})()));
+test("explicit treatment required",()=>assert.ok((()=>{const f=fixture();delete f.invoice.taxTreatment;return !generateUbl(f).ok;})()));
