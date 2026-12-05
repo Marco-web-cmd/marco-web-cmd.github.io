@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v16
+   BatiPilot — Service Worker v20
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v19';
+var CACHE_VERSION = 'batipilot-v20';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -45,7 +45,7 @@ self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE_NAME)
       .then(function(cache) {
-        return cache.addAll(STATIC_ASSETS).catch(function(err) {
+        return cache.addAll(STATIC_ASSETS.map(function(path) { return new Request(path, {cache:'reload'}); })).catch(function(err) {
           /* Silencieux : asset manquant ne bloque pas l'install */
           console.warn('[SW] Précache partiel :', err);
         });
@@ -99,6 +99,31 @@ self.addEventListener('fetch', function(e) {
 
   /* 3. Ignorer les URLs non-HTTP (chrome-extension://, etc.) */
   if (!url.startsWith('http')) return;
+
+  /* HTML: network first; cached navigation is only an offline fallback. */
+  var target = new URL(url);
+  if (target.origin === self.location.origin && (e.request.mode === 'navigate' || /\.html$/.test(target.pathname))) {
+    e.respondWith(caches.open(CACHE_NAME).then(function(cache) {
+      return fetch(e.request, {cache:'no-cache'}).then(function(response) {
+        if (response.ok && response.type === 'basic') {
+          return cache.put(e.request, response.clone()).catch(function(){}).then(function(){return response;});
+        }
+        return response;
+      }).catch(function() {
+        return cache.match(e.request).then(function(cached) {
+          if (cached) return cached;
+          if (target.pathname === '/app' || target.pathname === '/app.html') {
+            return cache.match('/app.html').then(function(app){return app || Response.error();});
+          }
+          if (target.pathname === '/' || target.pathname === '/index.html') {
+            return cache.match('/index.html').then(function(home){return home || Response.error();});
+          }
+          return Response.error();
+        });
+      });
+    }));
+    return;
+  }
 
   /* 4. Stale-While-Revalidate */
   e.respondWith(
