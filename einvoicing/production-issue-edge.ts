@@ -34,7 +34,8 @@ Deno.serve(async(request:Request)=>{
   stage="source";const [invoices,settings,clients]=await Promise.all([get("factures_client?select=*&id=eq."+invoiceId+"&user_id=eq."+owner+"&limit=1"),get("settings?select=*&user_id=eq."+owner+"&limit=2"),get("clients?select=*&id=eq."+input.client_id+"&user_id=eq."+owner+"&limit=1")]);
   if(invoices.length!==1||settings.length!==1||clients.length!==1)return reply(404,{ok:false,error:"SOURCE_NOT_FOUND"});
   const f=invoices[0],s=settings[0],b=clients[0],siren=digits(s.siret).slice(0,9);
-  if(f.statut!=="Brouillon"||f.type_facture!=="Facture libre")return reply(422,{ok:false,error:"ONLY_STANDARD_UNISSUED_DRAFT_SUPPORTED"});
+  if(f.statut!=="Brouillon"||!["Facture libre","Acompte","Situation"].includes(f.type_facture))return reply(422,{ok:false,error:"UNSUPPORTED_DRAFT_TYPE"});
+  if(f.type_facture!=="Facture libre"&&input.incremental_amount_confirmed!==true)return reply(422,{ok:false,error:"CONFIRM_INCREMENTAL_AMOUNT_NOT_CUMULATIVE"});
   if(!Array.isArray(f.lignes)||!f.lignes.length||!Array.isArray(f.reglements)||f.reglements.length||Number(f.acompte)!==0)return reply(422,{ok:false,error:"DETAILED_UNPAID_INVOICE_REQUIRED"});
   if(!/^\d{14}$/.test(digits(s.siret))||!/^\d{14}$/.test(digits(b.siret))||!short(f.numero)||String(f.numero).length>200)return reply(422,{ok:false,error:"IDENTITY_OR_NUMBER_REQUIRED"});
   // Explicit per-line units and tax; no inferred VAT or silently changed totals.
@@ -42,7 +43,7 @@ Deno.serve(async(request:Request)=>{
   const reverse=input.tax_treatment==="FR_BTP_REVERSE_CHARGE";
   if(input.tax_treatment!=="STANDARD"&&!reverse)return reply(422,{ok:false,error:"TAX_TREATMENT_REQUIRED"});
   if(reverse&&input.reverse_charge_confirmed!==true)return reply(422,{ok:false,error:"REVERSE_CHARGE_ELIGIBILITY_REQUIRED"});
-  const snapshot={invoiceId:f.id,clientId:b.id,finalized:true,billingFramework:input.billing_framework,paymentTerms:input.payment_terms,latePaymentTerms:input.late_terms,recoveryFeeTerms:input.recovery_terms,earlyPaymentDiscountTerms:input.discount_terms,taxTreatment:reverse?"FR_BTP_REVERSE_CHARGE":"STANDARD",reverseChargeEligibilityConfirmed:reverse&&input.reverse_charge_confirmed===true,
+  const snapshot={invoiceId:f.id,clientId:b.id,finalized:true,billingFramework:input.billing_framework,paymentTerms:input.payment_terms,latePaymentTerms:input.late_terms,recoveryFeeTerms:input.recovery_terms,earlyPaymentDiscountTerms:input.discount_terms,taxTreatment:reverse?"FR_BTP_REVERSE_CHARGE":"STANDARD",reverseChargeEligibilityConfirmed:reverse&&input.reverse_charge_confirmed===true,incrementalAmountConfirmed:input.incremental_amount_confirmed===true,
    seller:{street:input.seller_street,city:input.seller_city,postalCode:input.seller_postal,country:"FR",routingId:input.seller_routing,routingScheme:"0225",legalForm:input.seller_legal_form},
    buyer:{kind:"business",country:"FR",routingId:input.buyer_routing,routingScheme:"0225",vatNumber:input.buyer_vat},
    lineTax:input.line_tax.map((x:any)=>({unitCode:x?.unitCode,vatCategory:reverse?"AE":"S",vatRate:x?.vatRate}))};
