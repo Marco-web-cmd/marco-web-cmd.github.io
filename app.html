@@ -699,6 +699,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
   #toast-container{bottom:calc(76px + env(safe-area-inset-bottom));pointer-events:none;}
   #bp-support-panel{max-width:calc(100vw - 24px);max-height:65dvh;}
 }
+.bp-demo-link,.bp-demo-link:visited{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent);text-decoration:none;font-weight:600;white-space:normal;text-align:left}.bp-demo-link:hover{text-decoration:none;background:var(--bg)}.bp-demo-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>
 <style id="bp-product-system">
 /* BP product system: compact, responsive, accessible controls */
@@ -1163,7 +1164,8 @@ let CT = {
 };
 
 // ── SWITCH DE MODE ────────────────────────────────────────────────
-function switchMode(mode) {
+let bpOfficePage = 'dashboard';
+function switchMode(mode, fromHistory = false) {
   const appMain  = $('app');
   const appCT    = $('conducteur-app');
   const navCT    = $('ct-nav');
@@ -1172,6 +1174,12 @@ function switchMode(mode) {
   const btnC     = $('mode-conducteur');
 
   if (mode === 'conducteur') {
+    if (!document.body.classList.contains('ct-mode')) {
+      bpOfficePage = D.page && D.page !== 'conducteur' ? D.page : 'dashboard';
+      if (!fromHistory && !history.state?.bpTerrain) {
+        try { history.pushState({...history.state,bpTerrain:true}, '', location.href); } catch(e) {}
+      }
+    }
     appMain && appMain.classList.remove('visible');
     appCT   && appCT.classList.add('visible');
     navCT   && navCT.classList.add('visible');
@@ -1194,7 +1202,8 @@ function switchMode(mode) {
     }
     ctGo(CT.page || 'terrain');
   } else {
-    // Retour bureau — zéro manipulation display
+    // Retour bureau : ne jamais relancer la route conducteur.
+    const wasTerrain = document.body.classList.contains('ct-mode');
     if (appCT) { appCT.classList.remove('visible'); appCT.style.cssText = ''; }
     appMain && appMain.classList.add('visible');
     navCT   && navCT.classList.remove('visible');
@@ -1202,9 +1211,20 @@ function switchMode(mode) {
     btnP    && btnP.classList.add('active');
     switcher && switcher.classList.add('visible');
     document.body.classList.remove('ct-mode');
-    go(D.page || 'dashboard');
+    const officePage = bpOfficePage && bpOfficePage !== 'conducteur' ? bpOfficePage : 'dashboard';
+    D._renderTs = 0;
+    if (wasTerrain && !fromHistory && history.state?.bpTerrain) history.back();
+    go(officePage);
   }
 }
+window.addEventListener('popstate', function(event) {
+  if (!USER || !_appLoaded) return;
+  if (event.state?.bpTerrain) {
+    if (!document.body.classList.contains('ct-mode')) switchMode('conducteur', true);
+  } else if (document.body.classList.contains('ct-mode')) {
+    switchMode('patron', true);
+  }
+});
 
 // ── NAVIGATION INTERNE CONDUCTEUR ─────────────────────────────────
 function ctGo(page) {
@@ -3180,6 +3200,7 @@ function closeMobileSidebar(){
 }
 
 function go(page){
+  if (page === 'conducteur') { switchMode('conducteur'); return; }
   D.page=page;
   // Cache minimal : ne pas re-rendre si même page ET même données
   if(page === _lastRenderedPage && D._renderTs && (Date.now()-D._renderTs) < 500){
@@ -4705,7 +4726,6 @@ function openStripe(plan) {
 function pgConducteur(){
   // Basculer directement en mode conducteur
   switchMode('conducteur');
-  ctGo(CT.page||'terrain');
 }
 function pgSettings(){
   const s=D.settings;
@@ -8762,7 +8782,7 @@ function checkPaywall() {
 }
 function closePaywall() { var o=$('paywall-overlay'); if(o)o.remove(); go('abonnement'); }
 
-function bpGettingStarted(){const steps=[['Configurer mon entreprise','settings',!!(D.settings?.company&&D.settings?.siret)],['Créer mon premier client','clients',!!D.clients.length],['Préparer un devis','devis',!!D.devis_docs.length],['Organiser mon chantier','chantiers',!!D.chantiers.length]];const done=steps.filter(x=>x[2]).length;if(done===steps.length)return '';return '<section class="card" style="margin-bottom:16px"><strong>Bien démarrer · '+done+'/4</strong><p class="td-muted">Votre espace se configure à votre rythme.</p><div style="display:grid;gap:8px">'+steps.map(([label,page,ok])=>'<button class="btn btn-secondary" style="justify-content:space-between" onclick="go(\''+page+'\')">'+label+' <span>'+(ok?'✓':'→')+'</span></button>').join('')+'</div><p><a href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration sans modifier mes données</a></p></section>';}
+function bpGettingStarted(){const steps=[['Configurer mon entreprise','settings',!!(D.settings?.company&&D.settings?.siret)],['Créer mon premier client','clients',!!D.clients.length],['Préparer un devis','devis',!!D.devis_docs.length],['Organiser mon chantier','chantiers',!!D.chantiers.length]];const done=steps.filter(x=>x[2]).length;if(done===steps.length)return '';return '<section class="card" style="margin-bottom:16px"><strong>Bien démarrer · '+done+'/4</strong><p class="td-muted">Votre espace se configure à votre rythme.</p><div style="display:grid;gap:8px">'+steps.map(([label,page,ok])=>'<button class="btn btn-secondary" style="justify-content:space-between" onclick="go(\''+page+'\')">'+label+' <span>'+(ok?'✓':'→')+'</span></button>').join('')+'</div><p style="margin-top:12px"><a class="btn btn-ghost bp-demo-link" href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration <span aria-hidden="true">↗</span></a><small style="display:block;margin-top:5px;color:var(--text-muted)">Sans modifier mes données</small></p></section>';}
 function pgDashboardPro() {
   var ch  = D.chantiers;
   var fcs = D.factures_client || [];
