@@ -701,6 +701,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
 }
 .bp-demo-link,.bp-demo-link:visited{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent);text-decoration:none;font-weight:600;white-space:normal;text-align:left}.bp-demo-link:hover{text-decoration:none;background:var(--bg)}.bp-demo-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .bp-auth-return,.bp-auth-return:visited{display:block;color:var(--accent);font-weight:600;text-align:center;text-decoration:none;margin:0 0 16px}.bp-auth-divider{display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12px;margin:16px 0}.bp-auth-divider:before,.bp-auth-divider:after{content:'';height:1px;background:var(--border);flex:1}.bp-google-btn{min-height:44px}.auth-card{border-radius:20px}.bps-input-row input{min-width:0}#bp-voice-btn{flex-shrink:0;min-height:40px}#bp-voice-btn[hidden],#bp-google-auth[hidden]{display:none!important}
+.bp-v2-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.bp-v2-grid .card{padding:12px;margin:0}.bp-v2-grid strong{display:block;font-size:clamp(14px,2vw,20px);overflow-wrap:anywhere}.bp-v2-grid small{display:block;color:var(--text-muted)}.bp-v2-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bp-v2-actions button{min-height:44px}.modal-footer{flex-wrap:wrap}@media(max-width:480px){.bp-v2-grid{grid-template-columns:1fr}.bp-v2-actions>*{flex:1 1 120px}}
 </style>
 <style id="bp-product-system">
 /* BP product system: compact, responsive, accessible controls */
@@ -2722,6 +2723,7 @@ async function doLogout(){
   if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
   document.getElementById('bps-messages')?.replaceChildren();
   if(typeof bpV2ImportDraft!=='undefined')bpV2ImportDraft=null;
+  if(typeof bpCRMRows!=='undefined'){bpCRMRows=[];bpCRMOwner=null;}
   USER = null; _appLoaded = false;
   D.chantiers=[]; D.stocks=[]; D.materiaux=[]; D.clients=[];
   D.mouvements=[]; D.devis_docs=[]; D.factures=[]; D.factures_client=[];
@@ -4643,6 +4645,72 @@ function bpV2PrintReport(){
   w.opener=null;w.document.title='Compte rendu de chantier';const pre=w.document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui,sans-serif;margin:32px';pre.textContent=text;w.document.body.appendChild(pre);w.focus();w.print();
 }
 
+
+const BP_CRM_STAGES=['Nouveau prospect','Contact établi','Rendez-vous prévu','Devis à réaliser','Devis envoyé','Négociation','Affaire gagnée','Affaire perdue'];
+let bpCRMRows=[],bpCRMOwner=null,bpCRMBusy=false,bpCRMFilter='';
+function bpCRMAllowed(){return !!USER?.id&&!D.team?.is_member;}
+function bpCRMWrite(){return bpCRMAllowed()&&!_readOnlyMode&&!D._partial&&D._loaded;}
+async function bpCRMOpen(){
+ if(!bpCRMAllowed()){toast('Le CRM est réservé au responsable de l’entreprise.','error');return;}
+ const owner=USER.id;bpCRMRows=[];bpCRMOwner=owner;bpCRMFilter='';
+ modal('Prospects & opportunités','<div id="bp-crm-body" role="status">Chargement…</div>','<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+ const target=$('bp-crm-body');
+ try{
+   const rows=await bpReadAll('bp_v2_prospects',owner,'updated_at',false);
+   if(USER?.id!==owner||$('bp-crm-body')!==target)return;
+   bpCRMRows=rows;bpCRMRender();
+ }catch(e){if($('bp-crm-body')===target)target.textContent='CRM indisponible : '+e.message;}
+}
+function bpCRMRender(){
+ const target=$('bp-crm-body');if(!target||USER?.id!==bpCRMOwner)return;
+ const open=bpCRMRows.filter(p=>!['Affaire gagnée','Affaire perdue'].includes(p.etape));
+ const value=open.reduce((a,p)=>a+bpNumber(p.montant),0),weighted=open.reduce((a,p)=>a+bpNumber(p.montant)*bpNumber(p.probabilite)/100,0);
+ const rows=bpCRMFilter?bpCRMRows.filter(p=>p.etape===bpCRMFilter):bpCRMRows;
+ target.innerHTML='<div class="bp-v2-grid"><div class="card"><small>Opportunités ouvertes</small><strong>'+open.length+'</strong></div><div class="card"><small>Potentiel total</small><strong>'+eur(value)+'</strong></div><div class="card"><small>Potentiel pondéré</small><strong>'+eur(weighted)+'</strong></div></div><div class="bp-v2-actions">'+(bpCRMWrite()?'<button class="btn btn-primary" onclick="bpCRMEdit()">+ Nouveau prospect</button>':'')+'<button class="btn btn-secondary" onclick="bpV2Download(\'prospects.json\',JSON.stringify(bpCRMRows,null,2),\'application/json\')">Exporter</button><button class="btn btn-secondary" onclick="bpCRMOpen()">Actualiser</button></div><div class="form-group"><label for="bp-crm-filter">Étape du pipeline</label><select id="bp-crm-filter" onchange="bpCRMFilter=this.value;bpCRMRender()"><option value="">Toutes les étapes</option>'+BP_CRM_STAGES.map(x=>'<option '+(x===bpCRMFilter?'selected':'')+'>'+x+'</option>').join('')+'</select></div>'+(!rows.length?'<p class="td-muted">Aucun prospect pour cette sélection.</p>':rows.map(p=>'<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>'+esc(p.nom)+'</strong><span class="badge badge-copper">'+esc(p.etape)+'</span></div><p class="td-muted">'+esc(p.travaux||'Travaux à préciser')+'</p><p>'+eur(p.montant)+' · '+p.probabilite+' %</p><p class="td-muted">'+esc(p.prochaine_date||'')+' '+esc(p.prochaine_action||'')+'</p><button class="btn btn-secondary btn-sm" onclick="bpCRMEdit(\''+esc(p.id)+'\')">'+(bpCRMWrite()?'Voir / modifier':'Voir')+'</button></article>').join(''));
+}
+function bpCRMEdit(id){
+ if(!bpCRMAllowed()||USER?.id!==bpCRMOwner)return;
+ const p=id?bpCRMRows.find(x=>x.id===id):null;if(id&&!p)return;if(!p&&!bpCRMWrite())return;
+ const field=(k,label,type='text')=>'<div class="form-group"><label for="bp-crm-'+k+'">'+label+'</label><input id="bp-crm-'+k+'" type="'+type+'" value="'+esc(p?.[k]??'')+'" '+(type==='number'?'min="0" step="'+(k==='probabilite'?'1':'0.01')+'"':'')+' '+(k==='probabilite'?'max="100"':'')+'></div>';
+ const body='<div class="form-row form-row-2">'+field('nom','Nom / entreprise *')+field('email','E-mail','email')+field('tel','Téléphone','tel')+field('origine','Origine du contact')+field('montant','Montant potentiel (€)','number')+field('probabilite','Probabilité (%)','number')+field('dernier_contact','Dernier contact','date')+field('prochaine_date','Prochain suivi','date')+'</div><div class="form-group"><label for="bp-crm-etape">Étape</label><select id="bp-crm-etape">'+BP_CRM_STAGES.map(x=>'<option '+(p?.etape===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>'+field('prochaine_action','Prochaine action')+'<div class="form-group"><label for="bp-crm-travaux">Type et description des travaux</label><textarea id="bp-crm-travaux" maxlength="2000">'+esc(p?.travaux||'')+'</textarea></div><div class="form-group"><label for="bp-crm-notes">Notes</label><textarea id="bp-crm-notes" maxlength="4000">'+esc(p?.notes||'')+'</textarea></div>'+(p?.converted_client_id?'<p class="alert alert-info">Ce prospect a déjà été converti en client.</p>':'');
+ const buttons=bpCRMWrite()?'<button class="btn btn-primary" onclick="bpCRMSave(\''+esc(id||'')+'\')">Enregistrer</button>'+(id&&!p.converted_client_id?'<button class="btn btn-secondary" onclick="bpCRMConfirmConvert(\''+esc(id)+'\')">Convertir en client</button>':'')+(id?'<button class="btn btn-ghost" onclick="bpCRMDelete(\''+esc(id)+'\')">Supprimer</button>':''):'';
+ modal(id?'Fiche prospect':'Nouveau prospect',body,'<button class="btn btn-secondary" onclick="bpCRMOpen()">Retour au CRM</button>'+buttons,true);
+}
+async function bpCRMSave(id){
+ if(bpCRMBusy||!bpCRMWrite()||USER?.id!==bpCRMOwner)return;
+ const owner=USER.id,fields=['nom','email','tel','origine','travaux','prochaine_action','notes','etape'];
+ const data=Object.fromEntries(fields.map(k=>[k,$('bp-crm-'+k).value.trim()]));
+ data.montant=Number($('bp-crm-montant').value||0);data.probabilite=Number($('bp-crm-probabilite').value||0);
+ data.dernier_contact=$('bp-crm-dernier_contact').value||null;data.prochaine_date=$('bp-crm-prochaine_date').value||null;
+ if(!data.nom||/[<>]/.test(data.nom+data.email+data.tel)||data.nom.length>250||data.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)||!Number.isFinite(data.montant)||data.montant<0||!Number.isInteger(data.probabilite)||data.probabilite<0||data.probabilite>100||!BP_CRM_STAGES.includes(data.etape)){toast('Vérifiez les champs.','error');return;}
+ bpCRMBusy=true;
+ try{
+   const result=id?await SB.from('bp_v2_prospects').update({...data,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',owner).select('id').single():await SB.from('bp_v2_prospects').insert({...data,user_id:owner}).select('id').single();
+   if(result.error)throw result.error;if(USER?.id===owner){toast('Prospect enregistré.');bpCRMOpen();}
+ }catch(e){toast('Enregistrement impossible : '+e.message,'error');}finally{bpCRMBusy=false;}
+}
+function bpCRMConfirmConvert(id){
+ const p=bpCRMRows.find(x=>x.id===id);if(!p||!bpCRMWrite()||p.converted_client_id)return;
+ modal('Convertir le prospect','<p>Créer un nouveau client à partir de <strong>'+esc(p.nom)+'</strong> ('+esc(p.email||'sans e-mail')+'). Seules les coordonnées seront reprises. Enregistrez d’abord les modifications de la fiche. Le prospect sera marqué comme gagné.</p>','<button class="btn btn-secondary" onclick="bpCRMEdit(\''+esc(id)+'\')">Annuler</button><button class="btn btn-primary" onclick="bpCRMConvert(\''+esc(id)+'\')">Confirmer</button>');
+}
+async function bpCRMConvert(id){
+ if(bpCRMBusy||!bpCRMWrite()||USER?.id!==bpCRMOwner)return;
+ if(!checkLimit('clients',D.clients.length))return;
+ bpCRMBusy=true;const owner=USER.id;
+ try{
+   const r=await SB.rpc('bp_v2_convert_prospect',{p_id:id});if(r.error)throw r.error;
+   const c=await SB.from('clients').select('*').eq('id',r.data).eq('user_id',owner).single();
+   if(USER?.id!==owner)return;
+   if(c.error){toast('Conversion enregistrée. Actualisez la liste des clients.','info');}else{bpMergeRow(D.clients,c.data);toast('Prospect converti en client.');if(D.page==='clients')pgClients();}
+   bpCRMOpen();
+ }catch(e){toast('Conversion impossible : '+e.message,'error');}finally{bpCRMBusy=false;}
+}
+async function bpCRMDelete(id){
+ if(bpCRMBusy||!bpCRMWrite()||USER?.id!==bpCRMOwner||!window.confirm('Supprimer ce prospect ? Un client déjà créé sera conservé.'))return;
+ const owner=USER.id;bpCRMBusy=true;
+ try{const r=await SB.from('bp_v2_prospects').delete().eq('id',id).eq('user_id',owner).select('id').single();if(r.error)throw r.error;if(USER?.id===owner)bpCRMOpen();}catch(e){toast('Suppression impossible : '+e.message,'error');}finally{bpCRMBusy=false;}
+}
+
 function pgClients(){
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Nouveau client';$('t-pri').onclick=()=>modalClient();
   if(bpV2CanImport()){$('t-sec').style.display='inline-flex';$('t-sec').textContent='Importer CSV';$('t-sec').onclick=bpV2ImportClients;}
@@ -4653,7 +4721,7 @@ function pgClients(){
   else clients.sort((a,b)=>b.nb-a.nb);
   const tbody=clients.length?clients.map(cl=>{const mr=cl.ca>0?Math.round(cl.marge/cl.ca*100):0;return`<tr><td><strong style="cursor:pointer" onclick="detailClient('${cl.id}')">${esc(cl.nom)}</strong></td><td class="td-muted">${esc(cl.email||'—')}</td><td class="td-muted">${esc(cl.tel||'—')}</td><td class="td-mono font-bold">${eur(cl.ca)}<br><small class="td-muted">À encaisser ${eur(cl.fin.receivable/100)}</small></td><td class="td-mono" style="color:${mr>=15?'var(--success)':mr>=5?'var(--warning)':'var(--danger)'}">${eur(cl.marge)} (${mr}%)</td><td><span class="badge badge-copper">${cl.nb} chantier${cl.nb>1?'s':''}</span></td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="detailClient('${cl.id}')">👁️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="modalClient('${cl.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delClient('${cl.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div></div></td></tr>`;
   const totalCA=clients.reduce((a,c)=>a+c.ca,0);
-  setContent(`<div class="page-header"><div class="page-title">Clients (${clients.length})</div></div>${[...D.chantiers,...D.devis_docs,...(D.factures_client||[])].some(x=>!x.client_id)?'<div class="alert alert-info">Certains anciens documents ne sont pas encore associés par identifiant. Les totaux par client ne comprennent que les liens explicites. Rattachez les brouillons ou chantiers concernés depuis leur fiche.</div>':''}<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Clients actifs</div><div class="kpi-value">${clients.length}</div></div><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:18px">${eur(totalCA)}</div></div><div class="kpi-card green"><div class="kpi-label">Top client</div><div class="kpi-value" style="font-size:16px">${esc(clients[0]?.nom||'—')}</div></div></div><div class="flex gap-3 mb-4"><select id="cl-sort" onchange="pgClients()" style="width:auto"><option value="ca">Trier par CA</option><option value="nom">Trier par nom</option><option value="nb">Trier par nb chantiers</option></select></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>CA Total</th><th>Marge</th><th>Chantiers</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  setContent(`<div class="page-header"><div class="page-title">Clients (${clients.length})</div></div>${bpCRMAllowed()?'<div class="bp-v2-actions"><button class="btn btn-secondary" onclick="bpCRMOpen()">Prospects & opportunités</button></div>':''}${[...D.chantiers,...D.devis_docs,...(D.factures_client||[])].some(x=>!x.client_id)?'<div class="alert alert-info">Certains anciens documents ne sont pas encore associés par identifiant. Les totaux par client ne comprennent que les liens explicites. Rattachez les brouillons ou chantiers concernés depuis leur fiche.</div>':''}<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Clients actifs</div><div class="kpi-value">${clients.length}</div></div><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:18px">${eur(totalCA)}</div></div><div class="kpi-card green"><div class="kpi-label">Top client</div><div class="kpi-value" style="font-size:16px">${esc(clients[0]?.nom||'—')}</div></div></div><div class="flex gap-3 mb-4"><select id="cl-sort" onchange="pgClients()" style="width:auto"><option value="ca">Trier par CA</option><option value="nom">Trier par nom</option><option value="nb">Trier par nb chantiers</option></select></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>CA Total</th><th>Marge</th><th>Chantiers</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
   if(sortBy){const e=$('cl-sort');if(e)e.value=sortBy;}
 }
 function detailClient(id){
@@ -6402,7 +6470,7 @@ async function exportMesData() {
   loader('Export de vos données...');
   try {
     const owner=USER.id;
-    const tables=['settings','chantiers','clients','devis_docs','factures','factures_client','stocks','materiaux','mouvements','bl_items','notes_chantier','conducteur_pins','ct_docs','employees','time_entries','activity_log'];
+    const tables=['settings','chantiers','clients','devis_docs','factures','factures_client','stocks','materiaux','mouvements','bl_items','notes_chantier','conducteur_pins','ct_docs','employees','time_entries','activity_log','bp_v2_prospects'];
     const entries=await Promise.all(tables.map(async t=>[t,await bpReadAll(t,owner)]));
     if(USER?.id!==owner)throw new Error('Session modifiée pendant l’export');
     const exportObj={export_date:new Date().toISOString(),version:'BatiPilot v12',compte:{id:owner,email:USER.email},...Object.fromEntries(entries)};
