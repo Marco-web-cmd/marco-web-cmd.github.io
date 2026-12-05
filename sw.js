@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v25
+   BatiPilot — Service Worker v26
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v25';
+var CACHE_VERSION = 'batipilot-v26';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -107,9 +107,13 @@ self.addEventListener('fetch', function(e) {
 
   /* HTML: network first; cached navigation is only an offline fallback. */
   var target = new URL(url);
+  if (target.origin === self.location.origin && ['/actualisation.html','/version.json'].includes(target.pathname)) {
+    e.respondWith(fetch(e.request,{cache:'no-store'}));
+    return;
+  }
   if (target.origin === self.location.origin && (e.request.mode === 'navigate' || /\.html$/.test(target.pathname))) {
     e.respondWith(caches.open(CACHE_NAME).then(function(cache) {
-      return fetch(e.request, {cache:'no-cache'}).then(function(response) {
+      return fetch(e.request, {cache:'no-store'}).then(function(response) {
         if (response.ok && response.type === 'basic') {
           return cache.put(e.request, response.clone()).catch(function(){}).then(function(){return response;});
         }

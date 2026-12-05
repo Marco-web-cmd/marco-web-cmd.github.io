@@ -7850,8 +7850,9 @@ function initOfflineSupport() {
     var swBase = location.pathname.split('/').slice(0, -1).join('/') || '';
     var swPath = swBase + '/sw.js';
 
-    navigator.serviceWorker.register(swPath, { scope: swBase + '/' })
+    navigator.serviceWorker.register(swPath, { scope: swBase + '/', updateViaCache:'none' })
       .then(function(reg) {
+        reg.update().catch(function(){});
         // Notifier l'utilisateur quand une nouvelle version est disponible
         reg.addEventListener('updatefound', function() {
           var newWorker = reg.installing;
