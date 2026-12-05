@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v20
+   BatiPilot — Service Worker v23
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v20';
+var CACHE_VERSION = 'batipilot-v23';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -25,6 +25,7 @@ var STATIC_ASSETS = [
   '/',
   '/index.html',
   '/app.html',
+  '/demo.html',
   '/logo.png',
   /* Si votre HTML s'appelle autrement : */
   /* '/batipilot_v12.html', */
