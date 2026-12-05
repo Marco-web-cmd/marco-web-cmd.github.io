@@ -34,6 +34,7 @@ Deno.serve(async(request:Request)=>{
   stage="source";const [invoices,settings,clients]=await Promise.all([get("factures_client?select=*&id=eq."+invoiceId+"&user_id=eq."+owner+"&limit=1"),get("settings?select=*&user_id=eq."+owner+"&limit=2"),get("clients?select=*&id=eq."+input.client_id+"&user_id=eq."+owner+"&limit=1")]);
   if(invoices.length!==1||settings.length!==1||clients.length!==1)return reply(404,{ok:false,error:"SOURCE_NOT_FOUND"});
   const f=invoices[0],s=settings[0],b=clients[0],siren=digits(s.siret).slice(0,9);
+  if(f.client_id&&f.client_id!==input.client_id)return reply(409,{ok:false,error:"INVOICE_CUSTOMER_MISMATCH"});
   if(f.statut!=="Brouillon"||!["Facture libre","Acompte","Situation"].includes(f.type_facture))return reply(422,{ok:false,error:"UNSUPPORTED_DRAFT_TYPE"});
   if(f.type_facture!=="Facture libre"&&input.incremental_amount_confirmed!==true)return reply(422,{ok:false,error:"CONFIRM_INCREMENTAL_AMOUNT_NOT_CUMULATIVE"});
   if(!Array.isArray(f.lignes)||!f.lignes.length||!Array.isArray(f.reglements)||f.reglements.length||Number(f.acompte)!==0)return reply(422,{ok:false,error:"DETAILED_UNPAID_INVOICE_REQUIRED"});
