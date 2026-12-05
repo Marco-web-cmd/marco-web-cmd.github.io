@@ -17,6 +17,7 @@ export function mapBatiPilotInvoice({invoice,settings,client,snapshot}={}){
   number:invoice.numero,date:invoice.date,dueDate:invoice.echeance,type:invoice.type_facture,clientId:client.id,currency:"EUR",finalized:true,billingFramework:snapshot.billingFramework,
   paymentTerms:snapshot.paymentTerms,latePaymentTerms:snapshot.latePaymentTerms,recoveryFeeTerms:snapshot.recoveryFeeTerms,earlyPaymentDiscountTerms:snapshot.earlyPaymentDiscountTerms,
   buyerReference:snapshot.buyerReference,orderReference:snapshot.orderReference,
+  taxTreatment:snapshot.taxTreatment,reverseChargeEligibilityConfirmed:snapshot.reverseChargeEligibilityConfirmed,
   totalNet:invoice.total_ht,totalVat:invoice.total_tva,totalGross:invoice.total_ttc,prepaidAmount:invoice.acompte,
   lines:invoice.lignes.map((l,i)=>({description:l?.desc,quantity:l?.qte,unitPrice:l?.pu,netAmount:l?.total,unitCode:snapshot.lineTax[i]?.unitCode,vatRate:snapshot.lineTax[i]?.vatRate,vatCategory:snapshot.lineTax[i]?.vatCategory}))
  }};
