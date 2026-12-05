@@ -719,7 +719,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open) #bp-support-btn{visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-</head>
+<style>@media(max-width:600px){.bp-quote-line-head{display:none!important}.devis-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px!important}.devis-line input:first-child{grid-column:1/-1}.devis-line input{min-width:0;width:100%}.devis-line button{min-height:44px}}</style></head>
 <body>
 <div id="offline-indicator"></div>
 <div id="offline-badge" role="alert" aria-live="assertive">📵 Hors-ligne — Lecture seule</div>
@@ -3745,7 +3745,7 @@ function modalDevisEdit(dvId) {
     + '</div>'
     + '<div class="form-group"><label>Objet du devis</label><input id="dv-objet" value="' + (dv.objet||'') + '"></div>'
     + '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Lignes du devis</div>'
-    + '<div style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">'
+    + '<div class="bp-quote-line-head" style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Désignation</span>'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Qté</span>'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Unité</span>'
@@ -4216,13 +4216,14 @@ function modalDevisCreate(chantierId){
   </div>
   <div class="form-group"><label>Objet du devis</label><input id="dv-objet" placeholder="Ex: Pose de sol, Installation électrique..."></div>
   <div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Lignes du devis <span style="font-size:11px;font-weight:400;color:var(--text-muted)">— Désignation libre, unité libre</span></div>
-  <div style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">
+  <div class="bp-quote-line-head" style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Désignation</span>
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Qté</span>
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Unité</span>
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">P.U. HT</span>
     <span></span>
   </div>
+  <div class="card" style="margin:12px 0"><strong>Copilote commercial</strong><p class="td-muted">Décrivez les travaux. L’IA propose des postes à chiffrer, sans inventer de prix.</p><label for="bp-quote-ai-text">Travaux à prévoir</label><textarea id="bp-quote-ai-text" rows="3" maxlength="4000" placeholder="Ex. rénovation d’une salle de bain de 8 m², dépose et nouveau carrelage"></textarea><button type="button" class="btn btn-secondary" id="bp-quote-ai-btn" onclick="bpQuoteAI()">Proposer les prestations</button><p id="bp-quote-ai-status" role="status" class="td-muted"></p></div>
   <div id="dv-lines"></div>
   <button class="btn btn-secondary btn-sm" onclick="addDevisLine()" style="margin-bottom:16px">+ Ajouter une ligne</button>
   <button class="btn btn-secondary btn-sm" onclick="modalAnalyseDocument()" style="margin-bottom:4px;background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(59,130,246,0.15));border-color:rgba(139,92,246,0.4);color:var(--text)">🤖 Analyser un document (IA)</button>
@@ -4247,6 +4248,7 @@ function modalDevisCreate(chantierId){
   modal('Nouveau devis',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-secondary" onclick="saveDevis(true)">💾 Sauvegarder</button><button class="btn btn-primary" onclick="saveAndPrintDevis()">🖨️ Imprimer</button>`,'modal-lg');
   // Auto-remplir depuis le client sélectionné
   addDevisLine();addDevisLine();addDevisLine();
+  $('dv-existing-ch').addEventListener('change',()=>{const c=D.chantiers.find(x=>x.id===$('dv-existing-ch').value);if(c){$('dv-ref').value=c.nom||'';$('bp-dv-client').value=c.client_id||'';bpSelectClient($('bp-dv-client'),'dv-client',true);if(!c.client_id)$('dv-client').value=c.client||'';}});
   // Si appelé depuis un chantier existant → pré-remplir
   if(chantierId){
     const c=D.chantiers.find(x=>x.id===chantierId);
@@ -4257,11 +4259,27 @@ function modalDevisCreate(chantierId){
     }
   }
 }
+async function bpQuoteAI(){
+  if(!checkPlanPro('Assistant de devis par IA'))return;
+  const input=$('bp-quote-ai-text'),status=$('bp-quote-ai-status'),btn=$('bp-quote-ai-btn'),target=$('dv-lines');if(!input||!status||!btn||!target)return;
+  const desc=input.value.trim();if(desc.length<10){status.textContent='Décrivez les travaux en quelques mots.';return;}
+  btn.disabled=true;status.textContent='Préparation des propositions…';
+  try{
+    const prompt='Transforme la description de travaux en liste de prestations BTP. Retourne uniquement JSON {"lignes":[{"desc":"...","qte":null,"u":"m²"}]}. 1 à 20 lignes, quantité seulement si explicitement fournie et certaine, sinon null. Aucun prix, aucun nom de client. Description : '+desc.slice(0,4000);
+    const response=await bpAIRequest({body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:1500,messages:[{role:'user',content:prompt}]})});if(!response.ok)throw Error('IA indisponible');
+    const data=await response.json(),raw=data.content?.[0]?.text||'';const parsed=JSON.parse(raw.replace(/\x60\x60\x60(?:json)?/g,'').trim());
+    if(!Array.isArray(parsed.lignes))throw Error('Format inattendu');
+    const lines=parsed.lignes.slice(0,20).filter(l=>typeof l.desc==='string'&&l.desc.trim()).map(l=>({desc:l.desc.trim().slice(0,300),qte:typeof l.qte==='number'&&Number.isFinite(l.qte)&&l.qte>0?l.qte:null,u:typeof l.u==='string'?l.u.slice(0,20):'',pu:null}));if(!lines.length)throw Error('Aucune prestation');
+    if($('dv-lines')!==target)return;
+    for(const l of lines)addDevisLine(l);calcDevisTotal();status.textContent=lines.length+' propositions ajoutées. Vérifiez les quantités et renseignez chaque prix avant de valider.';
+  }catch(e){if(status.isConnected)status.textContent='Impossible de préparer les prestations. Vous pouvez continuer manuellement.';}finally{btn.disabled=false;}
+}
 function dvAutoFill(clientNom){if($('bp-dv-client')?.value){const c=bpKnownClient('bp-dv-client',clientNom);if(!c)$('bp-dv-client').value='';}}
-function addDevisLine(){
-  const i=devisLines.length;devisLines.push({desc:'',qte:1,u:'',pu:0,total:0});
+function addDevisLine(initial={}){
+  const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpCents(bpNumber(initial.qte)*bpNumber(initial.pu))/100});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
-  el.innerHTML=`<input placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
+  el.innerHTML=`<input aria-label="Désignation" placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input aria-label="Quantité" type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input aria-label="Unité" placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input aria-label="Prix unitaire HT" type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button aria-label="Supprimer la ligne" class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
+  const inputs=el.querySelectorAll('input');['desc','qte','u','pu'].forEach((key,n)=>{inputs[n].value=devisLines[i][key];});
   $('dv-lines').appendChild(el);
 }
 function calcDevisTotal(){
@@ -4288,6 +4306,7 @@ async function saveDevis(doClose=true){
   if(_bpSavingQuote)return null;
   if(!checkLimit('devis',D.devis_docs.length))return null;
   if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return null;}
+  if((devisLines||[]).some(l=>l&&l.desc?.trim()&&(l.qte===''||l.pu===''||!Number.isFinite(Number(l.qte))||Number(l.qte)<=0||!Number.isFinite(Number(l.pu))||Number(l.pu)<0))){toast('Vérifiez les quantités et renseignez les prix de chaque prestation.','error');return null;}
   const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0)).map(l=>({desc:(l.desc||'').trim(),qte:bpNumber(l.qte),u:l.u||'',pu:bpNumber(l.pu),total:bpCents(bpNumber(l.qte)*bpNumber(l.pu))/100}));
   const ht=lines.reduce((a,l)=>a+bpCents(l.total),0)/100;
   const rate=bpNumber($('dv-tva')?.value,D.settings.tva??20);
