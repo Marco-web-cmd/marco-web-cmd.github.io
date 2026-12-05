@@ -33,7 +33,8 @@ export function generateUbl(input) {
         (a.vatNumber?g("PartyTaxScheme",c("CompanyID",digits(a.vatNumber))+g("TaxScheme",c("ID","VAT"))):"")+
         g("PartyLegalEntity",c("RegistrationName",a.name)+c("CompanyID",siren,' schemeID="0002"')+(a.legalForm?c("CompanyLegalForm",a.legalForm):"")));
     };
-    const cat=(k,rate)=>g(k,c("ID","S")+c("Percent",Number(rate))+g("TaxScheme",c("ID","VAT")));
+    const reverse=i.taxTreatment==="FR_BTP_REVERSE_CHARGE";
+    const cat=(k,rate)=>g(k,c("ID",reverse?"AE":"S")+c("Percent",Number(rate))+(reverse&&k==="TaxCategory"?c("TaxExemptionReasonCode","VATEX-EU-AE")+c("TaxExemptionReason","Autoliquidation"):"")+g("TaxScheme",c("ID","VAT")));
     const groups=new Map();
     for(const l of i.lines)groups.set(Number(l.vatRate),(groups.get(Number(l.vatRate))??0)+cents(l.netAmount));
     const net=cents(check.computed.net),tax=cents(check.computed.tax),gross=cents(check.computed.gross);
