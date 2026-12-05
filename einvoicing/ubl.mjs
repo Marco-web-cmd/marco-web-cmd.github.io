@@ -41,7 +41,7 @@ export function generateUbl(input) {
     const subtotals=[...groups].sort((a,b)=>a[0]-b[0]).map(([rate,n])=>g("TaxSubtotal",amount("TaxableAmount",n)+amount("TaxAmount",Math.round(n*rate/100))+cat("TaxCategory",rate))).join("");
     const lines=i.lines.map((l,n)=>g("InvoiceLine",c("ID",n+1)+c("InvoicedQuantity",decimal(l.quantity),` unitCode="${esc(l.unitCode)}"`)+amount("LineExtensionAmount",cents(l.netAmount))+g("Item",c("Name",l.description)+cat("ClassifiedTaxCategory",l.vatRate))+g("Price",amount("PriceAmount",cents(l.unitPrice))))).join("");
     const xml='<?xml version="1.0" encoding="UTF-8"?>\n<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'+
-      c("UBLVersionID","2.1")+c("CustomizationID","urn:cen.eu:en16931:2017")+c("ProfileID",i.billingFramework)+c("ID",i.number)+c("IssueDate",i.date)+c("DueDate",i.dueDate)+c("InvoiceTypeCode","380")+
+      c("UBLVersionID","2.1")+c("CustomizationID","urn:cen.eu:en16931:2017")+c("ProfileID",i.billingFramework)+c("ID",i.number)+c("IssueDate",i.date)+c("DueDate",i.dueDate)+c("InvoiceTypeCode",i.type==="Acompte"?"386":"380")+
       c("Note","#PMD#"+i.latePaymentTerms)+c("Note","#PMT#"+i.recoveryFeeTerms)+c("Note","#AAB#"+i.earlyPaymentDiscountTerms)+(s.legalForm?c("Note","#REG#"+s.legalForm):"")+c("DocumentCurrencyCode","EUR")+
       (i.buyerReference?c("BuyerReference",i.buyerReference):"")+(i.orderReference?g("OrderReference",c("ID",i.orderReference)):"")+
       g("AccountingSupplierParty",party(s))+g("AccountingCustomerParty",party(b))+
