@@ -700,6 +700,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
   #bp-support-panel{max-width:calc(100vw - 24px);max-height:65dvh;}
 }
 .bp-demo-link,.bp-demo-link:visited{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--accent);text-decoration:none;font-weight:600;white-space:normal;text-align:left}.bp-demo-link:hover{text-decoration:none;background:var(--bg)}.bp-demo-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bp-auth-return,.bp-auth-return:visited{display:block;color:var(--accent);font-weight:600;text-align:center;text-decoration:none;margin:0 0 16px}.bp-auth-divider{display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12px;margin:16px 0}.bp-auth-divider:before,.bp-auth-divider:after{content:'';height:1px;background:var(--border);flex:1}.bp-google-btn{min-height:44px}.auth-card{border-radius:20px}.bps-input-row input{min-width:0}#bp-voice-btn{flex-shrink:0;min-height:40px}#bp-voice-btn[hidden],#bp-google-auth[hidden]{display:none!important}
 </style>
 <style id="bp-product-system">
 /* BP product system: compact, responsive, accessible controls */
@@ -728,8 +729,9 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 
 <div id="auth-screen" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo">Bati<span>Pilot</span></div>
-    <div class="auth-sub">Gestion de chantiers professionnelle</div>
+    <div class="auth-logo"><img src="/logo.png" alt="BatiPilot" style="max-width:180px;height:auto;max-height:70px;object-fit:contain"></div>
+    <div class="auth-sub">Votre entreprise, vos chantiers, votre copilote.</div>
+    <a class="bp-auth-return" href="/">← Retour au site</a>
 
     <!-- Onglets principaux (masqués en mode reset/newpwd) -->
     <div id="auth-tabs-bar" class="auth-tabs">
@@ -738,6 +740,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
     </div>
 
     <div id="auth-msg" class="auth-msg"></div>
+    <div id="bp-google-auth" hidden><label class="auth-consent"><input type="checkbox" id="bp-google-consent"> <span>J’accepte les <a href="#cgv" onclick="event.preventDefault();openAuthLegal('cgv')">CGV</a> et la <a href="#confidentialite" onclick="event.preventDefault();openAuthLegal('privacy')">politique de confidentialité</a>.</span></label><button type="button" class="btn btn-secondary w-full bp-google-btn" onclick="bpGoogleLogin()">Continuer avec Google</button><div class="bp-auth-divider">ou par e-mail</div></div>
 
     <!-- ── Connexion ───────────────────────────────── -->
     <div id="tab-login">
@@ -2445,12 +2448,27 @@ function switchTab(t) {
   }
   $('auth-msg').style.display = 'none';
   $('auth-msg').setAttribute('role','status');
+  bpRefreshGoogleAuth(t);
   // Autofocus sur le premier champ
   const firstInput = { login:'l-email', signup:'s-email', reset:'r-email', newpwd:'np-pwd' };
   const auth = $('auth-screen'); if(auth) auth.scrollTop = 0;
   if(matchMedia('(pointer:fine)').matches) setTimeout(() => { try{ $(firstInput[t]).focus({preventScroll:true}); }catch(e){} }, 80);
 }
 
+// OAuth: feature exposed only after credentials + redirects have been validated by administrator.
+const BP_GOOGLE_OAUTH_READY = false;
+function bpRefreshGoogleAuth(tab){
+  const el=document.getElementById('bp-google-auth');
+  if(el)el.hidden=!(BP_GOOGLE_OAUTH_READY&&['login','signup'].includes(tab));
+}
+async function bpGoogleLogin(){
+  if(!BP_GOOGLE_OAUTH_READY)return;
+  if(!$('bp-google-consent').checked){authMsg('Acceptez les conditions avant de continuer.','error');return;}
+  try{
+    const {error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://bati-pilot.fr/app.html'}});
+    if(error)throw error;
+  }catch(e){authMsg('Connexion Google indisponible. Réessayez par e-mail.','error');}
+}
 function authMsg(msg, type) {
   const m = $('auth-msg');
   m.setAttribute('role',type==='error'?'alert':'status');
@@ -2699,6 +2717,8 @@ async function doLogout(){
   // Purge complète du cache navigateur
   try { localStorage.clear(); } catch(e) {}
   try { sessionStorage.clear(); } catch(e) {}
+  if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
+  document.getElementById('bps-messages')?.replaceChildren();
   USER = null; _appLoaded = false;
   D.chantiers=[]; D.stocks=[]; D.materiaux=[]; D.clients=[];
   D.mouvements=[]; D.devis_docs=[]; D.factures=[]; D.factures_client=[];
@@ -9970,7 +9990,7 @@ async function confirmLeaveTeam() {
   <div class="bps-header">
     <span class="bps-avatar">👷</span>
     <div>
-      <div class="bps-title">Bob — Assistant IA</div>
+      <div class="bps-title">Bob — Copilote BatiPilot</div>
       <div class="bps-sub">Je réponds en quelques secondes</div>
     </div>
     <button class="bps-close" onclick="bpsToggle()" aria-label="Fermer">×</button>
@@ -9978,6 +9998,7 @@ async function confirmLeaveTeam() {
   <div style="padding:8px 12px;border-bottom:1px solid var(--border)">
     <label for="bp-agent-mode" style="font-size:11px">Mode d’assistance IA</label>
     <select id="bp-agent-mode" onchange="if(!_bpsLoading){_bpsHistory=[];document.getElementById('bps-messages').textContent='';_bpsWelcome();}">
+      <option value="auto" selected>Copilote — automatique</option>
       <option value="support">Bob — Support</option>
       <option value="commercial">Commercial — devis et suivi</option>
       <option value="chantier">Conducteur — chantiers et marges</option>
@@ -10012,6 +10033,7 @@ async function confirmLeaveTeam() {
   <div class="bps-input-row">
     <input id="bps-input" type="text" placeholder="Posez votre question…" maxlength="500"
            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();bpsSendFromInput();}">
+    <button type="button" class="btn btn-secondary btn-sm" id="bp-voice-btn" hidden onclick="bpVoiceInput('bps-input',this)" aria-label="Dicter une demande" title="Dicter une demande">🎙</button>
     <button class="bps-send" id="bps-send-btn" onclick="bpsSendFromInput()" title="Envoyer">➤</button>
   </div>
 </div>
@@ -10050,6 +10072,7 @@ function bpRefreshAssistantActions(){
   const el=$('bps-actions');if(!el)return;el.replaceChildren();if(!USER?.id)return;
   const mode=$('bp-agent-mode')?.value||'support',m=bpAssistantSummary();
   const list={
+    auto:[['Ma journée',()=>go('planning')],['Créer un devis',()=>{go('devis');modalDevisCreate();}],['Ma rentabilité',()=>go('chantiers')],['Ma trésorerie',()=>go('finances')],['Mes commandes',()=>go('appro')],['Mes relances',()=>go('facturation')]],
     support:[['Créer rapidement',()=>bpQuickCreate()]],
     commercial:[['Préparer un devis',()=>{go('devis');modalDevisCreate();}],[m.quotesWaiting+' devis à suivre',()=>go('devis')]],
     chantier:[[m.sitesLate+' chantiers en retard',()=>go('chantiers')],[m.budgetRisk+' budgets à vérifier',()=>go('chantiers')]],
@@ -10061,7 +10084,25 @@ function bpRefreshAssistantActions(){
     button.addEventListener('click',()=>{if(_bpsOpen)bpsToggle();action();});el.appendChild(button);
   }
 }
-function _bpsSystemPrompt() {
+function bpRouteAgent(question){
+  const q=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const patterns={commercial:/devis|prospect|relance commerciale|client|cctp|dpgf/,chantier:/chantier|marge|budget|rentabilite|planning|retard|equipe/,admin:/factur|impay|tresorerie|paiement|compta|encaisse/,logistique:/stock|materiau|commande|fournisseur|approvision/};
+  const matches=Object.entries(patterns).filter(([k,re])=>re.test(q)).map(([k])=>k);
+  return matches.length===1?matches[0]:'auto';
+}
+function bpVoiceInput(id,button){
+  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Speech){toast('Utilisez la dictée de votre clavier.');return;}
+  if(button.disabled)return;
+  const rec=new Speech();rec.lang='fr-FR';rec.interimResults=false;rec.maxAlternatives=1;
+  button.disabled=true;
+  rec.onresult=e=>{const el=$(id);if(el){el.value=(el.value+' '+e.results[0][0].transcript).trim().slice(0,el.maxLength>0?el.maxLength:10000);el.dispatchEvent(new Event('input',{bubbles:true}));}};
+  rec.onerror=()=>toast('Dictée indisponible. Utilisez votre clavier.','error');
+  rec.onend=()=>{button.disabled=false;};
+  try{rec.start();}catch(e){button.disabled=false;toast('Dictée indisponible.','error');}
+}
+if(window.SpeechRecognition||window.webkitSpeechRecognition){document.getElementById('bp-voice-btn').hidden=false;}
+function _bpsSystemPrompt(question) {
   var s    = (typeof D !== 'undefined' && D.settings) ? D.settings : {};
   var page = window._currentPage || 'dashboard';
   var plan = s.plan || 'gratuit';
@@ -10086,7 +10127,8 @@ function _bpsSystemPrompt() {
     "Si la question dépasse tes connaissances, oriente vers contact@bati-pilot.fr.",
     "Ne réponds JAMAIS à des questions hors du contexte BatiPilot ou BTP.",
   ];
-  var mode = (document.getElementById('bp-agent-mode') || {}).value || 'support';
+  var mode = (document.getElementById('bp-agent-mode') || {}).value || 'auto';
+  if(mode==='auto')mode=bpRouteAgent(question||'');
   var d = (typeof D !== 'undefined' && D) ? D : {};
   var items = function(k){return Array.isArray(d[k]) ? d[k] : [];};
   var sum = function(a,k){return a.reduce(function(t,x){return t+(Number(x[k])||0);},0);};
@@ -10096,6 +10138,7 @@ function _bpsSystemPrompt() {
     admin: "Aide au suivi des factures et justificatifs. Indicateurs : "+items('factures_client').length+" factures client. Pas d'avis comptable ou fiscal.",
     logistique: "Aide à planifier les approvisionnements. Indicateurs : "+items('stocks').length+" références, "+items('materiaux').length+" lignes de matériaux."
   };
+  if(mode==='auto'){lines.push('Coordonne les angles commercial, chantier, administratif et logistique dans une seule réponse. Indicateurs agrégés : '+JSON.stringify(bpAssistantSummary()));if(D._partial)lines.push('Données partielles.');}
   if(modes[mode]){lines.push(modes[mode]);lines.push('Indicateurs métier locaux, agrégés et non nominatifs : '+JSON.stringify(bpAssistantSummary()));if(D._partial)lines.push('Attention : chargement partiel; ne présente pas les totaux comme exhaustifs.');}
   lines.push("Conseils uniquement : ne prétends pas exécuter des actions ni inventer de données. Demande les précisions manquantes.");
   return lines.join("\n");
@@ -10199,7 +10242,7 @@ async function bpsSend(userMsg) {
       var response = await bpAIRequest({body:JSON.stringify({
           model:      'claude-haiku-4-5-20251001', // Haiku : ultra-rapide + économique pour le support
           max_tokens: 300,                          // Court = réponses directes et rapides
-          system:     _bpsSystemPrompt(),
+          system:     _bpsSystemPrompt(userMsg),
           messages:   _bpsHistory.slice(-6),        // Garder les 6 derniers messages (3 tours)
         }),
       });
