@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v24
+   BatiPilot — Service Worker v25
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v24';
+var CACHE_VERSION = 'batipilot-v25';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -27,6 +27,9 @@ var STATIC_ASSETS = [
   '/app.html',
   '/demo.html',
   '/logo.png',
+  '/manifest.webmanifest',
+  '/icons/batipilot-192.png',
+  '/icons/batipilot-512.png',
   /* Si votre HTML s'appelle autrement : */
   /* '/batipilot_v12.html', */
   /* Si hébergé dans un sous-répertoire GitHub Pages :          */
@@ -38,6 +41,7 @@ var BYPASS_PATTERNS = [
   'supabase.co',      // Supabase REST, Auth, Storage
   'googleapis.com',   // Google Fonts
   'stripe.com',       // Stripe checkout & webhooks
+  'boamp-datadila.opendatasoft.com', // offres publiques : résultats réseau
   'placehold.co',     // Placeholders images
 ];
 
@@ -65,7 +69,7 @@ self.addEventListener('activate', function(e) {
       .then(function(keys) {
         return Promise.all(
           keys
-            .filter(function(k) { return k !== CACHE_NAME; })
+            .filter(function(k) { return k.indexOf('batipilot-') === 0 && k !== CACHE_NAME; })
             .map(function(k) {
               console.log('[SW] Suppression ancien cache :', k);
               return caches.delete(k);
