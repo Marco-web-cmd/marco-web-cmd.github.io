@@ -26,11 +26,13 @@ export function preflightInvoice({invoice, seller, buyer} = {}) {
   if(!text(invoice.clientId)||invoice.clientId!==buyer.id)fail("BUYER_LINK_REQUIRED");
   if(!text(invoice.paymentTerms)||!text(invoice.latePaymentTerms)||!text(invoice.recoveryFeeTerms)||!text(invoice.earlyPaymentDiscountTerms))fail("PAYMENT_TERMS");
   if(!Array.isArray(invoice.lines)||!invoice.lines.length)fail("LINES_REQUIRED");
+  const reverse=invoice.taxTreatment==="FR_BTP_REVERSE_CHARGE";
+  if(reverse&&(!/^FR[A-Z0-9]{2}\d{9}$/.test(String(buyer.vatNumber??"").replace(/\s/g,""))||invoice.reverseChargeEligibilityConfirmed!==true))fail("REVERSE_CHARGE_CONTEXT_REQUIRED");
   let net=0;const taxGroups=new Map();
   for(const [i,l] of (Array.isArray(invoice.lines)?invoice.lines:[]).entries()){
     const n=money(l.netAmount),price=money(l.unitPrice),q=Number(l.quantity),rate=Number(l.vatRate);
     if(!text(l.description)||!text(l.unitCode)||n===null||price===null||!Number.isFinite(q)||q<=0||q>1e6||Math.round(price*q)!==n){fail("LINE_"+i+"_INVALID");continue;}
-    if(l.vatCategory!=="S"||![5.5,10,20].includes(rate)){fail("LINE_"+i+"_VAT_NOT_SUPPORTED");continue;}
+    if(reverse ? l.vatCategory!=="AE"||rate!==0 : l.vatCategory!=="S"||![5.5,10,20].includes(rate)){fail("LINE_"+i+"_VAT_NOT_SUPPORTED");continue;}
     net+=n;taxGroups.set(rate,(taxGroups.get(rate)??0)+n);
   }
   const tax=[...taxGroups].reduce((sum,[rate,n])=>sum+Math.round(n*rate/100),0);
