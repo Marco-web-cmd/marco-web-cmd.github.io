@@ -6513,6 +6513,42 @@ async function updateDevisStatut(dvId, newStatut){
   toast('Devis '+dv.numero+' → '+newStatut);
 }
 
+// Préparation facture électronique — contrôle local indicatif, aucune transmission.
+function bpElectronicInvoiceReadiness(invoice, settings, clients) {
+  var issues = [];
+  if (!invoice || !settings) return ['Données manquantes'];
+  var digits = function(v){ return String(v || '').replace(/\s/g,''); };
+  if (!settings.company || !/^\d{14}$/.test(digits(settings.siret))) issues.push('Identité et SIRET de l’émetteur à compléter');
+  if (!/^FR[A-Z0-9]{2}\d{9}$/.test(digits(settings.tva_num))) issues.push('Numéro de TVA de l’émetteur à vérifier');
+  var linked = (clients || []).find(function(c){return invoice.client_id && c.id === invoice.client_id && c.user_id === invoice.user_id;});
+  if (!linked) issues.push('Liaison explicite au client professionnel requise');
+  else if (!/^\d{14}$/.test(digits(linked.siret)) || !linked.adresse || !linked.ville || !linked.code_postal) issues.push('SIRET et adresse structurée du client à compléter');
+  if (!Array.isArray(invoice.lignes) || !invoice.lignes.length) issues.push('Lignes de facturation détaillées requises');
+  else issues.push('Ventilation de TVA et unités normalisées à confirmer');
+  if (!invoice.date || !invoice.echeance) issues.push('Dates et échéance requises');
+  if (invoice.type_facture !== 'Facture libre') issues.push('Cas spécifique du BTP non encore pris en charge');
+  if (invoice.statut === 'Brouillon') issues.push('Facture non finalisée');
+  issues.push('Connexion individuelle à la plateforme et validation réglementaire nécessaires');
+  return issues;
+}
+function bpElectronicInvoicePanel(){
+  var fcs = D.factures_client || [];
+  var drafts = fcs.filter(function(f){return f.statut === 'Brouillon';}).length;
+  var unlinked = fcs.filter(function(f){return !f.client_id || !(D.clients || []).some(function(c){return c.id === f.client_id && c.user_id === f.user_id;});}).length;
+  var specific = fcs.filter(function(f){return f.type_facture !== 'Facture libre';}).length;
+  var body = '<div class="alert alert-info"><div><strong>Module en développement</strong><br>Raccordement de test validé. Aucun envoi réel depuis BatiPilot.</div></div>'
+    + '<p style="margin:12px 0">Ce diagnostic local prépare les données nécessaires à la réforme. Il ne valide pas la conformité d’une facture.</p>'
+    + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0">'
+    + '<div class="card"><strong>'+fcs.length+'</strong><br>Factures</div><div class="card"><strong>'+drafts+'</strong><br>Brouillons</div><div class="card"><strong>'+unlinked+'</strong><br>Clients à lier</div><div class="card"><strong>'+specific+'</strong><br>Cas spécifiques</div></div>'
+    + '<p style="font-weight:700">Contrôles préliminaires</p>';
+  var unique = new Set();
+  fcs.forEach(function(f){bpElectronicInvoiceReadiness(f,D.settings || {},D.clients || []).forEach(function(issue){unique.add(issue);});});
+  if (!fcs.length) unique.add('Aucune facture à examiner');
+  body += '<ul style="padding-left:22px;margin:12px 0">'+Array.from(unique).map(function(issue){return '<li>'+issue+'</li>';}).join('')+'</ul>'
+    + '<p><a class="btn btn-secondary btn-sm" href="einvoicing/demo.html" target="_blank" rel="noopener noreferrer">Ouvrir la démonstration fictive UBL</a></p>';
+  modal('Facturation électronique — préparation',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+}
+
 function pgFacturation() {
   var fcs = D.factures_client || [];
   var totalFA = fcs.reduce(function(a,f){ return a + (+f.total_ttc||0); }, 0);
@@ -6535,6 +6571,7 @@ function pgFacturation() {
     + (enRetard ? '<div class="kpi-card red"><div class="kpi-icon">🔴</div><div class="kpi-label">En retard</div><div class="kpi-value">' + enRetard + '</div><div class="kpi-sub">À relancer</div></div>' : '')
     + '</div>';
 
+  kpis += '<div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>Facturation électronique</strong><br><span class="td-muted">Préparation en cours — aucun envoi réel activé</span></div><button class="btn btn-secondary btn-sm" onclick="bpElectronicInvoicePanel()">Ouvrir le diagnostic</button></div>';
   if (!fcs.length) {
     setContent(kpis + '<div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-title">Aucune facture client</div>'
       + '<p class="empty-desc">Créez une facture depuis un devis accepté ou librement.</p>'
