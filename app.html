@@ -1345,6 +1345,7 @@ function ctPageTerrain() {
     + '</div>'
   + '</button>';
 
+  if(ch)html+='<button class="terrain-btn" style="background:var(--bg-sidebar);color:white" onclick="bpV2Report()"><span class="terrain-btn-ico">📄</span><div class="terrain-btn-body"><div class="terrain-btn-label">Compte rendu</div><div class="terrain-btn-sub">Préparer, modifier et exporter</div></div></button>';
   // Dernières actions du jour
   if (D.bl_items && D.bl_items.length) {
     const recent = D.bl_items.filter(b => b.chantier_id === CT.chantierId).slice(0,4);
@@ -1715,7 +1716,8 @@ function ctModalNote(editId) {
     + '</select></div>'
     + '<div class="form-group">'
     + '<label>Note *</label>'
-    + '<textarea id="ct-note" placeholder="Décrivez l\'observation..." style="min-height:80px">' + noteVal + '</textarea>'
+    + '<textarea id="ct-note" placeholder="Décrivez l\'observation..." style="min-height:80px">' + esc(noteVal) + '</textarea>'
+    + ((window.SpeechRecognition||window.webkitSpeechRecognition)?'<button type="button" class="btn btn-secondary btn-sm" onclick="bpVoiceInput(\'ct-note\',this)">Dicter la note</button>':'')
     + '</div>'
     + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
     + '<input type="checkbox" id="ct-urgent"' + (urgentChecked?' checked':'') + ' style="width:18px;height:18px">'
@@ -2719,6 +2721,7 @@ async function doLogout(){
   try { sessionStorage.clear(); } catch(e) {}
   if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
   document.getElementById('bps-messages')?.replaceChildren();
+  if(typeof bpV2ImportDraft!=='undefined')bpV2ImportDraft=null;
   USER = null; _appLoaded = false;
   D.chantiers=[]; D.stocks=[]; D.materiaux=[]; D.clients=[];
   D.mouvements=[]; D.devis_docs=[]; D.factures=[]; D.factures_client=[];
@@ -4533,16 +4536,124 @@ async function applyAjust(id){
 async function delStock(id){ delStockSafe(id); }
 
 // ── CLIENTS ───────────────────────────────────────
+
+// BatiPilot V2 — assisted workflows, no external messages or fiscal submissions.
+function bpV2CanImport(){return !!USER?.id&&!D.team?.is_member&&!D._partial&&D._loaded&&!_readOnlyMode;}
+function bpV2ParseCSV(input){
+  const text=input.replace(/^\uFEFF/,'');
+  const first=text.split(/\r?\n/)[0],sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':',';
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else if(quoted||cell==='')quoted=!quoted;else throw Error('Guillemet CSV invalide.');}
+    else if(c===sep&&!quoted){row.push(cell.trim());cell='';}
+    else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell.trim());if(row.some(Boolean))rows.push(row);row=[];cell='';}
+    else cell+=c;
+  }
+  if(quoted)throw Error('Guillemet non fermé.');
+  row.push(cell.trim());if(row.some(Boolean))rows.push(row);
+  return rows;
+}
+function bpV2Norm(s){return String(s||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function bpV2ClientKey(c){return bpV2Norm(c.nom);}
+function bpV2ImportPlan(text,existing){
+  const rows=bpV2ParseCSV(text);if(rows.length<2)throw Error('Aucune ligne de données.');
+  if(rows.length>501)throw Error('500 lignes maximum par fichier.');
+  const aliases={nom:['nom','raison sociale','client','entreprise','name'],email:['email','e-mail','mail'],tel:['tel','telephone','phone'],adresse:['adresse','address'],code_postal:['code postal','code_postal','cp'],ville:['ville','city'],siret:['siret'],notes:['notes','commentaire']};
+  const headers=rows.shift().map(bpV2Norm);
+  const fields=Object.entries(aliases).map(([field,opts])=>[field,headers.findIndex(h=>opts.includes(h))]);
+  if(fields.find(x=>x[0]==='nom')[1]<0)throw Error('Colonne nom obligatoire. Utilisez le modèle.');
+  const seen=new Set(existing.map(bpV2ClientKey)),emails=new Set(existing.map(c=>bpV2Norm(c.email)).filter(Boolean)),valid=[],errors=[];
+  rows.forEach((row,i)=>{
+    const data=Object.fromEntries(fields.map(([k,n])=>[k,n>=0?String(row[n]||'').trim():'']));
+    const key=bpV2ClientKey(data),email=bpV2Norm(data.email);data.siret=data.siret.replace(/\s/g,'');
+    if(!key||Object.values(data).some(v=>v.length>1000||/[<>]/.test(v))||data.siret&&!/^\d{14}$/.test(data.siret)||data.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)){
+      errors.push('Ligne '+(i+2)+' : champs invalides.');return;
+    }
+    if(seen.has(key)||email&&emails.has(email)){errors.push('Ligne '+(i+2)+' : doublon ignoré.');return;}
+    seen.add(key);if(email)emails.add(email);valid.push(data);
+  });
+  return {valid,errors};
+}
+function bpV2Download(name,text,type){
+  const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function bpV2ImportClients(){
+  if(!bpV2CanImport()){toast('Import réservé au responsable, données complètes et abonnement actif.','error');return;}
+  modal('Importer des clients (CSV)','<p class="td-muted">Aucun client existant ne sera remplacé. Préparez un CSV UTF-8 depuis Excel ou votre ancien logiciel.</p><button class="btn btn-ghost" onclick="bpV2Download(\'clients-modele.csv\',\'nom;email;tel;adresse;code_postal;ville;siret;notes\\n\',\'text/csv;charset=utf-8\')">Télécharger le modèle</button><div class="form-group"><label for="bp-v2-csv">Fichier CSV</label><input id="bp-v2-csv" type="file" accept=".csv,text/csv" onchange="bpV2PreviewCSV(this)"></div><div id="bp-v2-preview" role="status"></div>','<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+}
+let bpV2ImportDraft=null,bpV2ImportBusy=false;
+async function bpV2PreviewCSV(el){
+  const target=$('bp-v2-preview');bpV2ImportDraft=null;
+  try{
+    if(!el.files[0]||el.files[0].size>1024*1024)throw Error('Fichier CSV requis (1 Mo maximum).');
+    const text=await el.files[0].text();
+    const plan=bpV2ImportPlan(text,D.clients);
+    if($('bp-v2-preview')!==target)return;
+    bpV2ImportDraft={...plan,owner:USER.id};
+    target.innerHTML='<strong>'+plan.valid.length+' nouveaux clients</strong><p>'+plan.errors.length+' lignes ignorées</p><div style="max-height:180px;overflow:auto">'+plan.valid.slice(0,20).map(c=>'<div>'+esc(c.nom)+' · '+esc(c.email)+'</div>').join('')+plan.errors.slice(0,20).map(e=>'<div class="td-muted">'+esc(e)+'</div>').join('')+'</div>'+(plan.valid.length?'<button id="bp-v2-confirm-import" class="btn btn-primary" onclick="bpV2CommitCSV()">Confirmer l’import</button>':'');
+  }catch(e){if(target)target.textContent=e.message;}
+}
+async function bpV2CommitCSV(){
+  if(bpV2ImportBusy||!bpV2ImportDraft||!bpV2CanImport()||bpV2ImportDraft.owner!==USER.id)return;
+  bpV2ImportBusy=true;const owner=USER.id,btn=$('bp-v2-confirm-import'),target=$('bp-v2-preview');if(btn)btn.disabled=true;
+  const draft=bpV2ImportDraft;let done=0,skipped=0,failed=0;
+  try{
+    const live=await bpReadAll('clients',owner);
+    if(USER?.id!==owner)throw Error('Session modifiée.');
+    const seen=new Set(live.map(bpV2ClientKey)),emails=new Set(live.map(c=>bpV2Norm(c.email)).filter(Boolean));
+    for(const c of draft.valid){
+      if(USER?.id!==owner||!bpV2CanImport())break;
+      if(seen.has(bpV2ClientKey(c))||c.email&&emails.has(bpV2Norm(c.email))){skipped++;continue;}
+      if(!checkLimit('clients',live.length+done)){skipped+=draft.valid.length-done-skipped-failed;break;}
+      const data={...c,id:uid(),user_id:owner};
+      const {error}=await SB.from('clients').insert(data);
+      if(error){failed++;continue;}
+      if(USER?.id!==owner)break;
+      bpMergeRow(D.clients,data);seen.add(bpV2ClientKey(c));if(c.email)emails.add(bpV2Norm(c.email));done++;
+    }
+    if(USER?.id===owner){bpV2ImportDraft=null;if($('bp-v2-preview')===target)target.textContent=done+' importés · '+skipped+' ignorés · '+failed+' en erreur.';if(D.page==='clients')pgClients();}
+  }catch(e){if($('bp-v2-preview')===target)target.textContent='Import interrompu : '+e.message;}
+  finally{bpV2ImportBusy=false;if(btn&&btn.isConnected)btn.disabled=false;}
+}
+function bpV2AlertRows(){
+  const m=bpAssistantSummary(),limit=new Date(Date.now()-7*86400000).toISOString().slice(0,10),tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  return [
+    ['Devis à relancer',D.devis_docs.filter(q=>q.statut==='Envoyé'&&q.date&&q.date<=limit).length,'devis','Devis datés d’au moins 7 jours ; vérifier la date réelle d’envoi.'],
+    ['Factures échues',m.overdue,'facturation','Solde impayé : '+eur(m.overdueAmount)],
+    ['Stocks à vérifier',m.stockLow,'stock','Quantité égale ou inférieure au seuil.'],
+    ['Budgets matériaux à surveiller',m.budgetRisk,'chantiers','Coût saisi ≥ 80 % du budget matériaux.'],
+    ['Chantiers terminés',D.chantiers.filter(c=>c.etat==='Terminé').length,'chantiers','Vérifier la facturation finale et les prestations restantes.'],
+    ['Rendez-vous demain',(D.bl_items||[]).filter(b=>b.type==='rdv'&&b.date===tomorrow).length,'planning','Rendez-vous enregistrés pour demain.']
+  ];
+}
+function bpV2AlertCenter(){
+  const rows=bpV2AlertRows();
+  modal('Centre des priorités','<p class="td-muted">Détection à l’ouverture, sur les données chargées. Aucun envoi automatique ni tâche planifiée.</p>'+(D._partial?'<p class="alert alert-info">Chargement partiel : résultats non exhaustifs.</p>':'')+rows.map(([t,n,p,d])=>'<div class="card" style="margin:10px 0"><strong>'+esc(t)+' · '+n+'</strong><p class="td-muted">'+esc(d)+'</p><button class="btn btn-secondary btn-sm" onclick="closeModal();go(\''+p+'\')">Vérifier</button></div>').join(''),'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+}
+function bpV2Report(){
+  const c=D.chantiers.find(x=>x.id===CT.chantierId);if(!c){toast('Sélectionnez un chantier.','error');return;}
+  const rows=(D.bl_items||[]).filter(b=>b.chantier_id===c.id).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  const text=['COMPTE RENDU DE CHANTIER','Date : '+today(),'Chantier : '+c.nom,'Client : '+(c.client||'Non renseigné'),'Avancement : '+(c.avancement??'Non renseigné')+' %','Équipe : '+(c.equipe||'Non renseignée'),'','Observations et interventions :',...rows.slice(0,50).map(b=>[b.date,b.type,b.designation,b.commentaire].filter(Boolean).join(' — ')),'','Travaux restants : '+(c.reste_a_faire||'À compléter'),'','Prochaines interventions : à compléter.','',D._partial?'Attention : données chargées partiellement.':'Document à relire avant communication.'].join('\n');
+  modal('Compte rendu de chantier','<p class="td-muted">Brouillon établi à partir des informations chargées. Vérifiez et complétez avant de communiquer.</p><div class="form-group"><label for="bp-v2-report">Compte rendu modifiable</label><textarea id="bp-v2-report" rows="14">'+esc(text)+'</textarea></div>','<button class="btn btn-secondary" onclick="bpV2Download(\'compte-rendu.txt\',$(\'bp-v2-report\').value,\'text/plain;charset=utf-8\')">Télécharger le texte</button><button class="btn btn-primary" onclick="bpV2PrintReport()">Imprimer / PDF</button>',true);
+}
+function bpV2PrintReport(){
+  const text=$('bp-v2-report')?.value;if(!text)return;
+  const w=window.open('','_blank');if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
+  w.opener=null;w.document.title='Compte rendu de chantier';const pre=w.document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui,sans-serif;margin:32px';pre.textContent=text;w.document.body.appendChild(pre);w.focus();w.print();
+}
+
 function pgClients(){
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Nouveau client';$('t-pri').onclick=()=>modalClient();
+  if(bpV2CanImport()){$('t-sec').style.display='inline-flex';$('t-sec').textContent='Importer CSV';$('t-sec').onclick=bpV2ImportClients;}
   const sortBy=$('cl-sort')?.value||'ca';
   let clients=D.clients.map(cl=>{const ch=D.chantiers.filter(c=>c.client_id===cl.id);const fin=bpInvoiceSummary((D.factures_client||[]).filter(f=>f.client_id===cl.id),today());return{...cl,ca:ch.reduce((a,c)=>a+bpSiteBase(c),0),marge:ch.reduce((a,c)=>a+bpSiteMargin(c),0),nb:ch.length,chantiers:ch,fin};});
   if(sortBy==='ca')clients.sort((a,b)=>b.ca-a.ca);
   else if(sortBy==='nom')clients.sort((a,b)=>a.nom.localeCompare(b.nom));
   else clients.sort((a,b)=>b.nb-a.nb);
-  const tbody=clients.length?clients.map(cl=>{const mr=cl.ca>0?Math.round(cl.marge/cl.ca*100):0;return`<tr><td><strong style="cursor:pointer" onclick="detailClient('${cl.id}')">${cl.nom}</strong></td><td class="td-muted">${cl.email||'—'}</td><td class="td-muted">${cl.tel||'—'}</td><td class="td-mono font-bold">${eur(cl.ca)}<br><small class="td-muted">À encaisser ${eur(cl.fin.receivable/100)}</small></td><td class="td-mono" style="color:${mr>=15?'var(--success)':mr>=5?'var(--warning)':'var(--danger)'}">${eur(cl.marge)} (${mr}%)</td><td><span class="badge badge-copper">${cl.nb} chantier${cl.nb>1?'s':''}</span></td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="detailClient('${cl.id}')">👁️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="modalClient('${cl.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delClient('${cl.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div></div></td></tr>`;
+  const tbody=clients.length?clients.map(cl=>{const mr=cl.ca>0?Math.round(cl.marge/cl.ca*100):0;return`<tr><td><strong style="cursor:pointer" onclick="detailClient('${cl.id}')">${esc(cl.nom)}</strong></td><td class="td-muted">${esc(cl.email||'—')}</td><td class="td-muted">${esc(cl.tel||'—')}</td><td class="td-mono font-bold">${eur(cl.ca)}<br><small class="td-muted">À encaisser ${eur(cl.fin.receivable/100)}</small></td><td class="td-mono" style="color:${mr>=15?'var(--success)':mr>=5?'var(--warning)':'var(--danger)'}">${eur(cl.marge)} (${mr}%)</td><td><span class="badge badge-copper">${cl.nb} chantier${cl.nb>1?'s':''}</span></td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="detailClient('${cl.id}')">👁️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="modalClient('${cl.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delClient('${cl.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div></div></td></tr>`;
   const totalCA=clients.reduce((a,c)=>a+c.ca,0);
-  setContent(`<div class="page-header"><div class="page-title">Clients (${clients.length})</div></div>${[...D.chantiers,...D.devis_docs,...(D.factures_client||[])].some(x=>!x.client_id)?'<div class="alert alert-info">Certains anciens documents ne sont pas encore associés par identifiant. Les totaux par client ne comprennent que les liens explicites. Rattachez les brouillons ou chantiers concernés depuis leur fiche.</div>':''}<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Clients actifs</div><div class="kpi-value">${clients.length}</div></div><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:18px">${eur(totalCA)}</div></div><div class="kpi-card green"><div class="kpi-label">Top client</div><div class="kpi-value" style="font-size:16px">${clients[0]?.nom||'—'}</div></div></div><div class="flex gap-3 mb-4"><select id="cl-sort" onchange="pgClients()" style="width:auto"><option value="ca">Trier par CA</option><option value="nom">Trier par nom</option><option value="nb">Trier par nb chantiers</option></select></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>CA Total</th><th>Marge</th><th>Chantiers</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  setContent(`<div class="page-header"><div class="page-title">Clients (${clients.length})</div></div>${[...D.chantiers,...D.devis_docs,...(D.factures_client||[])].some(x=>!x.client_id)?'<div class="alert alert-info">Certains anciens documents ne sont pas encore associés par identifiant. Les totaux par client ne comprennent que les liens explicites. Rattachez les brouillons ou chantiers concernés depuis leur fiche.</div>':''}<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Clients actifs</div><div class="kpi-value">${clients.length}</div></div><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:18px">${eur(totalCA)}</div></div><div class="kpi-card green"><div class="kpi-label">Top client</div><div class="kpi-value" style="font-size:16px">${esc(clients[0]?.nom||'—')}</div></div></div><div class="flex gap-3 mb-4"><select id="cl-sort" onchange="pgClients()" style="width:auto"><option value="ca">Trier par CA</option><option value="nom">Trier par nom</option><option value="nb">Trier par nb chantiers</option></select></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>CA Total</th><th>Marge</th><th>Chantiers</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
   if(sortBy){const e=$('cl-sort');if(e)e.value=sortBy;}
 }
 function detailClient(id){
@@ -6040,6 +6151,7 @@ function installPWA() {
     modal('📱 Installer BatiPilot',
       '<div style="font-size:14px;line-height:1.8;color:var(--text-muted)">'
       + '<strong>Sur iPhone/iPad :</strong><br>' + iosSteps + '<br><br>'
+      + '<strong>Sur ordinateur :</strong><br>Chrome ou Edge : utilisez Installer dans le menu si proposé.<br><br>'
       + '<strong>Sur Android :</strong><br>'
       + 'Chrome affiche une bannière d\'installation automatiquement.<br>'
       + 'Ou : Menu ⋮ → Ajouter à l\'écran d\'accueil'
@@ -8905,7 +9017,7 @@ function pgDashboardPro() {
 
   setContent(
     '<div class="page-enter">'
-    + bpGettingStarted() + bandeauDemarrage
+    + bpGettingStarted() + '<section class="card" style="margin-bottom:16px"><strong>Centre des priorités</strong><p class="td-muted">Retrouvez vos devis à relancer, échéances et alertes de stock.</p><button class="btn btn-secondary" onclick="bpV2AlertCenter()">Consulter mes alertes</button></section>' + bandeauDemarrage
     + bandeauAlert
     + '<div class="card" style="margin-bottom:16px"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Vos priorités</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'
       + '<button class="btn btn-secondary" onclick="go(\'devis\')">'+devisEnv+' devis à suivre</button>'
