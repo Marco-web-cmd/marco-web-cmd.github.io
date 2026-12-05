@@ -21,7 +21,8 @@ export function preflightInvoice({invoice, seller, buyer} = {}) {
   if(!text(invoice.number))fail("INVOICE_NUMBER");
   if(!validDate(invoice.date)||!validDate(invoice.dueDate)||invoice.dueDate<invoice.date)fail("INVOICE_DATES");
   if(invoice.currency!=="EUR")fail("EUR_ONLY");
-  if(invoice.type!=="Facture libre")fail("SPECIAL_INVOICE_NOT_SUPPORTED");
+  const special=["Acompte","Situation"].includes(invoice.type);
+  if(invoice.type!=="Facture libre"&&(!special||invoice.incrementalAmountConfirmed!==true))fail("SPECIAL_INVOICE_NOT_SUPPORTED");
   if(invoice.finalized!==true)fail("NOT_FINALIZED");
   if(!text(invoice.clientId)||invoice.clientId!==buyer.id)fail("BUYER_LINK_REQUIRED");
   if(!text(invoice.paymentTerms)||!text(invoice.latePaymentTerms)||!text(invoice.recoveryFeeTerms)||!text(invoice.earlyPaymentDiscountTerms))fail("PAYMENT_TERMS");
