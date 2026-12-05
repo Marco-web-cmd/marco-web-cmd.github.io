@@ -417,6 +417,7 @@ html{scroll-padding-top:88px}body{overflow-x:clip}nav{gap:16px}.nav-links{gap:20
 @media(max-width:980px){.nav-toggle{display:block;background:white;border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--navy);font:600 14px var(--font);min-height:44px}.nav-links.nav-mobile-hide{display:none;position:absolute;top:68px;left:0;right:0;background:white;padding:16px 5%;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:0}.nav-links.is-open{display:flex}.nav-links a{padding:12px}.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:768px){#hero{min-height:auto;padding-top:100px}.hero-inner{grid-template-columns:minmax(0,1fr);gap:32px}.hero-visual{display:block}.hero-title{font-size:clamp(34px,8vw,48px)!important}.hero-sub{margin-bottom:24px}.hero-stats{margin-top:24px;justify-content:space-between;gap:10px}.hero-stat-num{font-size:26px}.hero-stat-lbl{font-size:10px;letter-spacing:0}.mockup-shell{border-radius:16px}.mockup-body{padding:12px}.kpi-card{padding:10px}.kpi-num{font-size:18px}.pricing-grid{grid-template-columns:minmax(0,1fr);max-width:440px;gap:32px}.workflow-grid article{padding:16px}.section-sub{font-size:16px}nav{gap:8px;padding:0 4%}nav img{max-width:110px;object-fit:contain}.btn-nav{padding:10px 12px;font-size:12px;white-space:nowrap}.footer-links{gap:24px}.chat-messages{padding:14px}.msg{max-width:95%}#cta .btn-primary{max-width:100%;white-space:normal;text-align:center;justify-content:center}}
 @media(max-width:360px){.workflow-grid{grid-template-columns:1fr}.hero-stat-lbl{font-size:9px}.nav-toggle{padding:8px}.btn-nav{padding:8px}}
+@media(max-width:980px){nav{background:var(--bg)}.nav-toggle{display:inline-flex;align-items:center;justify-content:center;order:3;background:transparent;border:0;border-radius:8px;min-width:44px;min-height:44px;padding:8px;box-shadow:none}.nav-toggle[aria-expanded="true"]{background:rgba(28,43,74,.08)}.btn-nav{margin-left:auto;order:2}.nav-links.nav-mobile-hide{background:var(--bg)}}
 </style>
 </head>
 <body>
@@ -425,7 +426,7 @@ html{scroll-padding-top:88px}body{overflow-x:clip}nav{gap:16px}.nav-links{gap:20
 <!-- ── NAV ── -->
 <nav id="navbar">
   <a href="#"><img src="/logo.png" style="height:64px;width:auto;display:block" alt="BatiPilot"></a>
-  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+  <button class="nav-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav-links"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="nav-links nav-mobile-hide" id="nav-links">
     <a href="#features">Fonctionnalités</a>
     <a href="#agents">Assistants IA</a>
@@ -800,8 +801,8 @@ html{scroll-padding-top:88px}body{overflow-x:clip}nav{gap:16px}.nav-links{gap:20
 <script>
 (function(){
   const nav=document.getElementById('navbar'),toggle=document.querySelector('.nav-toggle'),links=document.getElementById('nav-links');
-  function closeMenu(){links.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');}
-  toggle.addEventListener('click',()=>{const open=links.classList.toggle('is-open');toggle.setAttribute('aria-expanded',String(open));});
+  function closeMenu(){links.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Ouvrir le menu');}
+  toggle.addEventListener('click',()=>{const open=links.classList.toggle('is-open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');});
   links.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&links.classList.contains('is-open')){closeMenu();toggle.focus();}});
   document.addEventListener('click',e=>{if(!nav.contains(e.target))closeMenu();});
