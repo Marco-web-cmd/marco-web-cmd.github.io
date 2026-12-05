@@ -700,7 +700,26 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
   #bp-support-panel{max-width:calc(100vw - 24px);max-height:65dvh;}
 }
 </style>
-</head>
+<style id="bp-product-system">
+/* BP product system: compact, responsive, accessible controls */
+.nav-item{width:100%;text-align:left;background:transparent;border:0;font:inherit;color:inherit}.nav-item:not(.active){color:rgba(255,255,255,.82)}
+.nav-ico,.mob-nav-ico{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.mob-nav-item:not(.active){color:rgba(255,255,255,.8)}.mob-drawer-item{font:inherit;text-align:left;min-height:44px}.mob-drawer-item svg{flex-shrink:0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #3475b9;outline-offset:3px}
+.btn{min-height:40px}.btn-sm{min-height:36px}.modal-title,.topbar-title,.page-title{font-family:var(--font-body);font-weight:750;line-height:1.25}.modal-title{font-size:21px}.topbar-title{font-size:19px}
+.bp-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 12px}.bp-tools input{flex:1 1 180px;min-width:0}.bp-tools select{flex:1 1 130px;min-width:0}.bp-tools button{flex:0 0 auto}.bp-filter-info{font-size:12px;color:var(--text-muted);margin:8px 12px}
+.bp-context{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card)}
+.bp-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 14px;background:var(--bg-card);border:1px solid var(--border);padding:5px;border-radius:12px}.bp-tabs button{border:0;background:transparent;color:var(--text);font:inherit;font-weight:650;min-height:42px;border-radius:8px;padding:8px 3px;white-space:normal;overflow-wrap:anywhere}.bp-tabs button[aria-current="page"]{background:var(--accent);color:white}
+.bp-responsive tr[hidden],.bp-tools[hidden],.bp-tools select[hidden]{display:none!important}
+@media(max-width:768px){
+.modal-title{font-size:20px}.topbar-title{font-size:17px}.kpi-card{padding:12px!important;min-height:0!important}.kpi-value{font-size:clamp(16px,5vw,24px)!important;overflow-wrap:anywhere}.kpi-label{font-size:11px!important}
+.modal{max-height:calc(100dvh - env(safe-area-inset-top) - 12px)!important;padding:16px!important;overflow-y:auto;overscroll-behavior:contain}.modal-header{margin-bottom:14px}.modal .btn,.mob-drawer-item,.bp-tabs button{min-height:44px}
+.devis-line{grid-template-columns:repeat(3,minmax(0,1fr)) 40px!important;gap:6px!important;padding:8px 0!important}.devis-line input:first-child{grid-column:1/-1}.devis-line input{min-width:0;width:100%}
+#content .bp-responsive{display:block;width:100%;min-width:0;overflow:visible}.bp-responsive thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bp-responsive tbody{display:grid;gap:9px}.bp-responsive tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px}.bp-responsive tbody td{display:block!important;min-width:0;padding:4px!important;border:0;white-space:normal!important;overflow-wrap:anywhere;text-align:left!important}.bp-responsive tbody td:first-child,.bp-responsive tbody td:last-child,.bp-responsive tbody td[colspan]{grid-column:1/-1}.bp-responsive tbody td[data-label]:not([data-label=""])::before{content:attr(data-label);display:block;font-size:10px;color:var(--text-muted);font-weight:600;margin-bottom:3px}.bp-responsive tbody td:last-child{display:flex!important;flex-wrap:wrap;gap:5px}.bp-responsive tbody td:last-child .btn{min-height:44px;min-width:44px;white-space:normal}
+#bp-support-btn{bottom:calc(78px + env(safe-area-inset-bottom))!important;right:12px!important;width:44px!important;height:44px!important}}
+body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open) #bp-support-btn{visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<style>@media(max-width:600px){.bp-quote-line-head{display:none!important}.devis-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px!important}.devis-line input:first-child{grid-column:1/-1}.devis-line input{min-width:0;width:100%}.devis-line button{min-height:44px}}</style></head>
 <body>
 <div id="offline-indicator"></div>
 <div id="offline-badge" role="alert" aria-live="assertive">📵 Hors-ligne — Lecture seule</div>
@@ -921,29 +940,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
   <nav id="sidebar">
     <div class="sidebar-logo" id="sidebar-logo-wrap"><div class="logo-mark"><img id="sidebar-logo-img" src="/logo.png" alt="BatiPilot" style="max-height:44px;max-width:130px;object-fit:contain;display:block;filter:brightness(0) invert(1)"><div id="sidebar-logo-text" class="logo-icon-text" style="display:none"><div class="logo-icon">🏗️</div>BatiPilot</div></div><div class="logo-sub" id="sidebar-logo-sub">Gestion de chantiers</div></div>
     <div class="company-tag" id="sidebar-company">—</div>
-    <nav class="sidebar-nav">
-      <div class="nav-label">Essentiel</div>
-      <div class="nav-item" onclick="go('dashboard')"><span class="nav-ico">📊</span>Tableau de bord</div>
-      <div class="nav-item" onclick="go('chantiers')"><span class="nav-ico">🚧</span>Chantiers</div>
-      <div class="nav-item" onclick="go('devis')"><span class="nav-ico">📋</span>Devis</div>
-      <div class="nav-item" onclick="go('clients')"><span class="nav-ico">👥</span>Clients</div>
-      <div class="nav-label">Finances</div>
-      <div class="nav-item" onclick="go('facturation')"><span class="nav-ico">🧾</span>Facturation</div>
-      <div class="nav-item" onclick="go('finances')"><span class="nav-ico">💰</span>Finances</div>
-      <div class="nav-item" onclick="go('justificatifs')"><span class="nav-ico">🗂️</span>Justificatifs</div>
-      <div class="nav-label">Terrain</div>
-      <div class="nav-item" onclick="go('planning')"><span class="nav-ico">📅</span>Planning</div>
-      <div class="nav-item" onclick="go('conducteur')"><span class="nav-ico">👷</span>Conducteur</div>
-      <div class="nav-item" onclick="go('salaires')"><span class="nav-ico">💶</span>Masse Salariale</div>
-      <div class="nav-item" onclick="go('appro')"><span class="nav-ico">🛒</span>Approvisionnement</div>
-      <div class="nav-item" onclick="go('stock')"><span class="nav-ico">📦</span>Stock Dépôt</div>
-      <div class="nav-label">Compte</div>
-      <div class="nav-item" onclick="go('settings')"><span class="nav-ico">⚙️</span>Paramètres</div>
-      <div class="nav-item" onclick="go('abonnement')"><span class="nav-ico">💳</span>Abonnement</div>
-      <div class="nav-item" onclick="go('rgpd')"><span class="nav-ico">🔒</span>Mes données</div>
-      <div class="nav-item" onclick="go('legal')"><span class="nav-ico">📄</span>CGV & Légal</div>
-      <div class="nav-item" onclick="go('logs')"><span class="nav-ico">📋</span>Journal</div>
-    </nav>
+    <nav class="sidebar-nav" aria-label="Navigation principale"><div class="nav-label">Vue d’ensemble</div><button type="button" class="nav-item" onclick="go('dashboard')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span>Tableau de bord</button><div class="nav-label">Commercial</div><button type="button" class="nav-item" onclick="go('devis')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8"/></svg></span>Devis</button><button type="button" class="nav-item" onclick="go('clients')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-2a6 6 0 0 1 12 0v2M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>Clients</button><div class="nav-label">Chantiers</div><button type="button" class="nav-item" onclick="go('chantiers')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-6 7 6v11M9 20v-6h6v6"/></svg></span>Chantiers</button><button type="button" class="nav-item" onclick="go('planning')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"/></svg></span>Planning</button><button type="button" class="nav-item" onclick="go('conducteur')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0M2 13h20v4H2zM12 5v5M5 20h14"/></svg></span>Mode terrain</button><button type="button" class="nav-item" onclick="go('salaires')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M6 10v4M18 10v4"/></svg></span>Équipes et salaires</button><div class="nav-label">Gestion</div><button type="button" class="nav-item" onclick="go('facturation')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6M9 14h6"/></svg></span>Facturation</button><button type="button" class="nav-item" onclick="go('finances')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-5 4 2 6-7"/></svg></span>Finances</button><button type="button" class="nav-item" onclick="go('justificatifs')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4zM8 3h8v4H8zM8 12h8M8 16h6"/></svg></span>Justificatifs</button><div class="nav-label">Logistique</div><button type="button" class="nav-item" onclick="go('appro')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2 11h12l2-8H6M9 20h.01M18 20h.01"/></svg></span>Approvisionnement</button><button type="button" class="nav-item" onclick="go('stock')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"/></svg></span>Stock</button><div class="nav-label">Entreprise</div><button type="button" class="nav-item" onclick="go('settings')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg></span>Paramètres</button><button type="button" class="nav-item" onclick="go('abonnement')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 10h18M7 15h4"/></svg></span>Abonnement</button><button type="button" class="nav-item" onclick="go('rgpd')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3"/></svg></span>Mes données</button><button type="button" class="nav-item" onclick="go('legal')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8"/></svg></span>CGV & Légal</button><button type="button" class="nav-item" onclick="go('logs')"><span class="nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>Journal</button></nav>
     <div id="sidebar-plan-badge" style="display:none"></div>
     <div class="sidebar-foot"><button class="btn btn-ghost btn-sm w-full" onclick="doLogout()" style="color:rgba(255,255,255,0.35);justify-content:center">⎋ Déconnexion</button></div>
   </nav>
@@ -966,9 +963,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
 </div>
 
 <div id="sidebar-overlay" onclick="closeMobileSidebar()"></div>
-<nav id="mobile-nav"><button class="mob-nav-item" onclick="go('dashboard');closeMobDrawer()"><span class="mob-nav-ico">📊</span><span class="mob-nav-label">Accueil</span></button><button class="mob-nav-item" onclick="go('chantiers');closeMobDrawer()"><span class="mob-nav-ico">🚧</span><span class="mob-nav-label">Chantiers</span></button><button class="mob-nav-item" onclick="go('devis');closeMobDrawer()"><span class="mob-nav-ico">📋</span><span class="mob-nav-label">Devis</span></button><button class="mob-nav-item" onclick="go('clients');closeMobDrawer()"><span class="mob-nav-ico">👥</span><span class="mob-nav-label">Clients</span></button><button class="mob-nav-item" onclick="toggleMobDrawer()"><span class="mob-nav-ico">⋯</span><span class="mob-nav-label">Plus</span></button></nav><div id="mobile-more-drawer"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:rgba(255,255,255,0.9)">Navigation</div><button onclick="closeMobDrawer()" style="background:rgba(255,255,255,0.1);border:none;color:rgba(255,255,255,0.6);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer">×</button></div><div class="mob-drawer-grid"><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('facturation')" style="font-family:inherit;text-align:left">🧾 <span>Facturation</span></button><div class="mob-drawer-item" onclick="go('appro');closeMobDrawer()">🛒 <span>Appro</span></div><div class="mob-drawer-item" onclick="go('stock');closeMobDrawer()">📦 <span>Stock</span></div><div class="mob-drawer-item" onclick="go('planning');closeMobDrawer()">📅 <span>Planning</span></div><div class="mob-drawer-item" onclick="go('finances');closeMobDrawer()">💰 <span>Finances</span></div><div class="mob-drawer-item" onclick="go('salaires');closeMobDrawer()">💶 <span>Salaires</span></div><div class="mob-drawer-item" onclick="go('justificatifs');closeMobDrawer()">🧾 <span>Justificatifs</span></div><div class="mob-drawer-item" onclick="go('conducteur');closeMobDrawer()">👷 <span>Conducteur</span></div>
-    <div class="mob-drawer-item" onclick="go('settings');closeMobDrawer()">⚙️ <span>Paramètres</span></div>
-<div class="mob-drawer-item" onclick="go('rgpd');closeMobDrawer()">🔒 <span>Mes données</span></div><div class="mob-drawer-item" onclick="doLogout()">⎋ <span>Déconnexion</span></div></div></div>
+<nav id="mobile-nav" aria-label="Navigation mobile"><button class="mob-nav-item" type="button" onclick="go('dashboard');closeMobDrawer()"><span class="mob-nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span><span class="mob-nav-label">Accueil</span></button><button class="mob-nav-item" type="button" onclick="go('chantiers');closeMobDrawer()"><span class="mob-nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9l7-6 7 6v11M9 20v-6h6v6"/></svg></span><span class="mob-nav-label">Chantiers</span></button><button class="mob-nav-item" type="button" onclick="go('devis');closeMobDrawer()"><span class="mob-nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8"/></svg></span><span class="mob-nav-label">Devis</span></button><button class="mob-nav-item" type="button" onclick="go('facturation');closeMobDrawer()"><span class="mob-nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6M9 14h6"/></svg></span><span class="mob-nav-label">Factures</span></button><button class="mob-nav-item" type="button" onclick="toggleMobDrawer()"><span class="mob-nav-ico"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span><span class="mob-nav-label">Plus</span></button></nav><div id="mobile-more-drawer"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:rgba(255,255,255,0.9)">Navigation</div><button onclick="closeMobDrawer()" style="background:rgba(255,255,255,0.1);border:none;color:rgba(255,255,255,0.6);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer">×</button></div><div class="mob-drawer-grid"><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('clients')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20v-2a6 6 0 0 1 12 0v2M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg> <span>Clients</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('planning')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"/></svg> <span>Planning</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('conducteur')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0M2 13h20v4H2zM12 5v5M5 20h14"/></svg> <span>Mode terrain</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('salaires')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4M6 10v4M18 10v4"/></svg> <span>Équipes et salaires</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('finances')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16l4-5 4 2 6-7"/></svg> <span>Finances</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('justificatifs')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4zM8 3h8v4H8zM8 12h8M8 16h6"/></svg> <span>Justificatifs</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('appro')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2 11h12l2-8H6M9 20h.01M18 20h.01"/></svg> <span>Approvisionnement</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('stock')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"/></svg> <span>Stock</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('settings')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/></svg> <span>Paramètres</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('abonnement')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 10h18M7 15h4"/></svg> <span>Abonnement</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('rgpd')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3"/></svg> <span>Mes données</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('legal')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8"/></svg> <span>CGV & Légal</span></button><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('logs')"><svg aria-hidden="true" focusable="false" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg> <span>Journal</span></button><button type="button" class="mob-drawer-item" onclick="doLogout()">Déconnexion</button></div></div>
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
 <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" id="modal-body"></div>
@@ -1041,7 +1036,7 @@ function printDevis(dvId){
 function modalEnvoiDevis(dvId){
   const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return;
   const s=D.settings;
-  const cl=D.clients.find(c=>c.nom===dv.client);
+  const cl=bpLinkedClient(dv);
   const clientEmail=(cl&&cl.email)||'';
   const dateVal=new Date(new Date(dv.date).setDate(new Date(dv.date).getDate()+(+dv.validite||30))).toLocaleDateString('fr-FR');
   const acompte=+dv.acompte||+s.devis_acompte||30;
@@ -2289,9 +2284,37 @@ let CAL={weekStart:null};
 
 // ── UTILS ─────────────────────────────────────────
 const $=id=>document.getElementById(id);
+
+const bpListPreferences={};
+function bpEnhanceList(el,page){
+ if(!['facturation','devis','clients','chantiers','stock','finances'].includes(page))return;
+ const table=el.querySelector('table');if(!table||!table.tBodies.length||!table.tHead?.rows.length)return;
+ const headers=Array.from(table.tHead.rows[0].cells).map(c=>c.textContent.trim());
+ const rows=Array.from(table.tBodies[0].rows).filter(r=>r.cells.length>1);if(!rows.length)return;
+ table.classList.add('bp-responsive');rows.forEach(row=>Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=headers[i]||''));
+ const prefs=bpListPreferences[page]||(bpListPreferences[page]={q:'',status:'',page:0});
+ const statusIndex=headers.findIndex(x=>/^(Statut|État)/i.test(x));
+ const toolbar=document.createElement('div');toolbar.className='bp-tools';toolbar.innerHTML='<input type="search" placeholder="Rechercher…" aria-label="Rechercher dans la liste"><select aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><button type="button" class="btn btn-secondary btn-sm">Réinitialiser</button>';
+ const search=toolbar.querySelector('input'),filter=toolbar.querySelector('select'),reset=toolbar.querySelector('button');
+ search.value=prefs.q;filter.hidden=statusIndex<0;if(statusIndex>=0){for(const value of [...new Set(rows.map(r=>r.cells[statusIndex]?.textContent.trim()).filter(Boolean))].sort()){const o=document.createElement('option');o.value=value;o.textContent=value;filter.append(o);}filter.value=prefs.status;}
+ const info=document.createElement('div');info.className='bp-filter-info';info.setAttribute('role','status');
+ const pagination=document.createElement('div');pagination.className='bp-tools';const prev=document.createElement('button'),next=document.createElement('button');for(const b of [prev,next]){b.type='button';b.className='btn btn-secondary btn-sm';}prev.textContent='Précédent';next.textContent='Suivant';pagination.append(prev,next);
+ const parent=table.closest('.table-wrapper')||table.parentElement;if(parent===el){table.before(toolbar,info);table.after(pagination);}else{parent.before(toolbar,info);parent.after(pagination);}
+ const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function apply(){const matches=rows.filter(r=>normalize(r.textContent).includes(normalize(search.value))&&(!filter.value||r.cells[statusIndex]?.textContent.trim()===filter.value));const max=Math.max(0,Math.ceil(matches.length/20)-1);prefs.page=Math.min(prefs.page,max);const visible=new Set(matches.slice(prefs.page*20,prefs.page*20+20));rows.forEach(r=>r.hidden=!visible.has(r));info.textContent=matches.length+' résultat(s) sur '+rows.length+' · page '+(prefs.page+1)+'/'+(max+1);prev.disabled=prefs.page===0;next.disabled=prefs.page>=max;pagination.hidden=matches.length<=20;}
+ search.oninput=()=>{prefs.q=search.value;prefs.page=0;apply();};filter.onchange=()=>{prefs.status=filter.value;prefs.page=0;apply();};reset.onclick=()=>{search.value='';filter.value='';Object.assign(prefs,{q:'',status:'',page:0});apply();};prev.onclick=()=>{prefs.page--;apply();};next.onclick=()=>{prefs.page++;apply();};apply();
+}
+function bpContextualAssistant(page){
+ const map={devis:['commercial','Préparer ou relancer mes devis'],chantiers:['chantier','Analyser mes chantiers'],finances:['admin','Comprendre mes chiffres'],facturation:['admin','Analyser mes factures'],stock:['logistique','Vérifier mes stocks'],appro:['logistique','Préparer mes approvisionnements']};
+ const item=map[page];if(!item)return '';
+ return '<div class="bp-context"><div><strong>Copilote métier</strong><br><span class="td-muted">Un assistant spécialisé pour cette rubrique.</span></div><button type="button" class="btn btn-secondary btn-sm" onclick="bpOpenAgent(\''+item[0]+'\')">'+item[1]+'</button></div>';
+}
+function bpOpenAgent(mode){const e=document.getElementById('bp-agent-mode');if(!e||_bpsLoading)return;e.value=mode;e.dispatchEvent(new Event('change'));if(!_bpsOpen)bpsToggle();}
+
 function setContent(h){
   const el = $('content');
   if (!el) return;
+  h=bpContextualAssistant(D.page)+h;
   if(['dashboard','finances','chantiers','clients'].includes(D.page)&&D.chantiers?.length)h=bpMarginNotice()+h;
   if(D._partial)h='<div class="alert alert-warning" role="status">⚠️ Certaines données n’ont pas pu être chargées. Les chiffres peuvent être incomplets. <button class="btn btn-secondary btn-sm" onclick="loadAll()">Réessayer</button></div>'+h;
   const active = document.activeElement;
@@ -2310,6 +2333,7 @@ function setContent(h){
       }
     }else el.innerHTML=h;
   }else el.innerHTML=h;
+  bpEnhanceList(el,D.page);
   el.querySelectorAll('[data-go]').forEach(btn => {
     btn.addEventListener('click', () => go(btn.dataset.go));
   });
@@ -2322,6 +2346,23 @@ function esc(str){
 
 function bpNumber(value, fallback=0){if(value===null||value===undefined||String(value).trim()==='')return fallback;const n=Number(value);return Number.isFinite(n)?n:fallback;}
 function bpCents(value){return Math.round((bpNumber(value)+Number.EPSILON)*100);}
+function bpInvoiceSummary(rows,asOf){
+ const result={gross:0,net:0,vat:0,paid:0,receivable:0,overdueAmount:0,overdueCount:0,drafts:0,cancelled:0,credit:0};
+ for(const f of rows||[]){
+   if(f.statut==="Brouillon"){result.drafts++;continue;}if(f.statut==="Annulée"){result.cancelled++;continue;}
+   if(!["Envoyée","Partiellement payée","Payée"].includes(f.statut))continue;
+   const gross=bpCents(f.total_ttc),credit=f.type_facture==="Avoir"||gross<0,sign=credit?-1:1;
+   const amount=sign*Math.abs(gross);
+   const payments=Array.isArray(f.reglements)?f.reglements:[];
+   const paid=payments.length?payments.reduce((sum,p)=>sum+sign*Math.abs(bpCents(p.montant)),0):f.statut==="Payée"?amount:0;
+   result.gross+=amount;result.net+=sign*Math.abs(bpCents(f.total_ht));result.vat+=sign*Math.abs(bpCents(f.total_tva));result.paid+=paid;
+   if(credit){result.credit+=Math.abs(amount);continue;}
+   const balance=Math.max(0,amount-paid);result.receivable+=balance;
+   if(balance>0&&f.echeance&&f.echeance<asOf){result.overdueCount++;result.overdueAmount+=balance;}
+ }return result;
+}
+function bpInvoicePaid(f){const sign=f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?-1:1;return Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+sign*Math.abs(bpCents(r.montant)),0)/100:(f.statut==='Payée'?sign*Math.abs(bpCents(f.total_ttc))/100:0);}
+function bpInvoiceBalance(f){return f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?0:Math.max(0,bpCents(f.total_ttc)-bpCents(bpInvoicePaid(f)))/100;}
 function bpPaymentStatus(total, payments, previous){const paid=(payments||[]).reduce((a,p)=>a+bpCents(p.montant),0);return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;}
 function bpSiteHT(c){
   if(c?.devis_ht!==null&&c?.devis_ht!==undefined&&c.devis_ht!==''&&Number.isFinite(Number(c.devis_ht)))return Number(c.devis_ht);
@@ -2339,10 +2380,10 @@ function fdi(d){return d?d.split('T')[0]:'';}
 function today(){return new Date().toISOString().split('T')[0];}
 function etatB(e){const m={Devis:'badge-blue','En cours':'badge-green','En pause':'badge-orange','Terminé':'badge-gray','Annulé':'badge-red'};return`<span class="badge ${m[e]||'badge-gray'}">${e||'—'}</span>`;}
 function statB(s){const m={'À commander':'badge-blue','Commandé':'badge-orange','Livré':'badge-green','Utilisé':'badge-gray'};return`<span class="badge ${m[s]||'badge-gray'}">${s||'—'}</span>`;}
-function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-blue','Accepté':'badge-green','Refusé':'badge-red'};return`<span class="badge ${m[s]||'badge-gray'} badge-clickable" onclick="cycleDevisStatut('${dvId}')" title="Cliquer pour changer">${s||'Brouillon'}</span>`;}
+function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-blue','Accepté':'badge-green','Refusé':'badge-red'};return`<span class="badge ${m[s]||'badge-gray'} badge-clickable" onclick="cycleDevisStatut('${dvId}')" title="Choisir le statut">${s||'Brouillon'}</span>`;}
 function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams)).map(t=>`<option value="${t}"${t===sel?' selected':''}>${t}</option>`).join('');}
 function catOpts(sel=''){return D.settings.categories.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c}</option>`).join('');}
-function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.innerHTML=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
+function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.textContent=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
 function modal(title,body,foot='',large=false){const m=$('modal-body');m.className='modal'+(large?' modal-lg':'');m.innerHTML=`<div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;$('modal-overlay').classList.add('open');m.scrollTop=0;}
 function closeModal(){$('modal-overlay').classList.remove('open');}
 
@@ -2727,6 +2768,7 @@ async function loadAll(){
         email:sr.data.email||'', adresse:sr.data.adresse||'', siret:sr.data.siret||'',
         tva_num:sr.data.tva_num||'', logo:sr.data.logo||'', website:sr.data.website||'',
         tva:sr.data.tva??20,
+        einvoice_preferences:sr.data.einvoice_preferences||{},
         devis_couleur:sr.data.devis_couleur||'#2D3E8C',
         devis_acompte:sr.data.devis_acompte??30,
         devis_conditions:sr.data.devis_conditions||'Paiement 30 jours fin de mois.',
@@ -3197,10 +3239,10 @@ function closeMobDrawer(){
   if(d)d.classList.remove('open');
 }
 function updateMobileNav(page){
-  const map = {dashboard:0, chantiers:1, devis:2, clients:3};
+  const map = {dashboard:0, chantiers:1, devis:2, facturation:3};
   const activeIndex = map[page] ?? 4;
   document.querySelectorAll('.mob-nav-item').forEach((el, i) => {
-    el.classList.toggle('active', i === activeIndex);
+    el.classList.toggle('active', i === activeIndex);if(i===activeIndex)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
   });
   document.querySelectorAll('.nav-item').forEach(el => {
     try {
@@ -3382,7 +3424,7 @@ function modalChantier(id=null){
   const c=id?D.chantiers.find(x=>x.id===id):null;
   const av=c?.avancement??0;
   const avColor=av>=100?'#2D7A4F':av>=50?'#C0622A':'#B8860B';
-  const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="m-nom" value="${c?.nom||''}" placeholder="Ex: Appartement Dupont"></div><div class="form-group"><label>Client *</label><input id="m-client" value="${c?.client||''}" list="cl-list" placeholder="Nom du client"><datalist id="cl-list">${D.clients.map(cl=>`<option value="${cl.nom}">`).join('')}</datalist></div></div><div class="form-row form-row-3"><div class="form-group"><label>État</label><select id="m-etat"><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select></div><div class="form-group"><label>Équipe</label><select id="m-equipe">${teamOpts(c?.equipe||'Non assigné')}</select></div><div class="form-group"><label>Devis TTC (€)</label><input id="m-devis" type="number" min="0" step="0.01" value="${c?.devis||0}"></div></div>
+  const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="m-nom" value="${c?.nom||''}" placeholder="Ex: Appartement Dupont"></div><div class="form-group"><label for="bp-m-client">Client enregistré</label><select id="bp-m-client" onchange="bpSelectClient(this,'m-client')">${bpClientOptions(c?.client_id)}</select><label for="m-client">Nom du client *</label><input id="m-client" value="${c?.client||''}" list="cl-list" placeholder="Nom du client"><datalist id="cl-list">${D.clients.map(cl=>`<option value="${cl.nom}">`).join('')}</datalist></div></div><div class="form-row form-row-3"><div class="form-group"><label>État</label><select id="m-etat"><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select></div><div class="form-group"><label>Équipe</label><select id="m-equipe">${teamOpts(c?.equipe||'Non assigné')}</select></div><div class="form-group"><label>Devis TTC (€)</label><input id="m-devis" type="number" min="0" step="0.01" value="${c?.devis||0}"></div></div>
   <div class="form-group"><label>Montant du devis HT (€) — si connu</label><input id="m-devis-ht" type="number" min="0" step="0.01" value="${c?bpSiteHT(c)??'':''}" placeholder="Montant HT pour calculer la rentabilité"></div>
   <div class="form-row form-row-2"><div class="form-group"><label>Budget matériaux max (€) <span style="color:var(--text-muted);font-weight:400;font-size:11px">— alerte à 80%</span></label><input id="m-budget-mat" type="number" min="0" step="0.01" value="${c?.budget_mat||0}" placeholder="Ex: 4500"></div><div class="form-group"><label style="visibility:hidden">_</label></div></div><div class="form-row form-row-2"><div class="form-group"><label>Date début</label><input id="m-debut" type="date" value="${fdi(c?.date_debut||today())}"></div><div class="form-group"><label>Fin prévue</label><input id="m-fin" type="date" value="${fdi(c?.date_fin||'')}"></div></div>
   <div class="form-group">
@@ -3399,13 +3441,13 @@ function modalChantier(id=null){
 }
 async function saveChantier(id){
   const nom=$('m-nom').value.trim(),client=$('m-client').value.trim();
-  if(!nom||!client){toast('Nom et client obligatoires','error');return;}
+  if(!nom||!client){toast('Nom et client obligatoires','error');return;}if(!bpKnownClient('bp-m-client',client)&&bpHasClientName(client)){toast('Sélectionnez le client enregistré.','error');return;}
   // Bloquer si plan gratuit et limite atteinte (seulement en création)
   if(!id && !checkLimit('chantiers', D.chantiers.length)) return;
   const devis=+$('m-devis').value||0,mv=getMetricsValues();
   const avancement=+($('m-avancement')?.value||0);
   const reste_a_faire=$('m-raf')?.value||'';
-  const data={id:id||uid(),nom,client,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value||null,date_fin:$('m-fin').value||null,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
+  const data={id:id||uid(),nom,client,client_id:bpKnownClient('bp-m-client',client)?.id||null,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value||null,date_fin:$('m-fin').value||null,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
   const htRaw=$('m-devis-ht')?.value;
   data.devis_ht=htRaw==null||htRaw===''?null:bpNumber(htRaw,NaN);
   if(data.devis_ht!==null&&(!Number.isFinite(data.devis_ht)||data.devis_ht<0||data.devis_ht>devis)){toast('Vérifiez les montants HT et TTC.','error');return;}
@@ -3415,7 +3457,7 @@ async function saveChantier(id){
   if(ok){
     closeModal();
     if(id){const idx=D.chantiers.findIndex(c=>c.id===id);if(idx>=0)D.chantiers[idx]={...D.chantiers[idx],...data};}
-    else{D.chantiers.unshift(data);await ensureClient(client,'','');}
+    else{D.chantiers.unshift(data);if(!data.client_id){const created=await ensureClient(client,'','');if(created?.id){const linked=await SB.from('chantiers').update({client_id:created.id}).eq('id',data.id).eq('user_id',USER.id).select().single();if(!linked.error&&linked.data)bpMergeRow(D.chantiers,linked.data);}}}
     toast(id ? 'Chantier mis à jour !' : 'Chantier créé !');
     pgChantiers();
   }
@@ -3464,6 +3506,7 @@ function openFicheChantier(cid){
   const dv=+c.devis||0,cm=+c.cout_mat||0,mg=bpSiteMargin(c);
   const facTotal=facs.reduce((a,f)=>a+(+f.montant||0),0);
   const facPay=facs.filter(f=>f.payee).reduce((a,f)=>a+(+f.montant||0),0);
+  const clientFin=bpInvoiceSummary((D.factures_client||[]).filter(f=>f.chantier_id===cid),today());
   const mr=bpSiteBase(c)>0?Math.round(mg/bpSiteBase(c)*100):0;
   const metrics=(D.settings.metrics||[]).filter(m=>m.label?.trim());
   // KPIs
@@ -3475,6 +3518,7 @@ function openFicheChantier(cid){
     +'<div class="kpi-card '+(mr>=20?'green':mr>=10?'orange':'red')+'"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">'+eur(mg)+'</div><div class="kpi-sub">'+mr+'% du CA</div></div>'
     +'<div class="kpi-card"><div class="kpi-label">Matériaux</div><div class="kpi-value" style="font-size:20px">'+mats.length+'</div><div class="kpi-sub">'+eur(cm)+' coût</div></div>'
     +'</div>'
+    +'<div class="kpi-grid" style="margin-bottom:12px">'+[['Facturé TTC',clientFin.gross],['Encaissé',clientFin.paid],['À encaisser',clientFin.receivable]].map(([label,n])=>'<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+eur(n/100)+'</div></div>').join('')+'</div>'
     // Barre d'avancement principale
     +'<div class="card" style="padding:16px 20px;margin-bottom:16px">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
@@ -3614,41 +3658,21 @@ function pgDevis(){
     else if(el.classList.contains('btn-fiche-ch'))openFicheChantier(el.dataset.cid);
   });
 }
-async function cycleDevisStatut(dvId){
-  const d=D.devis_docs.find(x=>x.id===dvId);if(!d)return;
-  const cycle=['Brouillon','Envoyé','Accepté','Refusé'];
-  const next=cycle[(cycle.indexOf(d.statut)+1)%cycle.length];
-  d.statut=next;
-  await SB.from('devis_docs').update({statut:next}).eq('id',dvId).eq('user_id',USER.id);
-  toast('Statut → '+next);
-  // Quand Accepté : garantir que le client existe, puis logique chantier
-  if(next==='Accepté'){
-    await ensureClient(d.client,d.client_adresse,d.client_ville);
-    // Proposer création chantier si pas encore lié
-    if(!d.chantier_id){
-      setTimeout(()=>proposerChantierFromDevis(dvId),400);
-    }
-  }
-  // Quand Accepté → mettre le chantier lié en "En cours" automatiquement
-  if(next==='Accepté'&&d.chantier_id){
-    const ch=D.chantiers.find(c=>c.id===d.chantier_id);
-    if(ch&&ch.etat==='Devis'){
-      ch.etat='En cours';
-      await SB.from('chantiers').update({etat:'En cours'}).eq('id',ch.id).eq('user_id',USER.id);
-      toast('Chantier "'+ch.nom+'" passé En cours ✅');
-    }
-  }
-  // Quand Refusé → mettre le chantier lié en "Annulé"
-  if(next==='Refusé'&&d.chantier_id){
-    const ch=D.chantiers.find(c=>c.id===d.chantier_id);
-    if(ch&&ch.etat==='Devis'){
-      ch.etat='Annulé';
-      await SB.from('chantiers').update({etat:'Annulé'}).eq('id',ch.id).eq('user_id',USER.id);
-      toast('Chantier "'+ch.nom+'" annulé','error');
-    }
-  }
-  if(D.page==='devis')pgDevis();
-  else if(D.page==='chantiers')pgChantiers();
+function bpQuoteTransitions(status){return {Brouillon:['Envoyé','Accepté','Refusé'],Envoyé:['Accepté','Refusé'],Accepté:[],Refusé:[],Facturé:[],Annulé:[]}[status]||[];}
+function cycleDevisStatut(dvId){
+ const d=D.devis_docs.find(x=>x.id===dvId);if(!d)return;
+ const allowed=bpQuoteTransitions(d.statut);
+ modal('Statut du devis', '<p>'+esc(d.numero)+' · '+esc(d.statut)+'</p>'+(allowed.length?'<div style="display:grid;gap:8px">'+allowed.map(v=>'<button class="btn btn-secondary" onclick="bpChangeQuoteStatus(\''+esc(d.id)+'\',\''+v+'\')">'+({Envoyé:'Marquer comme envoyé',Accepté:'Enregistrer l’acceptation',Refusé:'Enregistrer le refus'}[v])+'</button>').join('')+'</div>':'<p>Ce statut ne peut pas être changé par ce menu.</p>'),'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>');
+}
+async function bpChangeQuoteStatus(id,next){
+ const d=D.devis_docs.find(x=>x.id===id);if(!d||!bpQuoteTransitions(d.statut).includes(next)||_readOnlyMode)return;
+ if(next!=='Envoyé'&&!confirm('Confirmez le statut '+next+' pour '+d.numero+' ?'))return;
+ const prev=d.statut;
+ const r=await SB.from('devis_docs').update({statut:next}).eq('id',id).eq('user_id',USER.id).eq('statut',prev).select().single();
+ if(r.error){toast('Le statut n’a pas été modifié. Actualisez le devis.','error');return;}
+ Object.assign(d,r.data);closeModal();toast('Statut enregistré.');
+ if(D.page==='devis')pgDevis();else if(D.page==='chantiers')pgChantiers();
+ if(next==='Accepté'&&!d.chantier_id)proposerChantierFromDevis(id);
 }
 function proposerChantierFromDevis(dvId){
   const d=D.devis_docs.find(x=>x.id===dvId);if(!d)return;
@@ -3667,7 +3691,7 @@ async function createChantierFromDevis(dvId){
   const data={
     id:uid(),
     nom:d.ref_chantier||d.client||'Chantier '+d.numero,
-    client:d.client||'',
+    client:d.client||'',client_id:d.client_id||null,
     etat:'En cours',
     equipe:'Non assigné',
     devis:d.total_ttc||0,
@@ -3678,14 +3702,9 @@ async function createChantierFromDevis(dvId){
     cout_mat:0,
     marge:d.total_ttc||0
   };
-  D.chantiers.unshift(data);
-  // Lier le devis au chantier
-  d.chantier_id=data.id;
-  await SB.from('devis_docs').update({chantier_id:data.id}).eq('id',dvId).eq('user_id',USER.id);
-  // Garantir que le client existe
-  await ensureClient(d.client,d.client_adresse,d.client_ville);
-  const saved=await insert('chantiers',data);
-  if(saved){D.chantiers[0]=saved;toast('Chantier créé ! 🎉');}
+  if(d.chantier_id){toast('Ce devis est déjà lié à un chantier.','error');return;}
+  const saved=await insert('chantiers',data);if(!saved)return;bpMergeRow(D.chantiers,saved);
+  const linked=await SB.from('devis_docs').update({chantier_id:saved.id}).eq('id',dvId).eq('user_id',USER.id).select().single();if(linked.error||!linked.data){toast('Chantier créé, mais liaison au devis non enregistrée.','error');return;}Object.assign(d,linked.data);toast('Chantier créé et relié au devis.');
   go('chantiers');
 }
 
@@ -3698,7 +3717,7 @@ function modalDevisEdit(dvId) {
   var chOpts = D.chantiers.map(function(c){
     return '<option value="' + c.id + '"' + (c.id === chantierId ? ' selected' : '') + '>' + c.nom + ' — ' + (c.client||'') + '</option>';
   }).join('');
-  var clOpts = D.clients.map(function(c){ return '<option value="' + c.nom + '">'; }).join('');
+  var clOpts = D.clients.map(function(c){ return '<option value="' + esc(c.nom) + '">'; }).join('');
   var body = '<div class="form-row form-row-3">'
     + '<div class="form-group"><label>N° Devis</label><input id="dv-num" value="' + (dv.numero||'') + '"></div>'
     + '<div class="form-group"><label>Date</label><input id="dv-date" type="date" value="' + (dv.date||today()) + '"></div>'
@@ -3712,7 +3731,7 @@ function modalDevisEdit(dvId) {
     + '</div>'
     + '<div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:14px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)">👤 Client & Chantier</div>'
     + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Nom client *</label><input id="dv-client" value="' + (dv.client||'') + '" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">' + clOpts + '</datalist></div>'
+    + '<div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,\'dv-client\',true)">'+bpClientOptions(dv.client_id)+'</select><label>Nom client *</label><input id="dv-client" value="' + (dv.client||'') + '" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">' + clOpts + '</datalist></div>'
     + '<div class="form-group"><label>Référence chantier</label><input id="dv-ref" value="' + (dv.ref_chantier||'') + '"></div>'
     + '</div>'
     + '<div class="form-row form-row-2">'
@@ -3721,7 +3740,7 @@ function modalDevisEdit(dvId) {
     + '</div>'
     + '<div class="form-group"><label>Objet du devis</label><input id="dv-objet" value="' + (dv.objet||'') + '"></div>'
     + '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Lignes du devis</div>'
-    + '<div style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">'
+    + '<div class="bp-quote-line-head" style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Désignation</span>'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Qté</span>'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Unité</span>'
@@ -3773,6 +3792,7 @@ async function saveDevisEdit() {
     total_tva:     +(ht * tva / 100).toFixed(2),
     total_ttc:     +(ht * (1 + tva/100)).toFixed(2),
   };
+  const known=bpKnownClient('bp-dv-client',updates.client);if(!known&&bpHasClientName(updates.client)){toast('Sélectionnez le client enregistré.','error');return;}const site=D.chantiers.find(c=>c.id===dv.chantier_id);if(site?.client_id&&known?.id!==site.client_id){toast('Le client doit correspondre au chantier lié.','error');return;}updates.client_id=known?.id||null;
   if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
   showSync();
   try{
@@ -4153,6 +4173,13 @@ async function lancerAnalyseDocument() {
   }
 }
 
+
+function bpClientOptions(selected){return '<option value="">Client non sélectionné / nouveau</option>'+ (D.clients||[]).map(c=>'<option value="'+esc(c.id)+'"'+(selected===c.id?' selected':'')+'>'+esc(c.nom)+(c.siret?' — '+esc(c.siret):'')+'</option>').join('');}
+function bpSelectClient(select,target,fill=false){const c=(D.clients||[]).find(x=>x.id===select.value),input=$(target);if(!input)return;if(c){input.value=c.nom;if(fill){$('dv-adr').value=c.adresse||'';$('dv-ville').value=[c.code_postal,c.ville].filter(Boolean).join(' ');}}input.readOnly=!!c;}
+function bpKnownClient(selectId,name){const id=$(selectId)?.value;if(!id)return null;return (D.clients||[]).find(c=>c.id===id&&c.nom===name)||null;}
+function bpLinkedClient(row){return row?.client_id?(D.clients||[]).find(c=>c.id===row.client_id):null;}
+function bpHasClientName(name){return (D.clients||[]).some(c=>String(c.nom||'').trim().toLowerCase()===String(name||'').trim().toLowerCase());}
+
 function modalDevisCreate(chantierId){
   devisLines=[];
   const chOpts=D.chantiers.map(c=>`<option value="${c.id}" ${c.id===chantierId?'selected':''}>${c.nom} — ${c.client||''}</option>`).join('');
@@ -4172,7 +4199,7 @@ function modalDevisCreate(chantierId){
   <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;background:var(--accent-soft);padding:8px 12px;border-radius:var(--radius-sm)">
     ✨ <strong>Le chantier est créé automatiquement</strong> depuis ce devis. Renseignez le client et la référence.
   </div>
-  <input type="hidden" id="dv-existing-ch" value="${esc(chantierId||'')}">
+  <div class="form-group"><label for="dv-existing-ch">Chantier associé</label><select id="dv-existing-ch"><option value="">Créer un nouveau chantier</option>${chOpts}</select></div><div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,'dv-client',true)">${bpClientOptions(D.chantiers.find(c=>c.id===chantierId)?.client_id)}</select></div>
   <div class="form-row form-row-2">
     <div class="form-group"><label>Nom client *</label><input id="dv-client" placeholder="Nom du client / entreprise" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">${clOpts}</datalist></div>
     <div class="form-group"><label>Référence chantier (nom)</label><input id="dv-ref" placeholder="Ex: Coliving Bordeaux, Villa Martin..."></div>
@@ -4184,13 +4211,14 @@ function modalDevisCreate(chantierId){
   </div>
   <div class="form-group"><label>Objet du devis</label><input id="dv-objet" placeholder="Ex: Pose de sol, Installation électrique..."></div>
   <div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Lignes du devis <span style="font-size:11px;font-weight:400;color:var(--text-muted)">— Désignation libre, unité libre</span></div>
-  <div style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">
+  <div class="bp-quote-line-head" style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Désignation</span>
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Qté</span>
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Unité</span>
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">P.U. HT</span>
     <span></span>
   </div>
+  <div class="card" style="margin:12px 0"><strong>Copilote commercial</strong><p class="td-muted">Décrivez les travaux. L’IA propose des postes à chiffrer, sans inventer de prix.</p><label for="bp-quote-ai-text">Travaux à prévoir</label><textarea id="bp-quote-ai-text" rows="3" maxlength="4000" placeholder="Ex. rénovation d’une salle de bain de 8 m², dépose et nouveau carrelage"></textarea><button type="button" class="btn btn-secondary" id="bp-quote-ai-btn" onclick="bpQuoteAI()">Proposer les prestations</button><p id="bp-quote-ai-status" role="status" class="td-muted"></p></div>
   <div id="dv-lines"></div>
   <button class="btn btn-secondary btn-sm" onclick="addDevisLine()" style="margin-bottom:16px">+ Ajouter une ligne</button>
   <button class="btn btn-secondary btn-sm" onclick="modalAnalyseDocument()" style="margin-bottom:4px;background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(59,130,246,0.15));border-color:rgba(139,92,246,0.4);color:var(--text)">🤖 Analyser un document (IA)</button>
@@ -4215,32 +4243,38 @@ function modalDevisCreate(chantierId){
   modal('Nouveau devis',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-secondary" onclick="saveDevis(true)">💾 Sauvegarder</button><button class="btn btn-primary" onclick="saveAndPrintDevis()">🖨️ Imprimer</button>`,'modal-lg');
   // Auto-remplir depuis le client sélectionné
   addDevisLine();addDevisLine();addDevisLine();
+  $('dv-existing-ch').addEventListener('change',()=>{const c=D.chantiers.find(x=>x.id===$('dv-existing-ch').value);if(c){$('dv-ref').value=c.nom||'';$('bp-dv-client').value=c.client_id||'';bpSelectClient($('bp-dv-client'),'dv-client',true);if(!c.client_id)$('dv-client').value=c.client||'';}});
   // Si appelé depuis un chantier existant → pré-remplir
   if(chantierId){
     const c=D.chantiers.find(x=>x.id===chantierId);
     if(c){
       $('dv-client').value=c.client||'';
       $('dv-ref').value=c.nom||'';
-      dvAutoFill(c.client||'');
+      if(c.client_id&&$('bp-dv-client')){$('bp-dv-client').value=c.client_id;bpSelectClient($('bp-dv-client'),'dv-client',true);}
     }
   }
 }
-function dvAutoFill(clientNom){
-  if(!clientNom)return;
-  const cl=D.clients.find(x=>x.nom.toLowerCase()===clientNom.toLowerCase()||x.nom===clientNom);
-  if(cl){
-    if(cl.adresse&&!$('dv-adr').value){
-      // Séparer adresse et ville si format "rue, CP ville"
-      const m=cl.adresse.match(/^(.+),\s*(\d{5}.*)$/);
-      if(m){$('dv-adr').value=m[1].trim();$('dv-ville').value=m[2].trim();}
-      else{$('dv-adr').value=cl.adresse;}
-    }
-  }
+async function bpQuoteAI(){
+  if(!checkPlanPro('Assistant de devis par IA'))return;
+  const input=$('bp-quote-ai-text'),status=$('bp-quote-ai-status'),btn=$('bp-quote-ai-btn'),target=$('dv-lines');if(!input||!status||!btn||!target)return;
+  const desc=input.value.trim();if(desc.length<10){status.textContent='Décrivez les travaux en quelques mots.';return;}
+  btn.disabled=true;status.textContent='Préparation des propositions…';
+  try{
+    const prompt='Transforme la description de travaux en liste de prestations BTP. Retourne uniquement JSON {"lignes":[{"desc":"...","qte":null,"u":"m²"}]}. 1 à 20 lignes, quantité seulement si explicitement fournie et certaine, sinon null. Aucun prix, aucun nom de client. Description : '+desc.slice(0,4000);
+    const response=await bpAIRequest({body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:1500,messages:[{role:'user',content:prompt}]})});if(!response.ok)throw Error('IA indisponible');
+    const data=await response.json(),raw=data.content?.[0]?.text||'';const parsed=JSON.parse(raw.replace(/\x60\x60\x60(?:json)?/g,'').trim());
+    if(!Array.isArray(parsed.lignes))throw Error('Format inattendu');
+    const lines=parsed.lignes.slice(0,20).filter(l=>typeof l.desc==='string'&&l.desc.trim()).map(l=>({desc:l.desc.trim().slice(0,300),qte:typeof l.qte==='number'&&Number.isFinite(l.qte)&&l.qte>0?l.qte:null,u:typeof l.u==='string'?l.u.slice(0,20):'',pu:null}));if(!lines.length)throw Error('Aucune prestation');
+    if($('dv-lines')!==target)return;
+    for(const l of lines)addDevisLine(l);calcDevisTotal();status.textContent=lines.length+' propositions ajoutées. Vérifiez les quantités et renseignez chaque prix avant de valider.';
+  }catch(e){if(status.isConnected)status.textContent='Impossible de préparer les prestations. Vous pouvez continuer manuellement.';}finally{btn.disabled=false;}
 }
-function addDevisLine(){
-  const i=devisLines.length;devisLines.push({desc:'',qte:1,u:'',pu:0,total:0});
+function dvAutoFill(clientNom){if($('bp-dv-client')?.value){const c=bpKnownClient('bp-dv-client',clientNom);if(!c)$('bp-dv-client').value='';}}
+function addDevisLine(initial={}){
+  const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpCents(bpNumber(initial.qte)*bpNumber(initial.pu))/100});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
-  el.innerHTML=`<input placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null)" style="padding:4px;color:var(--danger)">×</button>`;
+  el.innerHTML=`<input aria-label="Désignation" placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input aria-label="Quantité" type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input aria-label="Unité" placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input aria-label="Prix unitaire HT" type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button aria-label="Supprimer la ligne" class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
+  const inputs=el.querySelectorAll('input');['desc','qte','u','pu'].forEach((key,n)=>{inputs[n].value=devisLines[i][key];});
   $('dv-lines').appendChild(el);
 }
 function calcDevisTotal(){
@@ -4258,7 +4292,7 @@ async function ensureClient(nom,adresse,ville){
   const adr=[adresse,ville].filter(Boolean).join(', ');
   const nc={id:uid(),nom,email:'',tel:'',adresse:adr,notes:''};
   const saved=await insert('clients',nc);
-  if(saved)D.clients.push(saved);
+  if(saved)D.clients.push(saved);return saved||null;
 }
 
 let _bpSavingQuote=false;
@@ -4267,6 +4301,7 @@ async function saveDevis(doClose=true){
   if(_bpSavingQuote)return null;
   if(!checkLimit('devis',D.devis_docs.length))return null;
   if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return null;}
+  if((devisLines||[]).some(l=>l&&l.desc?.trim()&&(l.qte===''||l.pu===''||!Number.isFinite(Number(l.qte))||Number(l.qte)<=0||!Number.isFinite(Number(l.pu))||Number(l.pu)<0))){toast('Vérifiez les quantités et renseignez les prix de chaque prestation.','error');return null;}
   const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0)).map(l=>({desc:(l.desc||'').trim(),qte:bpNumber(l.qte),u:l.u||'',pu:bpNumber(l.pu),total:bpCents(bpNumber(l.qte)*bpNumber(l.pu))/100}));
   const ht=lines.reduce((a,l)=>a+bpCents(l.total),0)/100;
   const rate=bpNumber($('dv-tva')?.value,D.settings.tva??20);
@@ -4276,6 +4311,7 @@ async function saveDevis(doClose=true){
   if(!client||!numero||!lines.length||lines.some(l=>!l.desc)||ht<0||rate<0||rate>100||data.acompte<0||data.acompte>100){toast('Vérifiez le client, le numéro, les lignes, la TVA et l’acompte.','error');return null;}
   if(D.devis_docs.some(d=>d.numero===numero)){toast('Ce numéro de devis existe déjà.','error');return null;}
   const selected=$('dv-existing-ch')?.value||null;
+  const known=bpKnownClient('bp-dv-client',client);if(!known&&bpHasClientName(client)){toast('Sélectionnez le client enregistré dans la liste.','error');return null;}data.client_id=known?.id||null;data.client_selection=known?'selected':'new';
   _bpSavingQuote=true;showSync();
   try{
     let saved;
@@ -4285,15 +4321,16 @@ async function saveDevis(doClose=true){
       saved=res.data.devis;bpMergeRow(D.chantiers,res.data.chantier);bpMergeRow(D.clients,res.data.client);
     }else{
       const nom=data.ref_chantier||client;
-      let ch=selected?D.chantiers.find(c=>c.id===selected):D.chantiers.find(c=>c.client===client&&c.nom===nom&&['Devis','En cours'].includes(c.etat));
+      let ch=selected?D.chantiers.find(c=>c.id===selected):null;
+      if(!known){toast('Créez ou sélectionnez un client connecté avant le devis hors ligne.','error');return null;}
       if(ch&&ch.client!==client)throw new Error('Client différent du chantier sélectionné');
       if(!ch){
-        ch=await insert('chantiers',{id:uid(),nom,client,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,devis_ht:data.total_ht,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
+        ch=await insert('chantiers',{id:uid(),nom,client,client_id:known.id,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,devis_ht:data.total_ht,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
         if(!ch)throw new Error('Chantier non enregistré');
         bpMergeRow(D.chantiers,ch);
       }
-      await ensureClient(client,data.client_adresse,data.client_ville);
-      saved=await insert('devis_docs',{...data,chantier_id:ch.id,ref_chantier:ch.nom});
+      const {client_selection,...offlineQuote}=data;
+      saved=await insert('devis_docs',{...offlineQuote,chantier_id:ch.id,ref_chantier:ch.nom});
       if(!saved)throw new Error('Devis non enregistré');
     }
     bpMergeRow(D.devis_docs,saved);
@@ -4308,7 +4345,7 @@ async function saveDevis(doClose=true){
 function sendDevisEmail(dvId){
   const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return;
   const s=D.settings;
-  const clientEmail=(D.clients.find(c=>c.nom===dv.client)||{}).email||'';
+  const clientEmail=bpLinkedClient(dv)?.email||'';
   const subject='Devis '+dv.numero+' - '+(s.company||'');
   const bodyTxt='Bonjour,\n\nVeuillez trouver ci-joint notre devis '+(dv.numero||'')+' pour un montant de '+eur(dv.total_ttc)+' TTC.\n\nCe devis est valable 30 jours.\n\nCordialement,\n'+(s.company||'')+(s.phone?' - '+s.phone:'')+(s.email?' - '+s.email:'');
   const bm='<div class="form-group"><label>Email destinataire</label><input id="em-to" type="email" value="'+clientEmail+'" placeholder="client@email.com"></div>'
@@ -4458,31 +4495,27 @@ async function delStock(id){ delStockSafe(id); }
 function pgClients(){
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Nouveau client';$('t-pri').onclick=()=>modalClient();
   const sortBy=$('cl-sort')?.value||'ca';
-  let clients=D.clients.map(cl=>{const ch=D.chantiers.filter(c=>c.client===cl.nom);return{...cl,ca:ch.reduce((a,c)=>a+(+c.devis||0),0),marge:ch.reduce((a,c)=>a+bpSiteMargin(c),0),nb:ch.length,chantiers:ch};});
+  let clients=D.clients.map(cl=>{const ch=D.chantiers.filter(c=>c.client_id===cl.id);const fin=bpInvoiceSummary((D.factures_client||[]).filter(f=>f.client_id===cl.id),today());return{...cl,ca:ch.reduce((a,c)=>a+bpSiteBase(c),0),marge:ch.reduce((a,c)=>a+bpSiteMargin(c),0),nb:ch.length,chantiers:ch,fin};});
   if(sortBy==='ca')clients.sort((a,b)=>b.ca-a.ca);
   else if(sortBy==='nom')clients.sort((a,b)=>a.nom.localeCompare(b.nom));
   else clients.sort((a,b)=>b.nb-a.nb);
-  const tbody=clients.length?clients.map(cl=>{const mr=cl.ca>0?Math.round(cl.marge/cl.ca*100):0;return`<tr><td><strong style="cursor:pointer" onclick="detailClient('${cl.id}')">${cl.nom}</strong></td><td class="td-muted">${cl.email||'—'}</td><td class="td-muted">${cl.tel||'—'}</td><td class="td-mono font-bold">${eur(cl.ca)}</td><td class="td-mono" style="color:${mr>=15?'var(--success)':mr>=5?'var(--warning)':'var(--danger)'}">${eur(cl.marge)} (${mr}%)</td><td><span class="badge badge-copper">${cl.nb} chantier${cl.nb>1?'s':''}</span></td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="detailClient('${cl.id}')">👁️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="modalClient('${cl.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delClient('${cl.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div></div></td></tr>`;
+  const tbody=clients.length?clients.map(cl=>{const mr=cl.ca>0?Math.round(cl.marge/cl.ca*100):0;return`<tr><td><strong style="cursor:pointer" onclick="detailClient('${cl.id}')">${cl.nom}</strong></td><td class="td-muted">${cl.email||'—'}</td><td class="td-muted">${cl.tel||'—'}</td><td class="td-mono font-bold">${eur(cl.ca)}<br><small class="td-muted">À encaisser ${eur(cl.fin.receivable/100)}</small></td><td class="td-mono" style="color:${mr>=15?'var(--success)':mr>=5?'var(--warning)':'var(--danger)'}">${eur(cl.marge)} (${mr}%)</td><td><span class="badge badge-copper">${cl.nb} chantier${cl.nb>1?'s':''}</span></td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="detailClient('${cl.id}')">👁️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="modalClient('${cl.id}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="delClient('${cl.id}')">🗑️</button></td></tr>`}).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">Aucun client</div></div></td></tr>`;
   const totalCA=clients.reduce((a,c)=>a+c.ca,0);
-  setContent(`<div class="page-header"><div class="page-title">Clients (${clients.length})</div></div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Clients actifs</div><div class="kpi-value">${clients.length}</div></div><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:18px">${eur(totalCA)}</div></div><div class="kpi-card green"><div class="kpi-label">Top client</div><div class="kpi-value" style="font-size:16px">${clients[0]?.nom||'—'}</div></div></div><div class="flex gap-3 mb-4"><select id="cl-sort" onchange="pgClients()" style="width:auto"><option value="ca">Trier par CA</option><option value="nom">Trier par nom</option><option value="nb">Trier par nb chantiers</option></select></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>CA Total</th><th>Marge</th><th>Chantiers</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  setContent(`<div class="page-header"><div class="page-title">Clients (${clients.length})</div></div>${[...D.chantiers,...D.devis_docs,...(D.factures_client||[])].some(x=>!x.client_id)?'<div class="alert alert-info">Certains anciens documents ne sont pas encore associés par identifiant. Les totaux par client ne comprennent que les liens explicites. Rattachez les brouillons ou chantiers concernés depuis leur fiche.</div>':''}<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Clients actifs</div><div class="kpi-value">${clients.length}</div></div><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:18px">${eur(totalCA)}</div></div><div class="kpi-card green"><div class="kpi-label">Top client</div><div class="kpi-value" style="font-size:16px">${clients[0]?.nom||'—'}</div></div></div><div class="flex gap-3 mb-4"><select id="cl-sort" onchange="pgClients()" style="width:auto"><option value="ca">Trier par CA</option><option value="nom">Trier par nom</option><option value="nb">Trier par nb chantiers</option></select></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>CA Total</th><th>Marge</th><th>Chantiers</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
   if(sortBy){const e=$('cl-sort');if(e)e.value=sortBy;}
 }
 function detailClient(id){
   var cl=D.clients.find(function(x){return x.id===id;});if(!cl)return;
-  var ch=D.chantiers.filter(function(c){return c.client===cl.nom;});
-  // Devis liés : par chantier OU directement par nom client
-  var dvs=D.devis_docs.filter(function(d){
-    if(d.client===cl.nom)return true;
-    if(d.chantier_id&&ch.find(function(c){return c.id===d.chantier_id;}))return true;
-    return false;
-  });
+  var ch=D.chantiers.filter(c=>c.client_id===id);
+  var dvs=D.devis_docs.filter(d=>d.client_id===id);
+  const fin=bpInvoiceSummary((D.factures_client||[]).filter(f=>f.client_id===id),today());
   var ca=ch.reduce(function(a,c){return a+(+c.devis||0);},0);
   var marge=ch.reduce(function(a,c){return a+bpSiteMargin(c);},0);
   var mr=ca>0?Math.round(marge/ca*100):0;
   var dvCA=dvs.reduce(function(a,d){return a+(+d.total_ttc||0);},0);
   var chH=ch.length?'<div class="table-wrapper" style="margin-bottom:16px"><table><thead><tr><th>Nom</th><th>État</th><th>Devis</th><th>Marge</th><th></th></tr></thead><tbody>'+ch.map(function(c){return'<tr><td><strong>'+c.nom+'</strong></td><td>'+etatB(c.etat)+'</td><td class="td-mono">'+eur(c.devis)+'</td><td class="td-mono" style="color:'+(+c.marge>=0?'var(--success)':'var(--danger)')+'">'+eur(bpSiteMargin(c))+'</td><td><button class="btn btn-ghost btn-sm" onclick="closeModal();openFicheChantier(\''+c.id+'\')">👁️</button></td></tr>';}).join('')+'</tbody></table></div>':'<div class="text-sm td-muted" style="padding:10px 0">Aucun chantier</div>';
   var dvsH=dvs.length?dvs.map(function(d){return'<div class="doc-card"><div><div style="font-weight:600">'+d.numero+' — '+eur(d.total_ttc)+'</div><div class="text-sm text-muted">'+fdate(d.date)+' · '+etatDevisB(d.statut,d.id)+(d.ref_chantier?' · '+d.ref_chantier:'')+'</div></div><button class="btn btn-ghost btn-sm" onclick="printDevis(\''+d.id+'\')">🖨️</button></div>';}).join(''):'<div class="text-sm td-muted" style="padding:10px 0">Aucun devis</div>';
-  var body='<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:18px">'
+  var body='<p class="td-muted">Les anciens documents sans client explicitement associé ne sont pas inclus dans ces totaux.</p><div class="kpi-grid">'+[['Facturé TTC',fin.gross],['Encaissé',fin.paid],['À encaisser',fin.receivable]].map(([l,n])=>'<div class="kpi-card"><div class="kpi-label">'+l+'</div><div class="kpi-value">'+eur(n/100)+'</div></div>').join('')+'</div><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:18px">'
     +'<div class="kpi-card"><div class="kpi-label">Chantiers</div><div class="kpi-value">'+ch.length+'</div></div>'
     +'<div class="kpi-card orange"><div class="kpi-label">Devis émis</div><div class="kpi-value" style="font-size:18px">'+eur(dvCA)+'</div></div>'
     +'<div class="kpi-card '+(mr>=20?'green':mr>=5?'orange':'red')+'"><div class="kpi-label">Marge</div><div class="kpi-value" style="font-size:18px">'+eur(marge)+'</div><div class="kpi-sub">'+mr+'%</div></div>'
@@ -4501,10 +4534,11 @@ function detailClient(id){
     'modal-lg'
   );
 }
-function modalClient(id=null){const cl=id?D.clients.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="cl-nom" value="${cl?.nom||''}"></div><div class="form-group"><label>Email</label><input id="cl-email" type="email" value="${cl?.email||''}"></div></div><div class="form-row form-row-2"><div class="form-group"><label>Téléphone</label><input id="cl-tel" type="tel" value="${cl?.tel||''}"></div><div class="form-group"><label>Adresse</label><input id="cl-adr" value="${cl?.adresse||''}"></div></div><div class="form-group"><label>Notes</label><textarea id="cl-notes">${cl?.notes||''}</textarea></div>`;modal(id?'Modifier':'Nouveau client',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveClient('${id||''}')">💾 Enregistrer</button>`);}
-async function saveClient(id){const nom=$('cl-nom').value.trim();if(!nom){toast('Nom obligatoire','error');return;}
-  // Bloquer si plan gratuit et limite clients atteinte (création seulement)
-  if(!id && !checkLimit('clients', D.clients.length)) return;const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),notes:$('cl-notes').value.trim()};if(!await upsert('clients',data))return;closeModal();if(id){const idx=D.clients.findIndex(x=>x.id===id);if(idx>=0)D.clients[idx]={...D.clients[idx],...data};}else D.clients.push(data);toast(id?'Mis à jour !':'Client ajouté !');pgClients();}
+function modalClient(id=null){const cl=id?D.clients.find(x=>x.id===id):null;const field=(key,label,value,type='text')=>'<div class="form-group"><label for="cl-'+key+'">'+label+'</label><input id="cl-'+key+'" type="'+type+'" value="'+esc(value||'')+'"></div>';const body='<div class="form-row form-row-2">'+field('nom','Nom / raison sociale *',cl?.nom)+field('email','Email',cl?.email,'email')+field('tel','Téléphone',cl?.tel,'tel')+field('adr','Adresse',cl?.adresse)+field('cp','Code postal',cl?.code_postal)+field('ville','Ville',cl?.ville)+field('siret','SIRET (client professionnel)',cl?.siret)+'</div><div class="form-group"><label for="cl-notes">Notes</label><textarea id="cl-notes">'+esc(cl?.notes||'')+'</textarea></div>';modal(id?'Modifier le client':'Nouveau client',body,'<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveClient(\''+esc(id||'')+'\')">Enregistrer</button>');}
+async function saveClient(id){const nom=$('cl-nom').value.trim(),siret=$('cl-siret').value.replace(/\s/g,'');if(!nom){toast('Nom obligatoire','error');return;}if(siret&&!/^\d{14}$/.test(siret)){toast('Le SIRET doit contenir 14 chiffres.','error');return;}if(!id&&!checkLimit('clients',D.clients.length))return;
+const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),code_postal:$('cl-cp').value.trim(),ville:$('cl-ville').value.trim(),siret,notes:$('cl-notes').value.trim()};
+if(!await upsert('clients',data))return;bpMergeRow(D.clients,{...data,user_id:USER.id});closeModal();toast(id?'Client mis à jour.':'Client ajouté.');pgClients();}
+
 async function delClient(id){ delClientSafe(id); }
 
 // ── PLANNING CALENDRIER ───────────────────────────
@@ -4531,7 +4565,8 @@ function calNav(n){CAL.weekStart=new Date(CAL.weekStart);CAL.weekStart.setDate(C
 
 // ── FINANCES ──────────────────────────────────────
 function pgFinances(){
-  const billingShortcut = `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><strong>Facturation client</strong><br><span class="td-muted">Factures, règlements et facturation électronique</span></div><button type="button" class="btn btn-primary btn-sm" onclick="go('facturation')">Ouvrir la facturation</button></div>`;
+  const fs=bpInvoiceSummary(D.factures_client||[],today());
+  const billingShortcut = `<div class="kpi-grid" style="margin-bottom:12px">${[['Facturé TTC',fs.gross],['Encaissé',fs.paid],['À encaisser',fs.receivable],['En retard',fs.overdueAmount]].map(([label,n])=>`<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value">${eur(n/100)}</div></div>`).join('')}</div><div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><strong>Facturation client</strong><br><span class="td-muted">Factures, règlements et facturation électronique</span></div><button type="button" class="btn btn-primary btn-sm" onclick="go('facturation')">Ouvrir la facturation</button></div>`;
   const ch=D.chantiers;
   if(!ch.length){setContent(billingShortcut+`<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">Aucune donnée</div></div>`);return;}
   // Calcul MO par chantier
@@ -4541,7 +4576,7 @@ function pgFinances(){
   const ca=ch.reduce((a,c)=>a+bpSiteBase(c),0),couts=ch.reduce((a,c)=>a+bpNumber(c.cout_mat)+bpNumber(c.cout_mo),0),marge=ca-couts,mr=ca>0?(marge/ca*100).toFixed(1):0;
   const facTotal=D.factures.reduce((a,f)=>a+(+f.montant||0),0);
   const tbody=ch.filter(c=>+c.devis>0).sort((a,b)=>+b.marge-+a.marge).map(c=>{const cm=+c.cout_mat||0,dv=+c.devis||0,mg=bpSiteMargin(c),r=bpSiteBase(c)>0?Math.round(mg/bpSiteBase(c)*100):0,bw=dv>0?Math.min(100,cm/dv*100):0;const fs=D.factures.filter(f=>f.chantier_id===c.id),fs2=fs.reduce((a,f)=>a+(+f.montant||0),0);return`<tr><td><strong>${c.nom}</strong><br><span class="td-muted text-sm">${c.client||''}</span></td><td>${etatB(c.etat)}</td><td class="td-mono">${eur(dv)}</td><td class="td-mono">${eur(cm)}<div class="progress-bar" style="margin-top:4px;width:80px"><div class="progress-fill ${bw>80?'red':''}" style="width:${bw}%"></div></div></td><td class="td-mono text-muted">${eur(fs2)}</td><td class="td-mono" style="color:${r>=20?'var(--success)':r>=10?'var(--warning)':'var(--danger)'};font-weight:700">${eur(mg)}<br><span style="font-size:11px">${r}%</span></td><td><button class="btn btn-secondary btn-sm" onclick="printFiche('${c.id}')">📄</button></td></tr>`}).join('');
-  setContent(billingShortcut+`<div class="page-header"><div class="page-title">Finances</div></div><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:20px">${eur(ca)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coûts Mat.</div><div class="kpi-value" style="font-size:20px">${eur(couts)}</div></div><div class="kpi-card"><div class="kpi-label">Factures achat</div><div class="kpi-value" style="font-size:20px">${eur(facTotal)}</div></div><div class="kpi-card ${+mr>=20?'green':+mr>=10?'orange':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">${eur(marge)}</div><div class="kpi-sub">${mr}%</div></div></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Chantier</th><th>État</th><th>Devis TTC</th><th>Coût Mat.</th><th>Factures</th><th>Marge</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  setContent(billingShortcut+`<div class="page-header"><div class="page-title">Finances</div></div><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Valeur chantiers (estimée)</div><div class="kpi-value" style="font-size:20px">${eur(ca)}</div></div><div class="kpi-card orange"><div class="kpi-label">Matériaux + main-d’œuvre</div><div class="kpi-value" style="font-size:20px">${eur(couts)}</div></div><div class="kpi-card"><div class="kpi-label">Factures achat</div><div class="kpi-value" style="font-size:20px">${eur(facTotal)}</div></div><div class="kpi-card ${+mr>=20?'green':+mr>=10?'orange':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">${eur(marge)}</div><div class="kpi-sub">${mr}%</div></div></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Chantier</th><th>État</th><th>Devis TTC</th><th>Coût Mat.</th><th>Factures</th><th>Marge</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
 }
 
 // ── ABONNEMENT ────────────────────────────────────
@@ -6089,78 +6124,8 @@ async function getPhotoUrl(photoField) {
 }
 
 // ══ ONBOARDING — Données démo ════════════════════════════════════
-async function loadDemoData() {
-  if (!USER) return;
-  modal('🎬 Données de démonstration',
-    '<div class="alert alert-info"><span>🎬</span><div>'
-    + '<strong>Cela va créer :</strong><br>'
-    + '• 3 chantiers exemples<br>• 2 clients exemples<br>• 2 devis exemples<br>• 5 articles en stock<br><br>'
-    + 'Vous pourrez tout supprimer ensuite.</div></div>',
-    '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
-    + '<button class="btn btn-primary" onclick="closeModal();_execLoadDemo()">🚀 Charger les données</button>'
-  );
-  return; // La suite est dans _execLoadDemo()
-}
-async function _execLoadDemo() {
-  if (!USER || (D.team && D.team.is_member)) {
-    toast('Utilisez un compte propriétaire dédié à la démonstration.', 'error');
-    return;
-  }
-  if (_execLoadDemo.running) return;
-  _execLoadDemo.running = true;
-  loader('Création des données démo...');
-  let inserted = 0;
-  try {
-    const uid_base = USER.id;
-    const tables = ['clients','chantiers','stocks','devis_docs'];
-    for (const table of tables) {
-      const result = await SB.from(table).select('id').eq('user_id',uid_base).limit(1);
-      if (result.error) throw new Error(table + ': ' + result.error.message);
-      if (result.data && result.data.length) throw new Error('Utilisez un compte vierge : aucune donnée existante ne doit être mélangée aux exemples.');
-    }
-    const uid_demo = () => crypto.randomUUID();
-    const today_str = today();
-    const clients = [
-      {id:uid_demo(),user_id:uid_base,nom:'Client Démo A',email:'client-a@example.invalid',tel:'',adresse:'Adresse fictive A',created_at:today_str},
-      {id:uid_demo(),user_id:uid_base,nom:'Client Démo B',email:'client-b@example.invalid',tel:'',adresse:'Adresse fictive B',created_at:today_str}
-    ];
-    const chantiers = [
-      {id:uid_demo(),user_id:uid_base,nom:'Rénovation appartement T3 — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'En cours',avancement:45,devis:18500,cout_mat:6200,budget_mat:7200,marge:12300,reste_a_faire:'Carrelage et peinture',created_at:today_str},
-      {id:uid_demo(),user_id:uid_base,nom:'Extension maison — Démo',client:clients[1].nom,adresse:clients[1].adresse,etat:'En cours',avancement:20,devis:32000,cout_mat:4800,budget_mat:9500,marge:27200,reste_a_faire:'Fondations et gros œuvre',created_at:today_str},
-      {id:uid_demo(),user_id:uid_base,nom:'Cuisine — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'Terminé',avancement:100,devis:8900,cout_mat:3100,budget_mat:2800,marge:5800,reste_a_faire:'',created_at:today_str}
-    ];
-    const stocks = [
-      {id:uid_demo(),user_id:uid_base,libelle:'Ciment Portland CEM II',categorie:'Matériaux',qte:24,unite:'sac 25kg',prix_achat:9.5,seuil:5},
-      {id:uid_demo(),user_id:uid_base,libelle:'Carrelage grès cérame 60x60',categorie:'Matériaux',qte:42,unite:'m²',prix_achat:18,seuil:10},
-      {id:uid_demo(),user_id:uid_base,libelle:'Enduit de lissage',categorie:'Matériaux',qte:2,unite:'sac 20kg',prix_achat:14,seuil:3},
-      {id:uid_demo(),user_id:uid_base,libelle:'Vis à bois 5x80',categorie:'Consommable',qte:350,unite:'pièce',prix_achat:0.08,seuil:50},
-      {id:uid_demo(),user_id:uid_base,libelle:'Niveau à bulle 120cm',categorie:'Outillage',qte:2,unite:'pièce',prix_achat:35,seuil:1}
-    ];
-    const line = (desc,qte,u,pu) => ({desc,qte,u,pu,total:Math.round(qte*pu*100)/100});
-    const makeQuote = (n,client,chantier,statut,lignes) => {
-      const total_ht = Math.round(lignes.reduce((sum,l)=>sum+l.total,0)*100)/100;
-      const total_tva = Math.round(total_ht*20)/100;
-      return {id:uid_demo(),user_id:uid_base,numero:n,date:today_str,validite:30,client:client.nom,client_adresse:client.adresse,chantier_id:chantier.id,ref_chantier:chantier.nom,statut,tva_pct:20,total_ht,total_tva,total_ttc:Math.round((total_ht+total_tva)*100)/100,lignes,created_at:today_str};
-    };
-    const devis = [
-      makeQuote('DEMO-001',clients[0],chantiers[0],'Accepté',[line('Démolition et dépose',1,'forfait',1200),line('Carrelage sol',68,'m²',85),line('Peinture 2 couches',120,'m²',22),line('Fournitures et matériaux',1,'forfait',5796.67)]),
-      makeQuote('DEMO-002',clients[1],chantiers[1],'Envoyé',[line('Terrassement et fondations',1,'forfait',8000),line('Structure et charpente',1,'forfait',12000),line('Toiture et vitrages',1,'forfait',6666.67)])
-    ];
-    for (const [table,rows] of [['clients',clients],['chantiers',chantiers],['stocks',stocks],['devis_docs',devis]]) {
-      const result = await SB.from(table).insert(rows);
-      if (result.error) throw new Error(table + ': ' + result.error.message);
-      inserted += rows.length;
-    }
-    await loadAll();
-    toast('Données fictives chargées : 2 clients, 3 chantiers, 5 articles et 2 devis.');
-    go('dashboard');
-  } catch(e) {
-    toast('Chargement démo interrompu : ' + e.message + (inserted ? ' (' + inserted + ' exemples déjà enregistrés ; vérifiez le compte avant de recommencer.)' : ''), 'error');
-  } finally {
-    _execLoadDemo.running = false;
-    hideLoader();
-  }
-}
+function loadDemoData(){window.open('/demo.html','_blank','noopener,noreferrer');}
+function _execLoadDemo(){loadDemoData();}
 
 function showOnboardingBanner() {
   // Afficher uniquement si pas de données et première connexion
@@ -6529,14 +6494,20 @@ function bpEError(result){
 function bpEDownload(bytes,mime,name){
   const url=URL.createObjectURL(new Blob([bytes],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function bpEProductionModal(initialAction){
+function bpEProductionModal(initialAction,inline=false){
   const body='<div class="alert alert-info"><div><strong>Connecter ma plateforme</strong><br>Renseignez les identifiants de votre entreprise depuis votre espace SUPER PDP. Les éventuels frais dépendent de votre contrat.</div></div>'
     +'<div style="display:grid;gap:12px;margin:12px 0"><label>Client ID<input id="bp-ep-id" autocomplete="off" spellcheck="false" maxlength="200"></label><label>Client secret<input id="bp-ep-secret" type="password" autocomplete="new-password" maxlength="4096"></label>'
     +'<label><input id="bp-ep-confirm" type="checkbox"> J’autorise BatiPilot à accéder à mon compte API de production et j’accepte les conditions tarifaires de mon prestataire.</label></div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" onclick="bpEProductionAction(\'connect\')">Connecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'disconnect\')">Déconnecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'in\')">Factures reçues</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'out\')">Factures émises</button></div>'
     +'<p id="bp-ep-status" role="status" style="white-space:pre-wrap;margin:12px 0"></p><div id="bp-ep-list" style="overflow:auto;max-height:300px"></div>'
     +'<div style="margin-top:16px"><label>SIREN du destinataire<input id="bp-ep-siren" inputmode="numeric" maxlength="9"></label> <button class="btn btn-secondary" onclick="bpEProductionAction(\'directory\')">Rechercher l’adresse de facturation</button></div>';
-  modal(initialAction==='in'?'Factures reçues':initialAction==='out'?'Factures émises':'Connexion SUPER PDP',body,'<button class="btn btn-secondary" onclick="bpElectronicInvoicePanel()">Retour</button>',true);
+  if(inline){
+    if(initialAction==='in'){
+      setContent(bpBillingTabs()+'<div class="card"><h3>Factures reçues</h3><p>Consultez les documents de vos fournisseurs depuis votre plateforme agréée.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" onclick="bpEProductionAction(\'in\')">Actualiser les factures reçues</button><button class="btn btn-secondary" onclick="bpBillingSelect(\'connexion\')">Gérer la connexion</button></div><p id="bp-ep-status" role="status" style="white-space:pre-wrap;margin:12px 0"></p><div id="bp-ep-list"></div></div>');
+    }else{
+      setContent(bpBillingTabs()+'<div class="card">'+body+'</div>');
+    }
+  }else modal(initialAction==='in'?'Factures reçues':initialAction==='out'?'Factures émises':'Connexion SUPER PDP',body,'<button class="btn btn-secondary" onclick="bpElectronicInvoicePanel()">Retour</button>',true);
   bpEProductionAction(initialAction==='in'||initialAction==='out'?initialAction:'status');
 }
 async function bpEProductionAction(action,id){
@@ -6557,26 +6528,33 @@ async function bpEProductionAction(action,id){
     if(!r.ok){status.textContent=bpEError(r);return;}
     if(action==='download'){const bytes=Uint8Array.from(atob(r.file_base64),x=>x.charCodeAt(0));bpEDownload(bytes,r.mime,r.filename);status.textContent='Original récupéré.';return;}
     if(action==='directory'){status.textContent=r.entries.length?r.entries.map(x=>x.addressing_identifier).join('\n'):'Aucune adresse retournée.';return;}
-    status.textContent=r.connected?'Compte enregistré : '+r.company+' — '+r.siren+(r.live_connection_not_checked?' (actualisez les flux pour tester l’accès)':''):'Aucune connexion enregistrée.';
+    status.textContent=r.connected?'Compte enregistré : '+r.company+' — '+r.siren+(r.live_connection_not_checked?' (actualisez les flux pour tester l’accès)':''):'Aucune connexion enregistrée. Ouvrez Connexion pour associer votre entreprise.';
     if(Array.isArray(r.items)){
       status.textContent+='\n'+r.items.length+' facture(s) retournée(s)'+(r.has_more?' — résultats partiels':'')+'.';
       for(const row of r.items){const box=document.createElement('div');box.className='card';box.style.margin='6px 0';const t=document.createElement('p');t.textContent=[row.external_id||('Dépôt '+row.id),row.created_at||'',row.status||'Statut non communiqué'].join(' · ');box.append(t);const b=document.createElement('button');b.className='btn btn-secondary btn-sm';b.textContent='Télécharger l’original';b.onclick=()=>bpEProductionAction('download',row.id);box.append(b);list.append(box);}
     }
   }catch(e){status.textContent='Service indisponible.';}finally{delete body.client_secret;delete status.dataset.busy;}
 }
+async function bpSaveInvoicePreferences(){
+ if(_readOnlyMode||D.team?.is_member){toast('Cette configuration est réservée au propriétaire.','error');return;}
+ const keys=['street','city','postal','form','sr','terms','late','fee','discount'],prefs=Object.fromEntries(keys.map(k=>[k,String(document.getElementById('bp-ei-'+k)?.value||'').trim()]));
+ const r=await SB.from('settings').update({einvoice_preferences:prefs}).eq('user_id',USER.id).select('einvoice_preferences').single();
+ if(r.error){toast('Paramètres non enregistrés. Vérifiez votre connexion.','error');return;}D.settings.einvoice_preferences=r.data.einvoice_preferences;toast('Coordonnées et mentions mémorisées.');
+}
 function bpEIssueModal(invoiceId){
   const f=(D.factures_client||[]).find(x=>x.id===invoiceId);if(!f)return;
-  const clients=(D.clients||[]).filter(c=>c.id&&c.siret);
-  const options=clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nom)+' — '+esc(c.siret)+'</option>').join('');
+  const prefs=D.settings?.einvoice_preferences||{};
+  const clients=(D.clients||[]).filter(c=>c.id&&c.siret&&(!f.client_id||c.id===f.client_id));
+  const options=clients.map(c=>'<option value="'+esc(c.id)+'"'+(f.client_id===c.id?' selected':'')+'>'+esc(c.nom)+' — '+esc(c.siret)+'</option>').join('');
   const rates=[0,5.5,10,20];
   const lines=(f.lignes||[]).map((l,i)=>'<div class="card" style="margin:8px 0"><strong>'+esc(l.desc||'Ligne '+(i+1))+'</strong><div>'+esc(String(l.qte||''))+' × '+esc(String(l.pu||''))+' €</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Unité<select id="bp-ei-unit-'+i+'"><option value="">Choisir</option><option value="C62">Unité / forfait</option><option value="MTK">m²</option><option value="MTR">m</option><option value="MTQ">m³</option><option value="HUR">Heure</option><option value="DAY">Jour</option><option value="KGM">kg</option><option value="LTR">Litre</option></select></label><label>TVA<select id="bp-ei-vat-'+i+'"><option value="">Choisir</option>'+rates.map(v=>'<option value="'+v+'">'+v+' %</option>').join('')+'</select></label></div></div>').join('');
   const input=(key,label,value='')=>'<label>'+label+'<input id="bp-ei-'+key+'" value="'+esc(value)+'"></label>';
   const body='<p><strong>'+esc(f.numero)+'</strong> — '+eur(f.total_ttc)+' TTC</p><p id="bp-ei-status" role="status" style="white-space:pre-wrap"></p><div id="bp-ei-fields" style="display:grid;gap:10px">'
    +'<p>Brouillons B2B non réglés : facture libre, acompte et situation incrémentale. Solde avec déduction d’acomptes et avoir : parcours spécifique non disponible.</p><label>Client professionnel<select id="bp-ei-client"><option value="">Sélectionner le client exact</option>'+options+'</select></label><label><input id="bp-ei-identity" type="checkbox"> Je confirme que ce client correspond bien au destinataire de la facture.</label>'
    +(f.type_facture==='Acompte'||f.type_facture==='Situation'?'<label><input id="bp-ei-incremental" type="checkbox"> Je confirme que les lignes représentent uniquement le montant à facturer maintenant, sans cumul ni montant déjà facturé.</label>':'')+ (f.statut==='Brouillon'?'<button class="btn btn-secondary" id="bp-ei-edit-lines">Compléter ou modifier les lignes du brouillon</button>':'')
-   +input('street','Adresse de l’émetteur',D.settings?.adresse||'')+input('city','Ville de l’émetteur')+input('postal','Code postal de l’émetteur')+input('form','Forme juridique (si applicable)')+input('sr','Adresse électronique émetteur (identifiant sans 0225:)')+input('br','Adresse électronique client (identifiant sans 0225:)')+input('bvat','N° TVA client (obligatoire en autoliquidation)')
+   +input('street','Adresse de l’émetteur',prefs.street||D.settings?.adresse||'')+input('city','Ville de l’émetteur',prefs.city)+input('postal','Code postal de l’émetteur',prefs.postal)+input('form','Forme juridique (si applicable)',prefs.form)+input('sr','Adresse électronique émetteur (identifiant sans 0225:)',prefs.sr)+input('br','Adresse électronique client (identifiant sans 0225:)')+input('bvat','N° TVA client (obligatoire en autoliquidation)')
    +'<label>Nature de l’opération<select id="bp-ei-framework"><option value="S1">Prestations de services</option><option value="B1">Livraisons de biens</option><option value="M1">Mixte</option></select></label><label>Traitement TVA<select id="bp-ei-tax"><option value="STANDARD">TVA normale</option><option value="FR_BTP_REVERSE_CHARGE">Autoliquidation sous-traitance BTP</option></select></label><label><input id="bp-ei-ae" type="checkbox"> Je confirme, si sélectionnée, l’éligibilité de cette opération à l’autoliquidation.</label>'
-   +lines+input('terms','Conditions de paiement')+input('late','Pénalités de retard')+input('fee','Indemnité de recouvrement')+input('discount','Escompte')
+   +lines+input('terms','Conditions de paiement',prefs.terms||D.settings?.devis_conditions||'')+input('late','Pénalités de retard',prefs.late)+input('fee','Indemnité de recouvrement',prefs.fee)+input('discount','Escompte',prefs.discount)+'<button type="button" class="btn btn-secondary" onclick="bpSaveInvoicePreferences()">Mémoriser mes mentions et coordonnées</button>'
    +'<button class="btn btn-primary" id="bp-ei-preview">Préparer le XML</button><button class="btn btn-secondary" id="bp-ei-download" disabled>Télécharger le XML</button><label><input type="checkbox" id="bp-ei-send-confirm"> Je confirme le numéro et les mentions, l’absence d’émission électronique antérieure et l’acceptation des frais du prestataire.</label><button class="btn btn-primary" id="bp-ei-send" disabled>Émettre définitivement via SUPER PDP</button></div>';
   modal('Émettre une facture électronique',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
   const $e=k=>document.getElementById('bp-ei-'+k),status=$e('status');let preview=null,busy=false;
@@ -6652,22 +6630,31 @@ function bpElectronicOpenInvoice(reporting){
   if(reporting)bpEReportingModal(id);else bpEIssueModal(id);
 }
 
+
+let bpBillingTab='clients';
+function bpBillingTabs(){
+ return '<nav class="bp-tabs" aria-label="Espaces de facturation">'+[['clients','Clients'],['achats','Achats'],['declarations','Déclarations'],['connexion','Connexion']].map(([key,label])=>'<button type="button" '+(bpBillingTab===key?'aria-current="page"':'')+' onclick="bpBillingSelect(\''+key+'\')">'+label+'</button>').join('')+'</nav>';
+}
+function bpBillingSelect(tab){if(!['clients','achats','declarations','connexion'].includes(tab))return;bpBillingTab=tab;pgFacturation();}
+function bpBillingDeclarations(){
+ const list=(D.factures_client||[]).filter(f=>!['Brouillon','Annulée'].includes(f.statut)&&/^[a-f0-9-]{36}$/i.test(f.id||''));
+ const rows=list.map(f=>'<div class="card" style="margin:8px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>'+esc(f.numero)+'</strong><br><span class="td-muted">'+esc(f.client)+' · '+eur(f.total_ttc)+' TTC</span></div><button class="btn btn-secondary btn-sm" onclick="bpEReportingModal(\''+esc(f.id)+'\')">Préparer la déclaration</button></div>').join('');
+ return '<div class="card"><h3>Déclarations fiscales</h3><p>Préparez vos ventes aux particuliers en France et les encaissements éligibles. Le périmètre actuel est limité aux factures libres à taux de TVA unique. Vérifiez la nature de chaque opération avant transmission.</p></div>'+(rows||'<div class="empty-state"><div class="empty-title">Aucune facture émise</div><p>Les factures enregistrées apparaîtront ici.</p><button class="btn btn-secondary" onclick="bpBillingSelect(\'clients\')">Voir les factures clients</button></div>');
+}
+
 function pgFacturation() {
   var fcs = D.factures_client || [];
-  var totalFA = fcs.reduce(function(a,f){ return a + (+f.total_ttc||0); }, 0);
-  var totalEnc = fcs.filter(function(f){ return f.statut === 'Payée'; }).reduce(function(a,f){ return a + (+f.total_ttc||0); }, 0);
-  var totalRest = totalFA - totalEnc;
-  var enAttente = fcs.filter(function(f){ return f.statut === 'Envoyée'; }).length;
-  var enRetard  = fcs.filter(function(f){
-    return f.statut !== 'Payée' && f.statut !== 'Annulée' && f.echeance && new Date(f.echeance) < new Date();
-  }).length;
+  const stats=bpInvoiceSummary(fcs,today());
+  var totalFA=stats.gross/100,totalEnc=stats.paid/100,totalRest=stats.receivable/100,enRetard=stats.overdueCount;
 
   $('t-pri').style.display = 'inline-flex';
   $('t-pri').textContent   = '+ Nouvelle facture';
   $('t-pri').onclick = function(){ modalFactureClientCreate(null, null); };
 
+  if(bpBillingTab==='achats'||bpBillingTab==='connexion'){bpEProductionModal(bpBillingTab==='achats'?'in':undefined,true);return;}
+  if(bpBillingTab==='declarations'){setContent(bpBillingTabs()+bpBillingDeclarations());return;}
   // KPIs
-  var kpis = '<div class="kpi-grid" style="margin-bottom:20px">'
+  var kpis = bpBillingTabs()+'<div class="kpi-grid" style="margin-bottom:20px">'
     + '<div class="kpi-card"><div class="kpi-icon">📄</div><div class="kpi-label">Total facturé</div><div class="kpi-value" style="font-size:20px">' + eur(totalFA) + '</div></div>'
     + '<div class="kpi-card green"><div class="kpi-icon">✅</div><div class="kpi-label">Encaissé</div><div class="kpi-value" style="font-size:20px">' + eur(totalEnc) + '</div></div>'
     + '<div class="kpi-card ' + (totalRest > 0 ? 'orange' : 'green') + '"><div class="kpi-icon">⏳</div><div class="kpi-label">Reste à encaisser</div><div class="kpi-value" style="font-size:20px">' + eur(totalRest) + '</div></div>'
@@ -6685,13 +6672,13 @@ function pgFacturation() {
   // Liste des factures
   var tbody = fcs.map(function(f) {
     var ch = D.chantiers.find(function(c){ return c.id === f.chantier_id; });
-    var retard = f.statut !== 'Payée' && f.statut !== 'Annulée' && f.echeance && new Date(f.echeance) < new Date();
+    var retard = !['Brouillon','Annulée'].includes(f.statut) && bpInvoiceBalance(f)>0 && f.echeance && f.echeance < today();
     var statBadge = {
       'Brouillon': 'badge-gray', 'Envoyée': 'badge-blue',
       'Payée': 'badge-green', 'Annulée': 'badge-red', 'Partiellement payée': 'badge-orange'
     };
-    var reglements = (f.reglements || []).reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-    var reste = (+f.total_ttc||0) - reglements;
+    var reglements=bpInvoicePaid(f);
+    var reste=bpInvoiceBalance(f);
     return '<tr>'
       + '<td><strong>' + (f.numero||'—') + '</strong>'
         + (retard ? ' <span class="badge badge-red" style="font-size:9px">RETARD</span>' : '')
@@ -6774,6 +6761,7 @@ function modalFactureClientCreate(chantierId, devisId, opts) {
     + '</div></div>';
 
   var body = acompteInfo + typeSelector + dvRef
+    + '<div class="form-group"><label for="bp-fc-client">Client enregistré</label><select id="bp-fc-client" onchange="bpSelectClient(this,\'fc-client\')">'+bpClientOptions(dv?.client_id||ch?.client_id)+'</select></div>'
     + '<div class="form-row form-row-2">'
       + '<div class="form-group"><label>N° Facture</label><input id="fc-num" value="' + defaultNum + '"></div>'
       + '<div class="form-group"><label>Date</label><input id="fc-date" type="date" value="' + today() + '"></div>'
@@ -6888,6 +6876,7 @@ async function saveFactureClient() {
     reglements:   [],
   };
 
+  const selectedClient=bpKnownClient('bp-fc-client',data.client);if(!selectedClient&&bpHasClientName(data.client)){toast('Sélectionnez le client enregistré.','error');return;}data.client_id=selectedClient?.id||null;
   if (!data.numero) { toast('N° de facture requis', 'error'); return; }
   if (!data.total_ttc) { toast('Montant TTC requis', 'error'); return; }
 
@@ -6899,17 +6888,8 @@ async function saveFactureClient() {
   closeModal();
   D.factures_client = D.factures_client || [];
   D.factures_client.unshift(res.data);
-  toast('Facture créée !');
+  bpBillingTab='clients';toast('Brouillon de facture créé.');
 
-  // Si devis source → proposer de le passer en "Facturé"
-  if (data.devis_id) {
-    var dv = D.devis_docs.find(function(d){ return d.id === data.devis_id; });
-    if (dv && dv.statut === 'Accepté') {
-      setTimeout(function(){
-        updateDevisStatut(dv.id, 'Facturé');
-      }, 300);
-    }
-  }
   pgFacturation();
 }
 
@@ -6921,7 +6901,7 @@ async function modalFactureClientEdit(fcId) {
     return '<option value="' + c.id + '"' + (c.id === f.chantier_id ? ' selected' : '') + '>' + c.nom + '</option>';
   }).join('');
 
-  var statOpts = ['Brouillon','Envoyée','Partiellement payée','Payée','Annulée'].map(function(s){
+  var statOpts = (f.statut==='Brouillon'?['Brouillon','Envoyée','Annulée']:[f.statut]).map(function(s){
     return '<option' + (f.statut === s ? ' selected' : '') + '>' + s + '</option>';
   }).join('');
 
@@ -6933,6 +6913,7 @@ async function modalFactureClientEdit(fcId) {
     + '<div class="form-group"><label>Client</label><input id="fce-client" value="' + (f.client||'') + '"></div>'
     + '<div class="form-group"><label>Statut</label><select id="fce-statut">' + statOpts + '</select></div>'
   + '</div>'
+  + '<div class="form-group"><label for="bp-fce-client">Client enregistré</label><select id="bp-fce-client" onchange="bpSelectClient(this,\'fce-client\')">'+bpClientOptions(f.client_id)+'</select></div>'
   + '<div class="form-group"><label>Chantier lié</label><select id="fce-ch"><option value="">— Aucun —</option>' + chOpts + '</select></div>'
   + '<div class="form-group"><label>Objet</label><input id="fce-objet" value="' + (f.objet||'') + '"></div>'
   + '<div class="form-row form-row-2">'
@@ -6961,6 +6942,8 @@ async function updateFactureClient(fcId) {
   };
   const previous=(D.factures_client||[]).find(f=>f.id===fcId);
   if(!previous)return;
+  if(previous.statut==='Brouillon'&&!['Brouillon','Envoyée','Annulée'].includes(updates.statut)){toast('Enregistrez les règlements depuis la facture.','error');return;}if(previous.statut!=='Brouillon'){const protectedKeys=['numero','date','client','chantier_id','objet','total_ttc','statut'];if(protectedKeys.some(k=>k==='total_ttc'?bpCents(updates[k])!==bpCents(previous[k]):String(updates[k]||'')!==String(previous[k]||''))){toast('Une facture émise ne peut plus être modifiée ici.','error');return;}}
+  const selectedClient=bpKnownClient('bp-fce-client',updates.client);if(!selectedClient&&bpHasClientName(updates.client)&&previous.statut==='Brouillon'){toast('Sélectionnez le client enregistré.','error');return;}if(previous.statut==='Brouillon')updates.client_id=selectedClient?.id||null;else if(previous.client!==updates.client){toast('Le client d’une facture émise ne peut pas être modifié ici.','error');return;}
   if(!updates.numero||!updates.client||!updates.date||updates.total_ttc<=0){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
   if(bpCents(updates.total_ttc)!==bpCents(previous.total_ttc)){
     if(previous.statut!=='Brouillon'||(previous.lignes||[]).length||(previous.reglements||[]).length){toast('Le montant ne peut pas être modifié ici : conservez la cohérence des lignes et règlements.','error');return;}
@@ -6984,9 +6967,9 @@ async function deleteFactureClient(fcId) { deleteFactureClientSafe(fcId); }
 function modalReglement(fcId) {
   var f = (D.factures_client||[]).find(function(x){ return x.id === fcId; });
   if (!f) return;
+  if(!['Envoyée','Partiellement payée'].includes(f.statut)||bpInvoiceBalance(f)<=0){toast('Seule une facture émise avec un solde restant peut recevoir un règlement.','error');return;}
   var reglements = f.reglements || [];
-  var totalRegle = reglements.reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-  var reste = (+f.total_ttc||0) - totalRegle;
+  var reste=bpInvoiceBalance(f);
 
   var historiqueH = reglements.length
     ? '<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px">Règlements précédents</div>'
@@ -7019,9 +7002,10 @@ async function saveReglement(fcId) {
   var f = (D.factures_client||[]).find(function(x){ return x.id === fcId; });
   if (!f) return;
 
+  if(!['Envoyée','Partiellement payée'].includes(f.statut)||bpInvoiceBalance(f)<=0){toast('Facture non éligible au règlement.','error');return;}
   var montant = +($('rg-montant')||{value:0}).value || 0;
   if (!Number.isFinite(montant)||bpCents(montant)<=0) { toast('Saisissez un montant positif.', 'error'); return; }
-  if(bpCents(montant)>bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0)){toast('Le règlement dépasse le solde restant. Vérifiez le montant.','error');return;}
+  if(bpCents(montant)>bpCents(bpInvoiceBalance(f))){toast('Le règlement dépasse le solde restant. Vérifiez le montant.','error');return;}
 
   var newReg = {
     date:    ($('rg-date')||{value:today()}).value,
@@ -7473,15 +7457,16 @@ function delStockSafe(id) {
 function delClientSafe(id) {
   var cl = D.clients.find(function(c){ return c.id === id; });
   if (!cl) return;
-  var chantiers = D.chantiers.filter(function(c){ return c.client === cl.nom; });
+  var chantiers = D.chantiers.filter(c=>c.client_id===id||(!c.client_id&&c.client===cl.nom));
+  if(chantiers.length||(D.devis_docs||[]).some(d=>d.client_id===id||(!d.client_id&&d.client===cl.nom))||(D.factures_client||[]).some(f=>f.client_id===id||(!f.client_id&&f.client===cl.nom))){toast('Client lié à des documents ou chantiers : conservation nécessaire.','error');return;}
   confirmDelete({
     title: '🗑️ Supprimer le client ?',
     label: cl.nom,
     icon: '👤',
     warning: chantiers.length ? '⚠️ Ce client est associé à ' + chantiers.length + ' chantier(s).' : null,
     onConfirm: async function() {
-      D.clients = D.clients.filter(function(c){ return c.id !== id; });
-      await del('clients', id);
+      const res=await SB.from('clients').delete().eq('id',id).eq('user_id',USER.id).select('id').single();if(res.error||!res.data){toast('Le client n’a pas été supprimé.','error');return;}
+      D.clients=D.clients.filter(c=>c.id!==id);
       toast('Client supprimé', 'error');
       pgClients();
     }
@@ -7491,11 +7476,11 @@ function delClientSafe(id) {
 function deleteFactureClientSafe(fcId) {
   var fc = (D.factures_client||[]).find(function(f){ return f.id === fcId; });
   if (!fc) return;
-  if (fc.statut === 'Payée') {
-    modal('🔒 Facture payée — Non supprimable',
+  if (fc.statut !== 'Brouillon') {
+    modal('🔒 Facture non supprimable',
       '<div class="alert alert-danger"><span>🚫</span><div>'
-      + 'Une facture <strong>Payée</strong> ne peut pas être supprimée (traçabilité comptable).'
-      + '<br>Vous pouvez la passer en statut <strong>Annulée</strong>.</div></div>',
+      + 'Une facture qui n’est plus un brouillon doit être conservée pour la traçabilité.'
+      + '<br>Une correction doit faire l’objet du document approprié.</div></div>',
       '<button class="btn btn-secondary" onclick="closeModal()">Compris</button>'
     );
     return;
@@ -7507,9 +7492,10 @@ function deleteFactureClientSafe(fcId) {
     warning: 'Cette action est irréversible. La facture sera définitivement supprimée.',
     onConfirm: async function() {
       showSync();
-      D.factures_client = D.factures_client.filter(function(f){ return f.id !== fcId; });
-      var res = await SB.from('factures_client').delete().eq('id', fcId).eq('user_id', USER.id);
+      var res = await SB.from('factures_client').delete().eq('id', fcId).eq('user_id', USER.id).eq('statut','Brouillon').select('id').single();
       hideSync();
+      if(res.error||!res.data){toast('Suppression non effectuée.','error');return;}
+      D.factures_client=D.factures_client.filter(f=>f.id!==fcId);
       logActivity('delete', 'facture', fcId, fc.numero || fc.client || '', {});
       toast('Facture supprimée', 'error');
       pgFacturation();
@@ -8082,89 +8068,7 @@ function renderPlanBadgeV9() {
 }
 
 // ─── 2. ONBOARDING WAOUH (90 secondes) ─────────────────────
-function showOnboardingWaouh() {
-  var isNew = D.chantiers.length === 0 && D.clients.length === 0;
-  if (!isNew) return;
-  var alreadyShown = sessionStorage.getItem('batipilot_onboarding_v9');
-  if (alreadyShown) return;
-  sessionStorage.setItem('batipilot_onboarding_v9', '1');
-
-  var overlay = document.createElement('div');
-  overlay.id = 'waouh-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
-  overlay.innerHTML = `
-    <div style="background:#fff;border-radius:20px;padding:0;max-width:600px;width:94%;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,0.4)">
-      <!-- Header -->
-      <div style="background:linear-gradient(135deg,#1C2B4A,#2D3E8C);color:white;padding:28px 32px 20px">
-        <div style="font-size:32px;margin-bottom:6px">🏗️ BatiPilot</div>
-        <div style="font-size:20px;font-weight:800;margin-bottom:4px">Votre marge, sous contrôle.</div>
-        <div style="font-size:13px;opacity:0.85">Regardez ce qui se passe sans BatiPilot — puis avec.</div>
-      </div>
-
-      <!-- Scénario animé -->
-      <div id="waouh-step" style="padding:24px 32px;min-height:200px">
-        <div id="waouh-step-1">
-          <div style="font-size:36px;margin-bottom:12px">😰</div>
-          <div style="font-size:17px;font-weight:700;color:#B91C1C;margin-bottom:8px">Sans BatiPilot : vous perdez de l'argent sans le savoir</div>
-          <div style="font-size:14px;color:#555;line-height:1.7">
-            Vos ouvriers commandent des matériaux. Le budget est dépassé de <strong>2 400 €</strong>. Vous l'apprenez… à la fin du chantier.
-            <br><br>
-            <span style="background:#FEE2E2;color:#B91C1C;border-radius:8px;padding:6px 12px;display:inline-block;font-weight:600">📉 Chantier "Réno T3" → Marge réelle : <strong>-8%</strong></span>
-          </div>
-        </div>
-        <div id="waouh-step-2" style="display:none">
-          <div style="font-size:36px;margin-bottom:12px">⚠️</div>
-          <div style="font-size:17px;font-weight:700;color:#C0622A;margin-bottom:8px">BatiPilot détecte le problème en temps réel</div>
-          <div style="font-size:14px;color:#555;line-height:1.7">
-            Dès que le budget matériaux atteint <strong>80%</strong>, une alerte est déclenchée automatiquement.
-            <br><br>
-            <span style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:6px 12px;display:inline-block;font-weight:600">⚠️ Budget mat. à 82% — Reste 1 296 € (commande en attente : 1 800 €)</span>
-          </div>
-        </div>
-        <div id="waouh-step-3" style="display:none">
-          <div style="font-size:36px;margin-bottom:12px">🟢</div>
-          <div style="font-size:17px;font-weight:700;color:#2D7A4F;margin-bottom:8px">Vous intervenez. La marge est sauvée.</div>
-          <div style="font-size:14px;color:#555;line-height:1.7">
-            Vous renégociez la commande, validez un avenant, ou ajustez le planning. La marge repasse dans le vert.
-            <br><br>
-            <span style="background:#DCFCE7;color:#166534;border-radius:8px;padding:6px 12px;display:inline-block;font-weight:600">🟢 Marge chantier "Réno T3" : +18% — 3 330 €</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Progress & barre -->
-      <div style="padding:0 32px">
-        <div style="display:flex;gap:6px;margin-bottom:4px">
-          <div id="wdot-1" style="height:4px;flex:1;border-radius:2px;background:#1C2B4A;transition:background 0.3s"></div>
-          <div id="wdot-2" style="height:4px;flex:1;border-radius:2px;background:#e5e7eb;transition:background 0.3s"></div>
-          <div id="wdot-3" style="height:4px;flex:1;border-radius:2px;background:#e5e7eb;transition:background 0.3s"></div>
-        </div>
-      </div>
-
-      <!-- Actions -->
-      <div style="padding:20px 32px 28px;display:flex;gap:12px;flex-wrap:wrap">
-        <button class="btn btn-primary" style="flex:1;min-width:160px" onclick="startWithDemo()">🎬 Voir avec mes données démo</button>
-        <button class="btn btn-secondary" style="flex:1;min-width:160px" onclick="closeWaouh();go('chantiers')">➕ Créer mon premier chantier</button>
-        <button onclick="closeWaouh()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;width:100%;text-align:center;padding-top:4px">Passer l'introduction</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-
-  // Animation des étapes
-  var step = 1;
-  var timer = setInterval(function() {
-    step++;
-    if (step > 3) { clearInterval(timer); return; }
-    for (var i=1;i<=3;i++) {
-      var el = $('waouh-step-'+i);
-      if (el) el.style.display = (i===step)?'block':'none';
-      var dot = $('wdot-'+i);
-      if (dot) dot.style.background = (i<=step)?'#1C2B4A':'#e5e7eb';
-    }
-  }, 3500);
-  overlay._timer = timer;
-}
+function showOnboardingWaouh(){ /* guide intégré au tableau de bord, sans interruption */ }
 
 function closeWaouh() {
   var o = $('waouh-overlay');
@@ -8858,6 +8762,7 @@ function checkPaywall() {
 }
 function closePaywall() { var o=$('paywall-overlay'); if(o)o.remove(); go('abonnement'); }
 
+function bpGettingStarted(){const steps=[['Configurer mon entreprise','settings',!!(D.settings?.company&&D.settings?.siret)],['Créer mon premier client','clients',!!D.clients.length],['Préparer un devis','devis',!!D.devis_docs.length],['Organiser mon chantier','chantiers',!!D.chantiers.length]];const done=steps.filter(x=>x[2]).length;if(done===steps.length)return '';return '<section class="card" style="margin-bottom:16px"><strong>Bien démarrer · '+done+'/4</strong><p class="td-muted">Votre espace se configure à votre rythme.</p><div style="display:grid;gap:8px">'+steps.map(([label,page,ok])=>'<button class="btn btn-secondary" style="justify-content:space-between" onclick="go(\''+page+'\')">'+label+' <span>'+(ok?'✓':'→')+'</span></button>').join('')+'</div><p><a href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration sans modifier mes données</a></p></section>';}
 function pgDashboardPro() {
   var ch  = D.chantiers;
   var fcs = D.factures_client || [];
@@ -8875,11 +8780,7 @@ function pgDashboardPro() {
   var termines = ch.filter(function(c){ return c.etat==='Terminé'; }).length;
   var ca       = ch.reduce(function(a,c){ return a+(+c.devis||0); },0);
   var couts    = ch.reduce(function(a,c){ return a+(+c.cout_mat||0); },0);
-  var issued=fcs.filter(f=>!['Brouillon','Annulée'].includes(f.statut));
-  var collected=f=>Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+bpCents(r.montant),0)/100:(f.statut==='Payée'?bpNumber(f.total_ttc):0);
-  var totalEnc=issued.reduce((a,f)=>a+collected(f),0);
-  var totalFact=issued.reduce((a,f)=>a+bpNumber(f.total_ttc),0);
-  var retard=issued.filter(f=>bpCents(collected(f))<bpCents(f.total_ttc)&&f.echeance&&f.echeance<today()).length;
+  var stats=bpInvoiceSummary(fcs,today()),totalEnc=stats.paid/100,totalFact=stats.gross/100,retard=stats.overdueCount;
   var devisEnv = D.devis_docs.filter(function(d){ return d.statut==='Envoyé'; }).length;
   var alerts   = D.stocks.filter(function(s){ return +s.qte<=(+s.seuil||0)&&+s.seuil>0; }).length;
   var ecL      = ch.filter(function(c){ return c.etat==='En cours'; });
@@ -8913,7 +8814,7 @@ function pgDashboardPro() {
         +'<div style="height:100%;width:'+av+'%;background:'+avCol+';border-radius:6px;transition:width 0.7s var(--ease-spring)"></div>'
       +'</div>'
       +(+c.devis>0?'<div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
-        +'<span style="font-size:11px;color:var(--text-muted)">Devis HT</span>'
+        +'<span style="font-size:11px;color:var(--text-muted)">Devis TTC</span>'
         +'<span style="font-size:13px;font-weight:700">'+eur(+c.devis)+'</span></div>':'')
     +'</div>';
   }).join('');
@@ -8964,7 +8865,7 @@ function pgDashboardPro() {
 
   setContent(
     '<div class="page-enter">'
-    + bandeauDemarrage
+    + bpGettingStarted() + bandeauDemarrage
     + bandeauAlert
     + '<div class="card" style="margin-bottom:16px"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Vos priorités</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'
       + '<button class="btn btn-secondary" onclick="go(\'devis\')">'+devisEnv+' devis à suivre</button>'
@@ -9017,7 +8918,7 @@ function pgDashboardPro() {
           + '</div>'
           + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">'
             + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Reste à encaisser</div>'
-            + '<div style="font-size:20px;font-family:var(--font-display);font-weight:900;color:var(--accent)">'+eur(Math.max(0,totalFact-totalEnc))+'</div>'
+            + '<div style="font-size:20px;font-family:var(--font-display);font-weight:900;color:var(--accent)">'+eur(stats.receivable/100)+'</div>'
           + '</div>'
           + '<div style="display:flex;justify-content:space-between;align-items:center">'
             + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Devis en attente</div>'
@@ -9067,7 +8968,7 @@ async function verifierRelancesAuto() {
   var delai = +(D.settings && D.settings.relance_delai) || 30;
   var now = new Date();
   var aRelancer = fcs.filter(function(f) {
-    if (f.statut === 'Payée' || f.statut === 'Annulée') return false;
+    if (!['Envoyée','Partiellement payée'].includes(f.statut)||bpInvoiceBalance(f)<=0) return false;
     if (!f.echeance) return false;
     var ech = new Date(f.echeance + 'T12:00:00');
     var joursRetard = Math.floor((now - ech) / 86400000);
@@ -9102,7 +9003,7 @@ async function envoyerRelance(fcId) {
   if (!f.client) { toast('Email client manquant sur cette facture', 'error'); return; }
 
   // Chercher email client
-  var cl = D.clients.find(function(c){ return c.nom === f.client; });
+  var cl = bpLinkedClient(f);
   var emailClient = cl && cl.email;
   if (!emailClient) {
     // Demander l'email
@@ -9124,7 +9025,7 @@ async function envoyerRelanceAvecEmail(fcId) {
   var f = (D.factures_client || []).find(function(x){ return x.id === fcId; });
   if (!f) return;
   // Sauvegarder email sur le client
-  var cl = D.clients.find(function(c){ return c.nom === f.client; });
+  var cl = bpLinkedClient(f);
   if (cl) { cl.email = email; await upsert('clients', cl); }
   closeModal();
   await _doEnvoyerRelance(f, email);
@@ -10121,8 +10022,8 @@ async function bpAIRequest(options) {
 // Système prompt : personnalité + connaissances BatiPilot
 function bpAssistantSummary(){
   const quotes=D.devis_docs||[],sites=D.chantiers||[],invoices=(D.factures_client||[]).filter(f=>!['Brouillon','Annulée'].includes(f.statut)),stocks=D.stocks||[];
-  const balance=f=>Math.max(0,bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0))/100;
-  const overdue=invoices.filter(f=>f.statut!=='Payée'&&f.echeance&&f.echeance<today()&&balance(f)>0);
+  const balance=bpInvoiceBalance;
+  const overdue=invoices.filter(f=>f.echeance&&f.echeance<today()&&balance(f)>0);
   return {quotesWaiting:quotes.filter(q=>q.statut==='Envoyé').length,quotesAccepted:quotes.filter(q=>['Accepté','Facturé'].includes(q.statut)).length,quotesDraft:quotes.filter(q=>q.statut==='Brouillon').length,sitesActive:sites.filter(c=>c.etat==='En cours').length,sitesLate:sites.filter(c=>c.etat==='En cours'&&c.date_fin&&c.date_fin<today()).length,budgetRisk:sites.filter(c=>+c.budget_mat>0&&+c.cout_mat>=.8*+c.budget_mat).length,overdue:overdue.length,overdueAmount:overdue.reduce((a,f)=>a+bpCents(balance(f)),0)/100,stockLow:stocks.filter(x=>+x.seuil>0&&+x.qte<=+x.seuil).length,toOrder:(D.materiaux||[]).filter(m=>m.statut==='À commander').length};
 }
 function bpRefreshAssistantActions(){

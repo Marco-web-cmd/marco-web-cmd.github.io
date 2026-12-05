@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BatiPilot — Logiciel gestion chantier BTP | Devis, Planning, Facturation</title>
-<meta name="description" content="BatiPilot : logiciel de gestion de chantiers pour artisans et conducteurs de travaux. Devis en 5 min, planning, facturation, stock et assistant IA. Essai gratuit 30 jours.">
+<meta name="description" content="BatiPilot : logiciel de gestion de chantiers pour artisans et conducteurs de travaux. Devis, factures, planning, suivi de chantier, stock et assistants IA. Essai gratuit 30 jours.">
 <meta name="keywords" content="logiciel gestion chantier, conducteur de travaux, logiciel BTP, devis artisan, gestion chantier, planning chantier, facturation bâtiment, batipilot, logiciel artisan bâtiment, suivi chantier">
 <meta name="author" content="BatiPilot — Michelin Marc-Aurèle">
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
@@ -407,6 +407,7 @@ footer {
   .plan { padding: 24px; }
   footer { padding: 40px 5% 24px; }
 }
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #3270ac;outline-offset:3px}summary{cursor:pointer;font-weight:650} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js-ready .reveal,.js-ready .reveal-left,.js-ready .reveal-right{opacity:1!important;transform:none!important}}
 </style>
 </head>
 <body>
@@ -428,14 +429,14 @@ footer {
     <div>
       <div class="hero-badge">🏗️ Conçu pour les artisans du BTP</div>
       <h1 class="hero-title">
-        Le copilote IA<br>de votre <span>chantier</span>
+        Moins de paperasse.<br>Plus de <span>chantiers rentables.</span>
       </h1>
       <p class="hero-sub">
-        BatiPilot gère vos devis, chantiers, finances et stock — pendant que l'IA s'occupe de l'administratif à votre place.
+        Gérez vos devis, vos factures, vos équipes et vos chantiers depuis une seule application. Votre copilote IA vous aide à anticiper les dépenses, suivre votre rentabilité et simplifier votre administratif.
       </p>
       <div class="hero-ctas">
         <a href="https://bati-pilot.fr/app.html" class="btn-primary">🚀 Essai gratuit 30 jours</a>
-        <a href="#demo" class="btn-ghost" style="color:white;border-color:rgba(255,255,255,.3)">Voir la démo</a>
+        <a href="/demo.html" class="btn-ghost" style="color:white;border-color:rgba(255,255,255,.3)">Voir la démo</a>
       </div>
       <div class="hero-stats">
         <div class="hero-stat">
@@ -463,7 +464,7 @@ footer {
           <span style="color:rgba(255,255,255,.6);font-size:12px;margin-left:8px">BatiPilot — Tableau de bord</span>
         </div>
         <div class="mockup-body">
-          <div class="mockup-header">📊 Tableau de bord</div>
+          <div class="mockup-header">Tableau de bord — aperçu illustratif</div>
           <div class="kpi-grid">
             <div class="kpi-card">
               <div class="kpi-num" style="color:#2D3E8C">8</div>
@@ -640,6 +641,17 @@ footer {
   </div>
 </section>
 
+<!-- Facturation électronique et découverte -->
+<section id="facturation-electronique" style="padding:64px 20px;background:#f4efe6">
+ <div class="section-inner"><span class="section-badge">Gestion & facturation</span><h2 class="section-title">De vos devis à vos factures électroniques</h2><p class="section-sub">Préparez vos documents, suivez les règlements et connectez votre compte SUPER PDP depuis BatiPilot.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;margin-top:24px">
+ <article style="padding:22px;background:white;border-radius:12px;border:1px solid #ddd6cc"><h3>Factures clients</h3><p>Suivi des brouillons, factures envoyées, paiements et créances.</p></article>
+ <article style="padding:22px;background:white;border-radius:12px;border:1px solid #ddd6cc"><h3>Factures fournisseurs</h3><p>Consultez et téléchargez les documents de votre plateforme agréée connectée.</p></article>
+ <article style="padding:22px;background:white;border-radius:12px;border:1px solid #ddd6cc"><h3>Déclarations fiscales</h3><p>Préparez les opérations B2C prises en charge et les encaissements éligibles.</p></article>
+ </div><p style="font-size:13px;margin-top:18px;color:#625b53">Accès API SUPER PDP requis, soumis au contrat du prestataire. L'intégration en production reste à valider avec un compte réel ; certains cas BTP et fiscaux ne sont pas encore couverts.</p>
+ </div>
+</section>
+<section style="padding:56px 20px;background:white"><div class="section-inner"><h2 class="section-title">Essayez sans créer de compte</h2><p class="section-sub">Découvrez une entreprise fictive, créez un devis, modifiez l'avancement d'un chantier et testez le suivi des règlements. Cette démonstration est isolée de l'application et ne déclenche aucun envoi.</p><a class="btn-primary" style="display:inline-flex;margin-top:20px" href="/demo.html">Ouvrir la démonstration interactive</a></div></section>
 <!-- ── PRICING ── -->
 <section id="pricing">
   <div class="section-inner">
@@ -647,7 +659,7 @@ footer {
       <span class="section-badge">💶 Tarifs</span>
     </div>
     <h2 class="section-title reveal" style="text-align:center">Simple et transparent</h2>
-    <p class="section-sub reveal" style="text-align:center;margin:0 auto">30 jours gratuits, sans carte bancaire. Sans engagement — résiliation auprès du support.</p>
+    <p class="section-sub reveal" style="text-align:center;margin:0 auto">30 jours gratuits, sans carte bancaire. Sans engagement — résiliation auprès du support. Les services tiers, dont SUPER PDP, peuvent nécessiter un contrat séparé.</p>
 
     <div class="pricing-grid reveal" style="margin:0 auto">
 
@@ -711,15 +723,21 @@ footer {
   </div>
 </section>
 
+<section id="questions" style="padding:64px 20px;background:#f5f1e9"><div class="section-inner"><h2 class="section-title">Questions fréquentes</h2><div style="display:grid;gap:12px;max-width:760px;margin-top:24px">
+ <details style="background:white;padding:16px;border:1px solid #ddd6cc;border-radius:10px"><summary>Faut-il installer un logiciel ?</summary><p style="margin-top:8px">BatiPilot est accessible depuis votre navigateur sur ordinateur et smartphone.</p></details>
+ <details style="background:white;padding:16px;border:1px solid #ddd6cc;border-radius:10px"><summary>Puis-je tester sans compte ?</summary><p style="margin-top:8px">Oui, la <a href="/demo.html">démonstration interactive</a> utilise uniquement des données fictives, sans inscription.</p></details>
+ <details style="background:white;padding:16px;border:1px solid #ddd6cc;border-radius:10px"><summary>Puis-je récupérer mes données ?</summary><p style="margin-top:8px">Les options d'export sont disponibles dans l'espace Mes données de l'application.</p></details>
+ <details style="background:white;padding:16px;border:1px solid #ddd6cc;border-radius:10px"><summary>Comment fonctionne la facturation électronique ?</summary><p style="margin-top:8px">Vous associez votre entreprise à SUPER PDP depuis BatiPilot. Les transmissions nécessitent un accès réel autorisé et les opérations doivent entrer dans le périmètre pris en charge.</p></details>
+ </div></div></section>
 <!-- ── CTA ── -->
 <section id="cta">
   <div class="section-inner reveal" style="text-align:center">
     <h2 class="section-title">Prêt à gagner du temps sur vos chantiers ?</h2>
-    <p class="section-sub">Rejoignez les artisans qui ont transformé leur gestion d'entreprise avec BatiPilot.</p>
+    <p class="section-sub">Découvrez comment BatiPilot peut simplifier votre quotidien, du premier devis au suivi des règlements.</p>
     <a href="https://bati-pilot.fr/app.html" class="btn-primary" style="font-size:18px;padding:18px 36px">
       🚀 Démarrer gratuitement — 30 jours sans CB
     </a>
-    <p class="cta-trial">Aucune carte bancaire requise · Sans engagement · Données sécurisées en Europe</p>
+    <p class="cta-trial">Aucune carte bancaire requise · Sans engagement · Export des données depuis votre espace</p>
   </div>
 </section>
 
