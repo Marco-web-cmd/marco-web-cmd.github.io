@@ -6,11 +6,12 @@
 <meta name="description" content="BatiPilot — Gestion de chantiers BTP : devis, factures, conducteur de travaux, stocks et planning.">
 <meta name="robots" content="noindex, nofollow"><!-- App privée -->
 <title>BatiPilot — Gestion de chantiers</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23C0622A'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='20'>🏗</text></svg>">
-<link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23C0622A'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='20'>🏗</text></svg>">
+<link rel="icon" type="image/png" href="/icons/batipilot-192.png">
+<link rel="shortcut icon" href="/icons/batipilot-192.png">
 <!-- PWA : Installable sur écran d'accueil -->
-<link rel="manifest" href="data:application/manifest+json,%7B%0A%20%20%22name%22%3A%20%22BatiPilot%22%2C%0A%20%20%22short_name%22%3A%20%22BatiPilot%22%2C%0A%20%20%22description%22%3A%20%22Gestion%20de%20chantiers%20BTP%22%2C%0A%20%20%22display%22%3A%20%22standalone%22%2C%0A%20%20%22background_color%22%3A%20%22%231C1E22%22%2C%0A%20%20%22theme_color%22%3A%20%22%23C0622A%22%2C%0A%20%20%22icons%22%3A%20%5B%0A%20%20%20%20%7B%0A%20%20%20%20%20%20%22src%22%3A%20%22https%3A%2F%2Fplacehold.co%2F192x192%2FC0622A%2Fffffff%3Ftext%3D%25F0%259F%258F%2597%22%2C%0A%20%20%20%20%20%20%22sizes%22%3A%20%22192x192%22%2C%0A%20%20%20%20%20%20%22type%22%3A%20%22image%2Fpng%22%0A%20%20%20%20%7D%0A%20%20%5D%0A%7D">
-<meta name="theme-color" content="#1C1E22">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/batipilot-192.png">
+<meta name="theme-color" content="#19283D">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,7 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
 <style>
-:root{--bg:#F4F1EC;--bg-card:#FDFCFA;--bg-sidebar:#1C1E22;--bg-input:#EFEDE8;--text:#1C1E22;--text-muted:#7A7670;--text-light:#A8A49E;--accent:#C0622A;--accent-soft:#F0DDD2;--accent-dark:#8C4520;--success:#2D7A4F;--success-soft:#D4EDDE;--warning:#B8860B;--warning-soft:#FFF3CD;--danger:#9B2335;--danger-soft:#FADADD;--info:#1D4ED8;--info-soft:#DBEAFE;--purple:#7C3AED;--purple-soft:#EDE9FE;--border:#DDD9D2;--border-dark:#C8C4BC;--shadow-sm:0 1px 3px rgba(28,30,34,0.08);--shadow-md:0 4px 16px rgba(28,30,34,0.10);--shadow-lg:0 8px 32px rgba(28,30,34,0.14);--radius-sm:6px;--radius-md:10px;--radius-lg:16px;--sidebar-w:240px;--font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;--transition:all 0.18s cubic-bezier(0.4,0,0.2,1);}
+ :root{--bg:#F6F5F1;--bg-card:#FFFFFF;--bg-sidebar:#19283D;--bg-input:#EFEDE8;--text:#19283D;--text-muted:#626A73;--text-light:#A8A49E;--accent:#C0622A;--accent-soft:#F0DDD2;--accent-dark:#8C4520;--success:#247951;--success-soft:#D4EDDE;--warning:#B8860B;--warning-soft:#FFF3CD;--danger:#9B2335;--danger-soft:#FADADD;--info:#1D4ED8;--info-soft:#DBEAFE;--purple:#7C3AED;--purple-soft:#EDE9FE;--border:#DDD9D2;--border-dark:#C8C4BC;--shadow-sm:0 1px 3px rgba(28,30,34,0.08);--shadow-md:0 4px 16px rgba(28,30,34,0.10);--shadow-lg:0 8px 32px rgba(28,30,34,0.14);--radius-sm:6px;--radius-md:10px;--radius-lg:16px;--sidebar-w:240px;--font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;--transition:all 0.18s cubic-bezier(0.4,0,0.2,1);}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* ── Mobile UX essentials ── */
 *{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
@@ -3827,9 +3828,12 @@ async function saveDevisEdit() {
   var dvId = ($('dv-edit-id')||{value:''}).value;
   var dv = D.devis_docs.find(function(x){ return x.id === dvId; });
   if (!dv) return;
-  var lignes = devisLines.filter(function(l){ return l && l.desc; });
+  if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return;}
+  if(devisLines.some(l=>l&&String(l.desc||'').trim()&&(l.qte===''||l.pu===''||l.qte===null||l.pu===null||!Number.isFinite(Number(l.qte))||Number(l.qte)<=0||!Number.isFinite(Number(l.pu))||Number(l.pu)<0))){toast('Renseignez les quantités et prix de chaque prestation.','error');return;}
+  var lignes = devisLines.filter(l=>l&&String(l.desc||'').trim()).map(l=>({desc:String(l.desc).trim(),qte:bpNumber(l.qte),u:String(l.u||''),pu:bpNumber(l.pu),total:bpCents(bpNumber(l.qte)*bpNumber(l.pu))/100}));
   var tva = bpNumber($('dv-tva')?.value,20);
-  var ht = lignes.reduce(function(a,l){ return a + (+l.total||0); }, 0);
+  var ht = lignes.reduce((a,l)=>a+bpCents(l.total),0)/100;
+  var vat = bpCents(ht*tva/100)/100;
   var updates = {
     numero:        ($('dv-num')||{value:''}).value.trim(),
     date:          ($('dv-date')||{value:today()}).value,
@@ -3840,15 +3844,15 @@ async function saveDevisEdit() {
     client_adresse:($('dv-adr')||{value:''}).value.trim(),
     client_ville:  ($('dv-ville')||{value:''}).value.trim(),
     objet:         ($('dv-objet')||{value:''}).value.trim(),
-    acompte:       +($('dv-acompte')||{value:30}).value || 30,
+    acompte:       bpNumber($('dv-acompte')?.value,30),
     tva_pct:       tva,
     lignes:        lignes,
     total_ht:      +ht.toFixed(2),
-    total_tva:     +(ht * tva / 100).toFixed(2),
-    total_ttc:     +(ht * (1 + tva/100)).toFixed(2),
+    total_tva:     vat,
+    total_ttc:     (bpCents(ht)+bpCents(vat))/100,
   };
   const known=bpKnownClient('bp-dv-client',updates.client);if(!known&&bpHasClientName(updates.client)){toast('Sélectionnez le client enregistré.','error');return;}const site=D.chantiers.find(c=>c.id===dv.chantier_id);if(site?.client_id&&known?.id!==site.client_id){toast('Le client doit correspondre au chantier lié.','error');return;}updates.client_id=known?.id||null;
-  if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
+  if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100||updates.acompte<0||updates.acompte>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
   showSync();
   try{
     const res=await SB.from('devis_docs').update(updates).eq('id',dvId).eq('user_id',USER.id).select().single();
@@ -6269,6 +6273,7 @@ window.addEventListener('appinstalled', () => {
   toast('BatiPilot installé sur l\'écran d\'accueil ! ✅');
 });
 function installPWA() {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {toast('BatiPilot est déjà installé.','info');return;}
   if (_pwaInstallPrompt) {
     _pwaInstallPrompt.prompt();
     _pwaInstallPrompt.userChoice.then(function(r) {
@@ -6282,7 +6287,7 @@ function installPWA() {
       + '<strong>Sur iPhone/iPad :</strong><br>' + iosSteps + '<br><br>'
       + '<strong>Sur ordinateur :</strong><br>Chrome ou Edge : utilisez Installer dans le menu si proposé.<br><br>'
       + '<strong>Sur Android :</strong><br>'
-      + 'Chrome affiche une bannière d\'installation automatiquement.<br>'
+      + 'Chrome peut proposer une installation si votre navigateur est compatible.<br>'
       + 'Ou : Menu ⋮ → Ajouter à l\'écran d\'accueil'
       + '</div>',
       '<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>'
@@ -6452,6 +6457,13 @@ SB.auth.onAuthStateChange(async (event, session) => {
     if (!_appLoaded) await startApp(session.user);
   } else if (event === 'SIGNED_OUT') {
     _appLoaded = false;
+    if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
+    document.getElementById('bps-messages')?.replaceChildren();
+    if(typeof bpCRMRows!=='undefined'){bpCRMRows=[];bpCRMOwner=null;}
+    if(typeof bpAlertConfig!=='undefined'){bpAlertConfig=null;bpAlertOwner=null;bpAlertTickDay=null;}
+    if(typeof bpTenderRows!=='undefined'){bpTenderRows=[];bpTenderOwner=null;}
+    if(typeof bpV2ImportDraft!=='undefined')bpV2ImportDraft=null;
+    if(typeof bpDocDraft!=='undefined')bpDocDraft=null;
     hideLoader();
     $('auth-screen').style.display = 'flex';
     $('app').classList.remove('visible');
@@ -9147,7 +9159,7 @@ function pgDashboardPro() {
 
   setContent(
     '<div class="page-enter">'
-    + bpGettingStarted() + '<section class="card" style="margin-bottom:16px"><strong>Centre des priorités</strong><p class="td-muted">Retrouvez vos devis à relancer, échéances et alertes de stock.</p><button class="btn btn-secondary" onclick="bpV2AlertCenter()">Consulter mes alertes</button></section>' + bandeauDemarrage
+    + bpGettingStarted() + '<section class="card" style="margin-bottom:16px"><strong>Centre des priorités</strong><p class="td-muted">Retrouvez vos devis à relancer, échéances et alertes de stock.</p><div class="bp-v2-actions"><button class="btn btn-secondary" onclick="bpV2AlertCenter()">Consulter mes alertes</button><button class="btn btn-secondary" id="pwa-install-btn" onclick="installPWA()">Installer BatiPilot</button></div></section>' + bandeauDemarrage
     + bandeauAlert
     + '<div class="card" style="margin-bottom:16px"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Vos priorités</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'
       + '<button class="btn btn-secondary" onclick="go(\'devis\')">'+devisEnv+' devis à suivre</button>'
