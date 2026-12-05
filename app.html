@@ -2343,7 +2343,7 @@ function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-
 function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams)).map(t=>`<option value="${t}"${t===sel?' selected':''}>${t}</option>`).join('');}
 function catOpts(sel=''){return D.settings.categories.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c}</option>`).join('');}
 function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.innerHTML=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
-function modal(title,body,foot='',large=false){const m=$('modal-body');m.className='modal'+(large?' modal-lg':'');m.innerHTML=`<div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;$('modal-overlay').classList.add('open');}
+function modal(title,body,foot='',large=false){const m=$('modal-body');m.className='modal'+(large?' modal-lg':'');m.innerHTML=`<div class="modal-header"><div class="modal-title">${title}</div><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;$('modal-overlay').classList.add('open');m.scrollTop=0;}
 function closeModal(){$('modal-overlay').classList.remove('open');}
 
 function hideLoader(){
@@ -6516,58 +6516,6 @@ async function updateDevisStatut(dvId, newStatut){
 }
 
 // Préparation facture électronique — contrôle local indicatif, aucune transmission.
-function bpElectronicInvoiceReadiness(invoice, settings, clients) {
-  var issues = [];
-  if (!invoice || !settings) return ['Données manquantes'];
-  var digits = function(v){ return String(v || '').replace(/\s/g,''); };
-  if (!settings.company || !/^\d{14}$/.test(digits(settings.siret))) issues.push('Identité et SIRET de l’émetteur à compléter');
-  if (!/^FR[A-Z0-9]{2}\d{9}$/.test(digits(settings.tva_num))) issues.push('Numéro de TVA de l’émetteur à vérifier');
-  var linked = (clients || []).find(function(c){return invoice.client_id && c.id === invoice.client_id && c.user_id === invoice.user_id;});
-  if (!linked) issues.push('Liaison explicite au client professionnel requise');
-  else if (!/^\d{14}$/.test(digits(linked.siret)) || !linked.adresse || !linked.ville || !linked.code_postal) issues.push('SIRET et adresse structurée du client à compléter');
-  if (!Array.isArray(invoice.lignes) || !invoice.lignes.length) issues.push('Lignes de facturation détaillées requises');
-  else issues.push('Ventilation de TVA et unités normalisées à confirmer');
-  if (!invoice.date || !invoice.echeance) issues.push('Dates et échéance requises');
-  if (invoice.type_facture !== 'Facture libre') issues.push('Cas spécifique du BTP non encore pris en charge');
-  if (invoice.statut === 'Brouillon') issues.push('Facture non finalisée');
-  issues.push('Connexion individuelle à la plateforme et validation réglementaire nécessaires');
-  return issues;
-}
-// Manual connection to an existing SUPER PDP sandbox account. Secrets are sent only to the backend.
-function bpElectronicConnectModal(){
-  var body='<p>Connectez une entreprise fictive de votre compte SUPER PDP. Cette interface n’active aucun envoi réel.</p>'
-    +'<div style="display:grid;gap:12px;margin:16px 0"><label>Entreprise de test<select id="bp-ec-company" class="form-control"><option>Burger Queen</option><option>Tricatel</option></select></label>'
-    +'<label>Client ID<input id="bp-ec-id" class="form-control" autocomplete="off" spellcheck="false" maxlength="200"></label>'
-    +'<label>Client secret<input id="bp-ec-secret" type="password" class="form-control" autocomplete="new-password" spellcheck="false" maxlength="4096"></label>'
-    +'<label><input id="bp-ec-confirm" type="checkbox"> Je confirme que ces identifiants sont exclusivement ceux du bac à sable.</label></div>'
-    +'<p id="bp-ec-status" role="status" style="white-space:pre-wrap"></p><div style="display:flex;flex-wrap:wrap;gap:8px">'
-    +'<button class="btn btn-primary" onclick="bpElectronicConnectAction(\'connect\')">Connecter</button>'
-    +'<button class="btn btn-secondary" onclick="bpElectronicConnectAction(\'list\')">Actualiser les flux</button>'
-    +'<button class="btn btn-secondary" onclick="bpElectronicConnectAction(\'disconnect\')">Déconnecter</button></div>';
-  modal('Connexion SUPER PDP — Sandbox',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
-  bpElectronicConnectAction('status');
-}
-async function bpElectronicConnectAction(action){
-  var status=document.getElementById('bp-ec-status');if(!status||status.dataset.busy==='1')return;
-  var body={action:action};
-  if(action==='connect'){
-    var c=document.getElementById('bp-ec-confirm'),id=document.getElementById('bp-ec-id'),secret=document.getElementById('bp-ec-secret');
-    if(!c.checked||!id.value.trim()||!secret.value){status.textContent='Renseignez les identifiants sandbox et confirmez leur utilisation.';return;}
-    body.company=document.getElementById('bp-ec-company').value;body.client_id=id.value.trim();body.client_secret=secret.value;body.confirm='SANDBOX_ONLY';secret.value='';id.value='';
-  }
-  status.dataset.busy='1';status.textContent='Connexion en cours…';
-  try{
-    var response=await SB.functions.invoke('einvoice-manual-connect',{body:body});
-    if(response.error||!response.data||!response.data.ok){
-      var errorData=response.data;try{if(!errorData&&response.error?.context?.json)errorData=await response.error.context.json();}catch(e){}
-      status.textContent='Opération non confirmée : '+(errorData?.error||'Vérifiez votre connexion BatiPilot et les identifiants.');return;
-    }
-    var data=response.data;
-    status.textContent=data.connected?'Connexion enregistrée : '+data.company+(data.returned_counts?'\nFactures retournées par les requêtes entrantes / sortantes (10 max) : '+data.returned_counts.in+' / '+data.returned_counts.out:'\nActualisez les flux pour vérifier la connexion.'):'Aucune connexion enregistrée.';
-  }catch(e){status.textContent='Service indisponible. Réessayez la consultation.';}
-  finally{delete body.client_secret;delete status.dataset.busy;}
-}
-
 // Electronic invoicing, production account + secure server-side draft processing.
 async function bpEInvoke(functionName,body){
   const r=await SB.functions.invoke(functionName,{body});
@@ -6581,15 +6529,15 @@ function bpEError(result){
 function bpEDownload(bytes,mime,name){
   const url=URL.createObjectURL(new Blob([bytes],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function bpEProductionModal(){
-  const body='<div class="alert alert-info"><div><strong>Compte réel SUPER PDP</strong><br>Créez une application confidentielle pour votre entreprise dans votre compte SUPER PDP, puis renseignez ses identifiants. Les frais éventuels sont ceux de votre contrat API.</div></div>'
+function bpEProductionModal(initialAction){
+  const body='<div class="alert alert-info"><div><strong>Connecter ma plateforme</strong><br>Renseignez les identifiants de votre entreprise depuis votre espace SUPER PDP. Les éventuels frais dépendent de votre contrat.</div></div>'
     +'<div style="display:grid;gap:12px;margin:12px 0"><label>Client ID<input id="bp-ep-id" autocomplete="off" spellcheck="false" maxlength="200"></label><label>Client secret<input id="bp-ep-secret" type="password" autocomplete="new-password" maxlength="4096"></label>'
     +'<label><input id="bp-ep-confirm" type="checkbox"> J’autorise BatiPilot à accéder à mon compte API de production et j’accepte les conditions tarifaires de mon prestataire.</label></div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" onclick="bpEProductionAction(\'connect\')">Connecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'disconnect\')">Déconnecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'in\')">Factures reçues</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'out\')">Factures émises</button></div>'
     +'<p id="bp-ep-status" role="status" style="white-space:pre-wrap;margin:12px 0"></p><div id="bp-ep-list" style="overflow:auto;max-height:300px"></div>'
     +'<div style="margin-top:16px"><label>SIREN du destinataire<input id="bp-ep-siren" inputmode="numeric" maxlength="9"></label> <button class="btn btn-secondary" onclick="bpEProductionAction(\'directory\')">Rechercher l’adresse de facturation</button></div>';
-  modal('SUPER PDP — production',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
-  bpEProductionAction('status');
+  modal(initialAction==='in'?'Factures reçues':initialAction==='out'?'Factures émises':'Connexion SUPER PDP',body,'<button class="btn btn-secondary" onclick="bpElectronicInvoicePanel()">Retour</button>',true);
+  bpEProductionAction(initialAction==='in'||initialAction==='out'?initialAction:'status');
 }
 async function bpEProductionAction(action,id){
   const status=document.getElementById('bp-ep-status'),list=document.getElementById('bp-ep-list');if(!status||status.dataset.busy==='1')return;
@@ -6679,22 +6627,29 @@ function bpEReportingModal(invoiceId){
 }
 
 function bpElectronicInvoicePanel(){
-  var fcs = D.factures_client || [];
-  var drafts = fcs.filter(function(f){return f.statut === 'Brouillon';}).length;
-  var unlinked = fcs.filter(function(f){return !f.client_id || !(D.clients || []).some(function(c){return c.id === f.client_id && c.user_id === f.user_id;});}).length;
-  var specific = fcs.filter(function(f){return f.type_facture !== 'Facture libre';}).length;
-  var body = '<div class="alert alert-info"><div><strong>Facturation électronique</strong><br>Connexion de production, flux, UBL B2B et e-reporting B2C. Recette réelle à effectuer ; les cas spécifiques non couverts sont indiqués.</div></div>'
-    + '<p style="margin:12px 0">Connectez votre compte SUPER PDP puis sélectionnez une facture pour la préparer. Les contrôles locaux ne remplacent pas la validation réglementaire.</p>'
-    + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0">'
-    + '<div class="card"><strong>'+fcs.length+'</strong><br>Factures</div><div class="card"><strong>'+drafts+'</strong><br>Brouillons</div><div class="card"><strong>'+unlinked+'</strong><br>Clients à lier</div><div class="card"><strong>'+specific+'</strong><br>Cas spécifiques</div></div>'
-    + '<p style="font-weight:700">Contrôles préliminaires</p>';
-  var unique = new Set();
-  fcs.forEach(function(f){bpElectronicInvoiceReadiness(f,D.settings || {},D.clients || []).forEach(function(issue){unique.add(issue);});});
-  if (!fcs.length) unique.add('Aucune facture à examiner');
-  body += '<ul style="padding-left:22px;margin:12px 0">'+Array.from(unique).map(function(issue){return '<li>'+issue+'</li>';}).join('')+'</ul>'
-    + '<p><button class="btn btn-primary btn-sm" onclick="bpEProductionModal()">SUPER PDP — connexion et flux de production</button> <button class="btn btn-secondary btn-sm" onclick="bpElectronicConnectModal()">Bac à sable</button></p>'
-    + '<p><a class="btn btn-secondary btn-sm" href="einvoicing/demo.html" target="_blank" rel="noopener noreferrer">Ouvrir la démonstration fictive UBL</a></p>';
-  modal('Facturation électronique — préparation',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+  const all=(D.factures_client||[]).filter(f=>/^[a-f0-9-]{36}$/i.test(f.id||''));
+  const options=all.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.numero||'Sans numéro')+' — '+esc(f.client||'Client')+' · '+esc(f.statut||'Brouillon')+'</option>').join('');
+  const tile=(title,desc,action)=>'<button type="button" class="btn btn-secondary" style="width:100%;height:auto;min-height:64px;white-space:normal;display:block;text-align:left;padding:14px" onclick="'+action+'"><strong>'+title+'</strong><span style="display:block;font-size:12px;font-weight:400;margin-top:4px;line-height:1.45">'+desc+'</span></button>';
+  const body='<div class="card" style="margin-bottom:16px"><strong>Plateforme agréée · SUPER PDP</strong><p id="bp-electronic-status" role="status" style="margin:8px 0;white-space:pre-wrap">Vérification de la connexion…</p><button id="bp-electronic-connect" class="btn btn-primary w-full" onclick="bpEProductionModal()">Connecter ma plateforme de facturation</button></div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px">'
+    +tile('Factures reçues','Consulter et télécharger les factures fournisseurs.',"bpEProductionModal('in')".replace(/"/g,'&quot;'))
+    +tile('Factures émises','Consulter les dépôts et leur statut.',"bpEProductionModal('out')".replace(/"/g,'&quot;'))
+    +'</div><div class="card" style="margin-top:16px"><strong>Mes factures clients</strong><p style="font-size:13px;margin:8px 0">Sélectionnez une facture pour la préparer ou effectuer une déclaration fiscale.</p>'
+    +(all.length?'<label>Facture<select id="bp-electronic-invoice"><option value="">Choisir une facture</option>'+options+'</select></label><div style="display:grid;gap:8px;margin-top:12px"><button class="btn btn-primary" onclick="bpElectronicOpenInvoice(false)">Préparer / émettre une facture</button><button class="btn btn-secondary" onclick="bpElectronicOpenInvoice(true)">Déclarer une vente ou un encaissement</button></div>':'<p class="td-muted">Aucune facture client enregistrée.</p><button class="btn btn-primary w-full" onclick="modalFactureClientCreate(null,null)">Créer une facture</button>')+'</div>'
+    +'<p style="font-size:12px;margin:12px 0;line-height:1.5" class="td-muted">Les dépôts réels nécessitent un compte SUPER PDP autorisé. L’intégration n’a pas encore été testée avec un compte réel. Les cas pris en charge sont précisés lors de la préparation.</p>';
+  modal('Facturation électronique',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+  const status=document.getElementById('bp-electronic-status'),button=document.getElementById('bp-electronic-connect');
+  bpEInvoke('einvoice-production-connect',{action:'status'}).then(r=>{
+    if(!status.isConnected)return;
+    if(!r.ok){status.textContent='Statut indisponible. '+bpEError(r);return;}
+    status.textContent=r.connected?'Compte enregistré : '+r.company+' — '+r.siren+'. Consultez les flux pour vérifier l’accès.':'Aucune plateforme connectée.';
+    if(r.connected)button.textContent='Gérer ma connexion';
+  }).catch(()=>{if(status.isConnected)status.textContent='Impossible de vérifier le statut de connexion.';});
+}
+function bpElectronicOpenInvoice(reporting){
+  const id=document.getElementById('bp-electronic-invoice')?.value;
+  if(!id){toast('Sélectionnez une facture.','error');return;}
+  if(reporting)bpEReportingModal(id);else bpEIssueModal(id);
 }
 
 function pgFacturation() {
@@ -6719,7 +6674,7 @@ function pgFacturation() {
     + (enRetard ? '<div class="kpi-card red"><div class="kpi-icon">🔴</div><div class="kpi-label">En retard</div><div class="kpi-value">' + enRetard + '</div><div class="kpi-sub">À relancer</div></div>' : '')
     + '</div>';
 
-  kpis += '<div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>Facturation électronique</strong><br><span class="td-muted">Connexion, émission, réception et e-reporting via SUPER PDP (recette réelle à effectuer)</span></div><button class="btn btn-secondary btn-sm" onclick="bpElectronicInvoicePanel()">Ouvrir le module</button></div>';
+  kpis += '<div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>Facturation électronique</strong><br><span class="td-muted">Factures clients, fournisseurs et déclarations fiscales via SUPER PDP</span></div><button class="btn btn-secondary btn-sm" onclick="bpElectronicInvoicePanel()">Gérer mes factures électroniques</button></div>';
   if (!fcs.length) {
     setContent(kpis + '<div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-title">Aucune facture client</div>'
       + '<p class="empty-desc">Créez une facture depuis un devis accepté ou librement.</p>'
@@ -6749,7 +6704,7 @@ function pgFacturation() {
       + '<td><span class="badge ' + (statBadge[f.statut]||'badge-gray') + '">' + (f.statut||'Brouillon') + '</span></td>'
       + '<td>'
         + '<button class="btn btn-ghost btn-sm" onclick="previewFactureClient(\'' + f.id + '\')" title="Aperçu">👁</button>'
-        + (/^[a-f0-9-]{36}$/i.test(f.id||'') ? '<button class="btn btn-ghost btn-sm" onclick="bpEIssueModal(\'' + f.id + '\')" title="Facturation électronique">UBL</button>' : '')
+        + (/^[a-f0-9-]{36}$/i.test(f.id||'') ? '<button class="btn btn-ghost btn-sm" onclick="bpEIssueModal(\'' + f.id + '\')" title="Facturation électronique">Électronique</button>' : '')
         + (/^[a-f0-9-]{36}$/i.test(f.id||'') ? '<button class="btn btn-ghost btn-sm" onclick="bpEReportingModal(\'' + f.id + '\')" title="E-reporting B2C">E-reporting</button>' : '')
         + '<button class="btn btn-ghost btn-sm" onclick="printFactureClient(\'' + f.id + '\')" title="Imprimer">🖨</button>'
         + (f.statut !== 'Payée' && f.statut !== 'Annulée' ? '<button class="btn btn-ghost btn-sm" onclick="modalReglement(\'' + f.id + '\')" title="Enregistrer règlement">💶</button>' : '')
