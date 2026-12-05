@@ -6566,13 +6566,85 @@ async function bpElectronicConnectAction(action){
   finally{delete body.client_secret;delete status.dataset.busy;}
 }
 
+// Electronic invoicing, production account + secure server-side draft processing.
+async function bpEInvoke(functionName,body){
+  const r=await SB.functions.invoke(functionName,{body});
+  if(r.error){let detail=r.data;try{if(!detail&&r.error.context?.json)detail=await r.error.context.json();}catch(e){}
+    return detail||{ok:false,error:'SERVICE_INDISPONIBLE'};}
+  return r.data||{ok:false,error:'REPONSE_INVALIDE'};
+}
+function bpEError(result){
+  return [result.error||'Opération non confirmée',result.stage?'Étape : '+result.stage:'',Array.isArray(result.issues)?result.issues.join(', '):'',result.do_not_retry?'Ne pas répéter le dépôt. Consulter son statut et SUPER PDP.':''].filter(Boolean).join('\n');
+}
+function bpEDownload(bytes,mime,name){
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function bpEProductionModal(){
+  const body='<div class="alert alert-info"><div><strong>Compte réel SUPER PDP</strong><br>Créez une application confidentielle pour votre entreprise dans votre compte SUPER PDP, puis renseignez ses identifiants. Les frais éventuels sont ceux de votre contrat API.</div></div>'
+    +'<div style="display:grid;gap:12px;margin:12px 0"><label>Client ID<input id="bp-ep-id" autocomplete="off" spellcheck="false" maxlength="200"></label><label>Client secret<input id="bp-ep-secret" type="password" autocomplete="new-password" maxlength="4096"></label>'
+    +'<label><input id="bp-ep-confirm" type="checkbox"> J’autorise BatiPilot à accéder à mon compte API de production et j’accepte les conditions tarifaires de mon prestataire.</label></div>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" onclick="bpEProductionAction(\'connect\')">Connecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'disconnect\')">Déconnecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'in\')">Factures reçues</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'out\')">Factures émises</button></div>'
+    +'<p id="bp-ep-status" role="status" style="white-space:pre-wrap;margin:12px 0"></p><div id="bp-ep-list" style="overflow:auto;max-height:300px"></div>'
+    +'<div style="margin-top:16px"><label>SIREN du destinataire<input id="bp-ep-siren" inputmode="numeric" maxlength="9"></label> <button class="btn btn-secondary" onclick="bpEProductionAction(\'directory\')">Rechercher l’adresse de facturation</button></div>';
+  modal('SUPER PDP — production',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+  bpEProductionAction('status');
+}
+async function bpEProductionAction(action,id){
+  const status=document.getElementById('bp-ep-status'),list=document.getElementById('bp-ep-list');if(!status||status.dataset.busy==='1')return;
+  const body={action:action};
+  if(action==='connect'){
+    const a=document.getElementById('bp-ep-id'),b=document.getElementById('bp-ep-secret'),c=document.getElementById('bp-ep-confirm');
+    if(!a.value.trim()||!b.value||!c.checked){status.textContent='Identifiants et autorisation requis.';return;}
+    body.client_id=a.value.trim();body.client_secret=b.value;body.confirm='PRODUCTION_API_ACCOUNT';a.value='';b.value='';
+  }
+  if(action==='disconnect'&&!confirm('Supprimer les identifiants SUPER PDP enregistrés dans BatiPilot ?'))return;
+  if(action==='in'||action==='out'){body.action='list';body.direction=action;}
+  if(action==='download')body.invoice_id=id;
+  if(action==='directory')body.siren=document.getElementById('bp-ep-siren').value.trim();
+  status.dataset.busy='1';status.textContent='Requête en cours…';if(action!=='download')list.replaceChildren();
+  try{
+    const r=await bpEInvoke('einvoice-production-connect',body);
+    if(!r.ok){status.textContent=bpEError(r);return;}
+    if(action==='download'){const bytes=Uint8Array.from(atob(r.file_base64),x=>x.charCodeAt(0));bpEDownload(bytes,r.mime,r.filename);status.textContent='Original récupéré.';return;}
+    if(action==='directory'){status.textContent=r.entries.length?r.entries.map(x=>x.addressing_identifier).join('\n'):'Aucune adresse retournée.';return;}
+    status.textContent=r.connected?'Compte enregistré : '+r.company+' — '+r.siren+(r.live_connection_not_checked?' (actualisez les flux pour tester l’accès)':''):'Aucune connexion enregistrée.';
+    if(Array.isArray(r.items)){
+      status.textContent+='\n'+r.items.length+' facture(s) retournée(s)'+(r.has_more?' — résultats partiels':'')+'.';
+      for(const row of r.items){const box=document.createElement('div');box.className='card';box.style.margin='6px 0';const t=document.createElement('p');t.textContent=[row.external_id||('Dépôt '+row.id),row.created_at||'',row.status||'Statut non communiqué'].join(' · ');box.append(t);const b=document.createElement('button');b.className='btn btn-secondary btn-sm';b.textContent='Télécharger l’original';b.onclick=()=>bpEProductionAction('download',row.id);box.append(b);list.append(box);}
+    }
+  }catch(e){status.textContent='Service indisponible.';}finally{delete body.client_secret;delete status.dataset.busy;}
+}
+function bpEIssueModal(invoiceId){
+  const f=(D.factures_client||[]).find(x=>x.id===invoiceId);if(!f)return;
+  const clients=(D.clients||[]).filter(c=>c.id&&c.siret);
+  const options=clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nom)+' — '+esc(c.siret)+'</option>').join('');
+  const rates=[0,5.5,10,20];
+  const lines=(f.lignes||[]).map((l,i)=>'<div class="card" style="margin:8px 0"><strong>'+esc(l.desc||'Ligne '+(i+1))+'</strong><div>'+esc(String(l.qte||''))+' × '+esc(String(l.pu||''))+' €</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Unité<select id="bp-ei-unit-'+i+'"><option value="">Choisir</option><option value="C62">Unité / forfait</option><option value="MTK">m²</option><option value="MTR">m</option><option value="MTQ">m³</option><option value="HUR">Heure</option><option value="DAY">Jour</option><option value="KGM">kg</option><option value="LTR">Litre</option></select></label><label>TVA<select id="bp-ei-vat-'+i+'"><option value="">Choisir</option>'+rates.map(v=>'<option value="'+v+'">'+v+' %</option>').join('')+'</select></label></div></div>').join('');
+  const input=(key,label,value='')=>'<label>'+label+'<input id="bp-ei-'+key+'" value="'+esc(value)+'"></label>';
+  const body='<p><strong>'+esc(f.numero)+'</strong> — '+eur(f.total_ttc)+' TTC</p><p id="bp-ei-status" role="status" style="white-space:pre-wrap"></p><div id="bp-ei-fields" style="display:grid;gap:10px">'
+   +'<p>La transmission est réservée aux brouillons B2B ordinaires non réglés, avec lignes détaillées. Acompte, situation, solde, avoir : parcours spécifique non disponible ici.</p><label>Client professionnel<select id="bp-ei-client"><option value="">Sélectionner le client exact</option>'+options+'</select></label><label><input id="bp-ei-identity" type="checkbox"> Je confirme que ce client correspond bien au destinataire de la facture.</label>'
+   +input('street','Adresse de l’émetteur',D.settings?.adresse||'')+input('city','Ville de l’émetteur')+input('postal','Code postal de l’émetteur')+input('form','Forme juridique (si applicable)')+input('sr','Adresse électronique émetteur (identifiant sans 0225:)')+input('br','Adresse électronique client (identifiant sans 0225:)')+input('bvat','N° TVA client (obligatoire en autoliquidation)')
+   +'<label>Nature de l’opération<select id="bp-ei-framework"><option value="S1">Prestations de services</option><option value="B1">Livraisons de biens</option><option value="M1">Mixte</option></select></label><label>Traitement TVA<select id="bp-ei-tax"><option value="STANDARD">TVA normale</option><option value="FR_BTP_REVERSE_CHARGE">Autoliquidation sous-traitance BTP</option></select></label><label><input id="bp-ei-ae" type="checkbox"> Je confirme, si sélectionnée, l’éligibilité de cette opération à l’autoliquidation.</label>'
+   +lines+input('terms','Conditions de paiement')+input('late','Pénalités de retard')+input('fee','Indemnité de recouvrement')+input('discount','Escompte')
+   +'<button class="btn btn-primary" id="bp-ei-preview">Préparer le XML</button><button class="btn btn-secondary" id="bp-ei-download" disabled>Télécharger le XML</button><label><input type="checkbox" id="bp-ei-send-confirm"> Je confirme le numéro et les mentions, l’absence d’émission électronique antérieure et l’acceptation des frais du prestataire.</label><button class="btn btn-primary" id="bp-ei-send" disabled>Émettre définitivement via SUPER PDP</button></div>';
+  modal('Émettre une facture électronique',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+  const $e=k=>document.getElementById('bp-ei-'+k),status=$e('status');let preview=null,busy=false;
+  const read=()=>({invoice_id:f.id,client_id:$e('client').value,confirm_identity:$e('identity').checked,seller_street:$e('street').value,seller_city:$e('city').value,seller_postal:$e('postal').value,seller_legal_form:$e('form').value,seller_routing:$e('sr').value,buyer_routing:$e('br').value,buyer_vat:$e('bvat').value,billing_framework:$e('framework').value,tax_treatment:$e('tax').value,reverse_charge_confirmed:$e('ae').checked,line_tax:(f.lignes||[]).map((l,i)=>({unitCode:$e('unit-'+i).value,vatRate:$e('vat-'+i).value===''?null:Number($e('vat-'+i).value)})),payment_terms:$e('terms').value,late_terms:$e('late').value,recovery_terms:$e('fee').value,discount_terms:$e('discount').value});
+  const unlock=()=>{$e('download').disabled=!preview;$e('send').disabled=!preview||preview.existing===true||!preview.payload_sha256;};
+  $e('fields').addEventListener('change',ev=>{if(ev.target.id==='bp-ei-send-confirm')return;preview=null;unlock();});
+  $e('preview').onclick=async()=>{if(busy)return;busy=true;preview=null;unlock();status.textContent='Préparation…';try{const data=read();if(data.line_tax.some(x=>x.vatRate===null)){status.textContent='Choisissez un taux de TVA pour chaque ligne.';return;}const r=await bpEInvoke('einvoice-issue',{...data,action:'preview'});if(!r.ok){status.textContent=bpEError(r);return;}preview=r;status.textContent=r.existing?'Document archivé : '+r.state:'XML généré : '+r.number+' — validation réglementaire au dépôt.';unlock();}catch(e){status.textContent='Préparation indisponible.';}finally{busy=false;}};
+  $e('download').onclick=()=>{if(preview?.xml)bpEDownload(preview.xml,'application/xml','facture-electronique.xml');};
+  $e('send').onclick=async()=>{if(busy||!preview||preview.existing||!$e('send-confirm').checked)return;if(!confirm('Émettre définitivement cette facture en production ? Cette action peut être facturée et ne peut pas être annulée.'))return;busy=true;$e('send').disabled=true;status.textContent='Validation et dépôt…';try{const r=await bpEInvoke('einvoice-issue',{...read(),action:'submit',payload_sha256:preview.payload_sha256,confirm:'EMIT_PRODUCTION_AND_ACCEPT_PROVIDER_FEES'});preview=null;unlock();if(!r.ok){status.textContent=bpEError(r);return;}status.textContent='Dépôt enregistré : '+r.provider_document_id+' — réception non encore confirmée.';const local=(D.factures_client||[]).find(x=>x.id===f.id);if(local)local.statut='Envoyée';}catch(e){preview=null;unlock();status.textContent='Transmission non confirmée. Ne pas répéter avant vérification du statut.';}finally{busy=false;}};
+  bpEInvoke('einvoice-issue',{action:'status',invoice_id:f.id}).then(r=>{if(!r.ok){status.textContent=bpEError(r);return;}if(r.existing){status.textContent='Transmission : '+r.state+(r.provider_document_id?' — dépôt '+r.provider_document_id:'')+'. Réémission bloquée.';$e('send').disabled=true;$e('preview').onclick=async()=>{const doc=await bpEInvoke('einvoice-issue',{action:'preview',invoice_id:f.id});if(doc.ok&&doc.xml){preview=doc;unlock();}else status.textContent=bpEError(doc);};}});
+}
+
 function bpElectronicInvoicePanel(){
   var fcs = D.factures_client || [];
   var drafts = fcs.filter(function(f){return f.statut === 'Brouillon';}).length;
   var unlinked = fcs.filter(function(f){return !f.client_id || !(D.clients || []).some(function(c){return c.id === f.client_id && c.user_id === f.user_id;});}).length;
   var specific = fcs.filter(function(f){return f.type_facture !== 'Facture libre';}).length;
-  var body = '<div class="alert alert-info"><div><strong>Module en développement</strong><br>Raccordement de test validé. Aucun envoi réel depuis BatiPilot.</div></div>'
-    + '<p style="margin:12px 0">Ce diagnostic local prépare les données nécessaires à la réforme. Il ne valide pas la conformité d’une facture.</p>'
+  var body = '<div class="alert alert-info"><div><strong>Facturation électronique</strong><br>Connexion de production, consultation des flux et dépôt B2B standard disponibles. Les cas spécifiques non couverts sont indiqués.</div></div>'
+    + '<p style="margin:12px 0">Connectez votre compte SUPER PDP puis sélectionnez une facture pour la préparer. Les contrôles locaux ne remplacent pas la validation réglementaire.</p>'
     + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0">'
     + '<div class="card"><strong>'+fcs.length+'</strong><br>Factures</div><div class="card"><strong>'+drafts+'</strong><br>Brouillons</div><div class="card"><strong>'+unlinked+'</strong><br>Clients à lier</div><div class="card"><strong>'+specific+'</strong><br>Cas spécifiques</div></div>'
     + '<p style="font-weight:700">Contrôles préliminaires</p>';
@@ -6580,7 +6652,7 @@ function bpElectronicInvoicePanel(){
   fcs.forEach(function(f){bpElectronicInvoiceReadiness(f,D.settings || {},D.clients || []).forEach(function(issue){unique.add(issue);});});
   if (!fcs.length) unique.add('Aucune facture à examiner');
   body += '<ul style="padding-left:22px;margin:12px 0">'+Array.from(unique).map(function(issue){return '<li>'+issue+'</li>';}).join('')+'</ul>'
-    + '<p><button class="btn btn-primary btn-sm" onclick="bpElectronicConnectModal()">Connecter SUPER PDP (sandbox)</button></p>'
+    + '<p><button class="btn btn-primary btn-sm" onclick="bpEProductionModal()">SUPER PDP — connexion et flux de production</button> <button class="btn btn-secondary btn-sm" onclick="bpElectronicConnectModal()">Bac à sable</button></p>'
     + '<p><a class="btn btn-secondary btn-sm" href="einvoicing/demo.html" target="_blank" rel="noopener noreferrer">Ouvrir la démonstration fictive UBL</a></p>';
   modal('Facturation électronique — préparation',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
 }
@@ -6607,7 +6679,7 @@ function pgFacturation() {
     + (enRetard ? '<div class="kpi-card red"><div class="kpi-icon">🔴</div><div class="kpi-label">En retard</div><div class="kpi-value">' + enRetard + '</div><div class="kpi-sub">À relancer</div></div>' : '')
     + '</div>';
 
-  kpis += '<div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>Facturation électronique</strong><br><span class="td-muted">Préparation en cours — aucun envoi réel activé</span></div><button class="btn btn-secondary btn-sm" onclick="bpElectronicInvoicePanel()">Ouvrir le diagnostic</button></div>';
+  kpis += '<div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>Facturation électronique</strong><br><span class="td-muted">Connexion, émission et réception via SUPER PDP (recette réelle à effectuer)</span></div><button class="btn btn-secondary btn-sm" onclick="bpElectronicInvoicePanel()">Ouvrir le module</button></div>';
   if (!fcs.length) {
     setContent(kpis + '<div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-title">Aucune facture client</div>'
       + '<p class="empty-desc">Créez une facture depuis un devis accepté ou librement.</p>'
@@ -6637,6 +6709,7 @@ function pgFacturation() {
       + '<td><span class="badge ' + (statBadge[f.statut]||'badge-gray') + '">' + (f.statut||'Brouillon') + '</span></td>'
       + '<td>'
         + '<button class="btn btn-ghost btn-sm" onclick="previewFactureClient(\'' + f.id + '\')" title="Aperçu">👁</button>'
+        + (/^[a-f0-9-]{36}$/i.test(f.id||'') ? '<button class="btn btn-ghost btn-sm" onclick="bpEIssueModal(\'' + f.id + '\')" title="Facturation électronique">UBL</button>' : '')
         + '<button class="btn btn-ghost btn-sm" onclick="printFactureClient(\'' + f.id + '\')" title="Imprimer">🖨</button>'
         + (f.statut !== 'Payée' && f.statut !== 'Annulée' ? '<button class="btn btn-ghost btn-sm" onclick="modalReglement(\'' + f.id + '\')" title="Enregistrer règlement">💶</button>' : '')
         + (retard ? '<button class="btn btn-ghost btn-sm" style="color:var(--warning)" onclick="envoyerRelance(\'' + f.id + '\')" title="Envoyer relance">📨</button>' : '')
