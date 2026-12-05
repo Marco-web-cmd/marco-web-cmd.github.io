@@ -10,14 +10,14 @@ export function mapBatiPilotInvoice({invoice,settings,client,snapshot}={}){
  if(!Array.isArray(invoice.lignes)||!invoice.lignes.length||!Array.isArray(snapshot.lineTax)||snapshot.lineTax.length!==invoice.lignes.length)return fail("EXPLICIT_LINES_AND_TAX_REQUIRED");
  if(!Array.isArray(invoice.reglements)||invoice.reglements.length||Number(invoice.acompte)!==0)return fail("PAYMENT_CASE_NOT_SUPPORTED");
  if(invoice.statut==="Brouillon"||snapshot.finalized!==true)return fail("NOT_FINALIZED");
- if(invoice.type_facture!=="Facture libre")return fail("SPECIAL_INVOICE_NOT_SUPPORTED");
+ if(invoice.type_facture!=="Facture libre"&&(!["Acompte","Situation"].includes(invoice.type_facture)||snapshot.incrementalAmountConfirmed!==true))return fail("SPECIAL_INVOICE_NOT_SUPPORTED");
  const seller={...snapshot.seller,id:settings.user_id,name:settings.company,siret:settings.siret,vatNumber:settings.tva_num};
  const buyer={...snapshot.buyer,id:client.id,name:client.nom,siret:client.siret,street:client.adresse,city:client.ville,postalCode:client.code_postal};
  const normalized={seller,buyer,invoice:{
   number:invoice.numero,date:invoice.date,dueDate:invoice.echeance,type:invoice.type_facture,clientId:client.id,currency:"EUR",finalized:true,billingFramework:snapshot.billingFramework,
   paymentTerms:snapshot.paymentTerms,latePaymentTerms:snapshot.latePaymentTerms,recoveryFeeTerms:snapshot.recoveryFeeTerms,earlyPaymentDiscountTerms:snapshot.earlyPaymentDiscountTerms,
   buyerReference:snapshot.buyerReference,orderReference:snapshot.orderReference,
-  taxTreatment:snapshot.taxTreatment,reverseChargeEligibilityConfirmed:snapshot.reverseChargeEligibilityConfirmed,
+  taxTreatment:snapshot.taxTreatment,reverseChargeEligibilityConfirmed:snapshot.reverseChargeEligibilityConfirmed,incrementalAmountConfirmed:snapshot.incrementalAmountConfirmed,
   totalNet:invoice.total_ht,totalVat:invoice.total_tva,totalGross:invoice.total_ttc,prepaidAmount:invoice.acompte,
   lines:invoice.lignes.map((l,i)=>({description:l?.desc,quantity:l?.qte,unitPrice:l?.pu,netAmount:l?.total,unitCode:snapshot.lineTax[i]?.unitCode,vatRate:snapshot.lineTax[i]?.vatRate,vatCategory:snapshot.lineTax[i]?.vatCategory}))
  }};
