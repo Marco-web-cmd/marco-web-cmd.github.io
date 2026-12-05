@@ -1,6 +1,7 @@
 {
-  "version": "3.0",
+  "version": "4.0",
   "release": "2026-12-05",
-  "base": "43edc1616678691b474ac6217d7d5a817fbf026f",
-  "service_worker": 27
+  "base": "69c3425a32d8cde7db61278f8cb7e330d5ec5202",
+  "service_worker": 28,
+  "scope": "public landing page"
 }
