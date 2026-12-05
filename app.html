@@ -2362,7 +2362,7 @@ function bpInvoiceSummary(rows,asOf){
  }return result;
 }
 function bpInvoicePaid(f){const sign=f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?-1:1;return Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+sign*Math.abs(bpCents(r.montant)),0)/100:(f.statut==='Payée'?sign*Math.abs(bpCents(f.total_ttc))/100:0);}
-function bpInvoiceBalance(f){return Math.max(0,bpCents(f.total_ttc)-bpCents(bpInvoicePaid(f)))/100;}
+function bpInvoiceBalance(f){return f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?0:Math.max(0,bpCents(f.total_ttc)-bpCents(bpInvoicePaid(f)))/100;}
 function bpPaymentStatus(total, payments, previous){const paid=(payments||[]).reduce((a,p)=>a+bpCents(p.montant),0);return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;}
 function bpSiteHT(c){
   if(c?.devis_ht!==null&&c?.devis_ht!==undefined&&c.devis_ht!==''&&Number.isFinite(Number(c.devis_ht)))return Number(c.devis_ht);
@@ -3506,6 +3506,7 @@ function openFicheChantier(cid){
   const dv=+c.devis||0,cm=+c.cout_mat||0,mg=bpSiteMargin(c);
   const facTotal=facs.reduce((a,f)=>a+(+f.montant||0),0);
   const facPay=facs.filter(f=>f.payee).reduce((a,f)=>a+(+f.montant||0),0);
+  const clientFin=bpInvoiceSummary((D.factures_client||[]).filter(f=>f.chantier_id===cid),today());
   const mr=bpSiteBase(c)>0?Math.round(mg/bpSiteBase(c)*100):0;
   const metrics=(D.settings.metrics||[]).filter(m=>m.label?.trim());
   // KPIs
@@ -3517,6 +3518,7 @@ function openFicheChantier(cid){
     +'<div class="kpi-card '+(mr>=20?'green':mr>=10?'orange':'red')+'"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">'+eur(mg)+'</div><div class="kpi-sub">'+mr+'% du CA</div></div>'
     +'<div class="kpi-card"><div class="kpi-label">Matériaux</div><div class="kpi-value" style="font-size:20px">'+mats.length+'</div><div class="kpi-sub">'+eur(cm)+' coût</div></div>'
     +'</div>'
+    +'<div class="kpi-grid" style="margin-bottom:12px">'+[['Facturé TTC',clientFin.gross],['Encaissé',clientFin.paid],['À encaisser',clientFin.receivable]].map(([label,n])=>'<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+eur(n/100)+'</div></div>').join('')+'</div>'
     // Barre d'avancement principale
     +'<div class="card" style="padding:16px 20px;margin-bottom:16px">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
@@ -3689,7 +3691,7 @@ async function createChantierFromDevis(dvId){
   const data={
     id:uid(),
     nom:d.ref_chantier||d.client||'Chantier '+d.numero,
-    client:d.client||'',
+    client:d.client||'',client_id:d.client_id||null,
     etat:'En cours',
     equipe:'Non assigné',
     devis:d.total_ttc||0,
@@ -4553,7 +4555,8 @@ function calNav(n){CAL.weekStart=new Date(CAL.weekStart);CAL.weekStart.setDate(C
 
 // ── FINANCES ──────────────────────────────────────
 function pgFinances(){
-  const billingShortcut = `<div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><strong>Facturation client</strong><br><span class="td-muted">Factures, règlements et facturation électronique</span></div><button type="button" class="btn btn-primary btn-sm" onclick="go('facturation')">Ouvrir la facturation</button></div>`;
+  const fs=bpInvoiceSummary(D.factures_client||[],today());
+  const billingShortcut = `<div class="kpi-grid" style="margin-bottom:12px">${[['Facturé TTC',fs.gross],['Encaissé',fs.paid],['À encaisser',fs.receivable],['En retard',fs.overdueAmount]].map(([label,n])=>`<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value">${eur(n/100)}</div></div>`).join('')}</div><div class="card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px"><div><strong>Facturation client</strong><br><span class="td-muted">Factures, règlements et facturation électronique</span></div><button type="button" class="btn btn-primary btn-sm" onclick="go('facturation')">Ouvrir la facturation</button></div>`;
   const ch=D.chantiers;
   if(!ch.length){setContent(billingShortcut+`<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">Aucune donnée</div></div>`);return;}
   // Calcul MO par chantier
@@ -4563,7 +4566,7 @@ function pgFinances(){
   const ca=ch.reduce((a,c)=>a+bpSiteBase(c),0),couts=ch.reduce((a,c)=>a+bpNumber(c.cout_mat)+bpNumber(c.cout_mo),0),marge=ca-couts,mr=ca>0?(marge/ca*100).toFixed(1):0;
   const facTotal=D.factures.reduce((a,f)=>a+(+f.montant||0),0);
   const tbody=ch.filter(c=>+c.devis>0).sort((a,b)=>+b.marge-+a.marge).map(c=>{const cm=+c.cout_mat||0,dv=+c.devis||0,mg=bpSiteMargin(c),r=bpSiteBase(c)>0?Math.round(mg/bpSiteBase(c)*100):0,bw=dv>0?Math.min(100,cm/dv*100):0;const fs=D.factures.filter(f=>f.chantier_id===c.id),fs2=fs.reduce((a,f)=>a+(+f.montant||0),0);return`<tr><td><strong>${c.nom}</strong><br><span class="td-muted text-sm">${c.client||''}</span></td><td>${etatB(c.etat)}</td><td class="td-mono">${eur(dv)}</td><td class="td-mono">${eur(cm)}<div class="progress-bar" style="margin-top:4px;width:80px"><div class="progress-fill ${bw>80?'red':''}" style="width:${bw}%"></div></div></td><td class="td-mono text-muted">${eur(fs2)}</td><td class="td-mono" style="color:${r>=20?'var(--success)':r>=10?'var(--warning)':'var(--danger)'};font-weight:700">${eur(mg)}<br><span style="font-size:11px">${r}%</span></td><td><button class="btn btn-secondary btn-sm" onclick="printFiche('${c.id}')">📄</button></td></tr>`}).join('');
-  setContent(billingShortcut+`<div class="page-header"><div class="page-title">Finances</div></div><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">CA Total</div><div class="kpi-value" style="font-size:20px">${eur(ca)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coûts Mat.</div><div class="kpi-value" style="font-size:20px">${eur(couts)}</div></div><div class="kpi-card"><div class="kpi-label">Factures achat</div><div class="kpi-value" style="font-size:20px">${eur(facTotal)}</div></div><div class="kpi-card ${+mr>=20?'green':+mr>=10?'orange':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">${eur(marge)}</div><div class="kpi-sub">${mr}%</div></div></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Chantier</th><th>État</th><th>Devis TTC</th><th>Coût Mat.</th><th>Factures</th><th>Marge</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  setContent(billingShortcut+`<div class="page-header"><div class="page-title">Finances</div></div><div class="kpi-grid"><div class="kpi-card"><div class="kpi-label">Valeur chantiers (estimée)</div><div class="kpi-value" style="font-size:20px">${eur(ca)}</div></div><div class="kpi-card orange"><div class="kpi-label">Matériaux + main-d’œuvre</div><div class="kpi-value" style="font-size:20px">${eur(couts)}</div></div><div class="kpi-card"><div class="kpi-label">Factures achat</div><div class="kpi-value" style="font-size:20px">${eur(facTotal)}</div></div><div class="kpi-card ${+mr>=20?'green':+mr>=10?'orange':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:20px">${eur(marge)}</div><div class="kpi-sub">${mr}%</div></div></div><div class="card" style="padding:0"><div class="table-wrapper" style="border:none;border-radius:var(--radius-lg)"><table><thead><tr><th>Chantier</th><th>État</th><th>Devis TTC</th><th>Coût Mat.</th><th>Factures</th><th>Marge</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
 }
 
 // ── ABONNEMENT ────────────────────────────────────
@@ -6531,7 +6534,7 @@ async function bpSaveInvoicePreferences(){
 function bpEIssueModal(invoiceId){
   const f=(D.factures_client||[]).find(x=>x.id===invoiceId);if(!f)return;
   const prefs=D.settings?.einvoice_preferences||{};
-  const clients=(D.clients||[]).filter(c=>c.id&&c.siret);
+  const clients=(D.clients||[]).filter(c=>c.id&&c.siret&&(!f.client_id||c.id===f.client_id));
   const options=clients.map(c=>'<option value="'+esc(c.id)+'"'+(f.client_id===c.id?' selected':'')+'>'+esc(c.nom)+' — '+esc(c.siret)+'</option>').join('');
   const rates=[0,5.5,10,20];
   const lines=(f.lignes||[]).map((l,i)=>'<div class="card" style="margin:8px 0"><strong>'+esc(l.desc||'Ligne '+(i+1))+'</strong><div>'+esc(String(l.qte||''))+' × '+esc(String(l.pu||''))+' €</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Unité<select id="bp-ei-unit-'+i+'"><option value="">Choisir</option><option value="C62">Unité / forfait</option><option value="MTK">m²</option><option value="MTR">m</option><option value="MTQ">m³</option><option value="HUR">Heure</option><option value="DAY">Jour</option><option value="KGM">kg</option><option value="LTR">Litre</option></select></label><label>TVA<select id="bp-ei-vat-'+i+'"><option value="">Choisir</option>'+rates.map(v=>'<option value="'+v+'">'+v+' %</option>').join('')+'</select></label></div></div>').join('');
@@ -6877,15 +6880,6 @@ async function saveFactureClient() {
   D.factures_client.unshift(res.data);
   bpBillingTab='clients';toast('Brouillon de facture créé.');
 
-  // Si devis source → proposer de le passer en "Facturé"
-  if (data.devis_id) {
-    var dv = D.devis_docs.find(function(d){ return d.id === data.devis_id; });
-    if (dv && dv.statut === 'Accepté') {
-      setTimeout(function(){
-        updateDevisStatut(dv.id, 'Facturé');
-      }, 300);
-    }
-  }
   pgFacturation();
 }
 
@@ -6897,7 +6891,7 @@ async function modalFactureClientEdit(fcId) {
     return '<option value="' + c.id + '"' + (c.id === f.chantier_id ? ' selected' : '') + '>' + c.nom + '</option>';
   }).join('');
 
-  var statOpts = ['Brouillon','Envoyée','Partiellement payée','Payée','Annulée'].map(function(s){
+  var statOpts = (f.statut==='Brouillon'?['Brouillon','Envoyée','Annulée']:[f.statut]).map(function(s){
     return '<option' + (f.statut === s ? ' selected' : '') + '>' + s + '</option>';
   }).join('');
 
@@ -6938,6 +6932,7 @@ async function updateFactureClient(fcId) {
   };
   const previous=(D.factures_client||[]).find(f=>f.id===fcId);
   if(!previous)return;
+  if(previous.statut==='Brouillon'&&!['Brouillon','Envoyée','Annulée'].includes(updates.statut)){toast('Enregistrez les règlements depuis la facture.','error');return;}if(previous.statut!=='Brouillon'){const protectedKeys=['numero','date','client','chantier_id','objet','total_ttc','statut'];if(protectedKeys.some(k=>k==='total_ttc'?bpCents(updates[k])!==bpCents(previous[k]):String(updates[k]||'')!==String(previous[k]||''))){toast('Une facture émise ne peut plus être modifiée ici.','error');return;}}
   const selectedClient=bpKnownClient('bp-fce-client',updates.client);if(!selectedClient&&bpHasClientName(updates.client)&&previous.statut==='Brouillon'){toast('Sélectionnez le client enregistré.','error');return;}if(previous.statut==='Brouillon')updates.client_id=selectedClient?.id||null;else if(previous.client!==updates.client){toast('Le client d’une facture émise ne peut pas être modifié ici.','error');return;}
   if(!updates.numero||!updates.client||!updates.date||updates.total_ttc<=0){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
   if(bpCents(updates.total_ttc)!==bpCents(previous.total_ttc)){
@@ -6962,9 +6957,9 @@ async function deleteFactureClient(fcId) { deleteFactureClientSafe(fcId); }
 function modalReglement(fcId) {
   var f = (D.factures_client||[]).find(function(x){ return x.id === fcId; });
   if (!f) return;
+  if(!['Envoyée','Partiellement payée'].includes(f.statut)||bpInvoiceBalance(f)<=0){toast('Seule une facture émise avec un solde restant peut recevoir un règlement.','error');return;}
   var reglements = f.reglements || [];
-  var totalRegle = reglements.reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-  var reste = (+f.total_ttc||0) - totalRegle;
+  var reste=bpInvoiceBalance(f);
 
   var historiqueH = reglements.length
     ? '<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px">Règlements précédents</div>'
@@ -6997,9 +6992,10 @@ async function saveReglement(fcId) {
   var f = (D.factures_client||[]).find(function(x){ return x.id === fcId; });
   if (!f) return;
 
+  if(!['Envoyée','Partiellement payée'].includes(f.statut)||bpInvoiceBalance(f)<=0){toast('Facture non éligible au règlement.','error');return;}
   var montant = +($('rg-montant')||{value:0}).value || 0;
   if (!Number.isFinite(montant)||bpCents(montant)<=0) { toast('Saisissez un montant positif.', 'error'); return; }
-  if(bpCents(montant)>bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0)){toast('Le règlement dépasse le solde restant. Vérifiez le montant.','error');return;}
+  if(bpCents(montant)>bpCents(bpInvoiceBalance(f))){toast('Le règlement dépasse le solde restant. Vérifiez le montant.','error');return;}
 
   var newReg = {
     date:    ($('rg-date')||{value:today()}).value,
@@ -7451,15 +7447,16 @@ function delStockSafe(id) {
 function delClientSafe(id) {
   var cl = D.clients.find(function(c){ return c.id === id; });
   if (!cl) return;
-  var chantiers = D.chantiers.filter(function(c){ return c.client === cl.nom; });
+  var chantiers = D.chantiers.filter(c=>c.client_id===id||(!c.client_id&&c.client===cl.nom));
+  if(chantiers.length||(D.devis_docs||[]).some(d=>d.client_id===id||(!d.client_id&&d.client===cl.nom))||(D.factures_client||[]).some(f=>f.client_id===id||(!f.client_id&&f.client===cl.nom))){toast('Client lié à des documents ou chantiers : conservation nécessaire.','error');return;}
   confirmDelete({
     title: '🗑️ Supprimer le client ?',
     label: cl.nom,
     icon: '👤',
     warning: chantiers.length ? '⚠️ Ce client est associé à ' + chantiers.length + ' chantier(s).' : null,
     onConfirm: async function() {
-      D.clients = D.clients.filter(function(c){ return c.id !== id; });
-      await del('clients', id);
+      const res=await SB.from('clients').delete().eq('id',id).eq('user_id',USER.id).select('id').single();if(res.error||!res.data){toast('Le client n’a pas été supprimé.','error');return;}
+      D.clients=D.clients.filter(c=>c.id!==id);
       toast('Client supprimé', 'error');
       pgClients();
     }
@@ -7469,11 +7466,11 @@ function delClientSafe(id) {
 function deleteFactureClientSafe(fcId) {
   var fc = (D.factures_client||[]).find(function(f){ return f.id === fcId; });
   if (!fc) return;
-  if (fc.statut === 'Payée') {
-    modal('🔒 Facture payée — Non supprimable',
+  if (fc.statut !== 'Brouillon') {
+    modal('🔒 Facture non supprimable',
       '<div class="alert alert-danger"><span>🚫</span><div>'
-      + 'Une facture <strong>Payée</strong> ne peut pas être supprimée (traçabilité comptable).'
-      + '<br>Vous pouvez la passer en statut <strong>Annulée</strong>.</div></div>',
+      + 'Une facture qui n’est plus un brouillon doit être conservée pour la traçabilité.'
+      + '<br>Une correction doit faire l’objet du document approprié.</div></div>',
       '<button class="btn btn-secondary" onclick="closeModal()">Compris</button>'
     );
     return;
@@ -7485,9 +7482,10 @@ function deleteFactureClientSafe(fcId) {
     warning: 'Cette action est irréversible. La facture sera définitivement supprimée.',
     onConfirm: async function() {
       showSync();
-      D.factures_client = D.factures_client.filter(function(f){ return f.id !== fcId; });
-      var res = await SB.from('factures_client').delete().eq('id', fcId).eq('user_id', USER.id);
+      var res = await SB.from('factures_client').delete().eq('id', fcId).eq('user_id', USER.id).eq('statut','Brouillon').select('id').single();
       hideSync();
+      if(res.error||!res.data){toast('Suppression non effectuée.','error');return;}
+      D.factures_client=D.factures_client.filter(f=>f.id!==fcId);
       logActivity('delete', 'facture', fcId, fc.numero || fc.client || '', {});
       toast('Facture supprimée', 'error');
       pgFacturation();
@@ -8060,89 +8058,7 @@ function renderPlanBadgeV9() {
 }
 
 // ─── 2. ONBOARDING WAOUH (90 secondes) ─────────────────────
-function showOnboardingWaouh() {
-  var isNew = D.chantiers.length === 0 && D.clients.length === 0;
-  if (!isNew) return;
-  var alreadyShown = sessionStorage.getItem('batipilot_onboarding_v9');
-  if (alreadyShown) return;
-  sessionStorage.setItem('batipilot_onboarding_v9', '1');
-
-  var overlay = document.createElement('div');
-  overlay.id = 'waouh-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
-  overlay.innerHTML = `
-    <div style="background:#fff;border-radius:20px;padding:0;max-width:600px;width:94%;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,0.4)">
-      <!-- Header -->
-      <div style="background:linear-gradient(135deg,#1C2B4A,#2D3E8C);color:white;padding:28px 32px 20px">
-        <div style="font-size:32px;margin-bottom:6px">🏗️ BatiPilot</div>
-        <div style="font-size:20px;font-weight:800;margin-bottom:4px">Votre marge, sous contrôle.</div>
-        <div style="font-size:13px;opacity:0.85">Regardez ce qui se passe sans BatiPilot — puis avec.</div>
-      </div>
-
-      <!-- Scénario animé -->
-      <div id="waouh-step" style="padding:24px 32px;min-height:200px">
-        <div id="waouh-step-1">
-          <div style="font-size:36px;margin-bottom:12px">😰</div>
-          <div style="font-size:17px;font-weight:700;color:#B91C1C;margin-bottom:8px">Sans BatiPilot : vous perdez de l'argent sans le savoir</div>
-          <div style="font-size:14px;color:#555;line-height:1.7">
-            Vos ouvriers commandent des matériaux. Le budget est dépassé de <strong>2 400 €</strong>. Vous l'apprenez… à la fin du chantier.
-            <br><br>
-            <span style="background:#FEE2E2;color:#B91C1C;border-radius:8px;padding:6px 12px;display:inline-block;font-weight:600">📉 Chantier "Réno T3" → Marge réelle : <strong>-8%</strong></span>
-          </div>
-        </div>
-        <div id="waouh-step-2" style="display:none">
-          <div style="font-size:36px;margin-bottom:12px">⚠️</div>
-          <div style="font-size:17px;font-weight:700;color:#C0622A;margin-bottom:8px">BatiPilot détecte le problème en temps réel</div>
-          <div style="font-size:14px;color:#555;line-height:1.7">
-            Dès que le budget matériaux atteint <strong>80%</strong>, une alerte est déclenchée automatiquement.
-            <br><br>
-            <span style="background:#FEF3C7;color:#92400E;border-radius:8px;padding:6px 12px;display:inline-block;font-weight:600">⚠️ Budget mat. à 82% — Reste 1 296 € (commande en attente : 1 800 €)</span>
-          </div>
-        </div>
-        <div id="waouh-step-3" style="display:none">
-          <div style="font-size:36px;margin-bottom:12px">🟢</div>
-          <div style="font-size:17px;font-weight:700;color:#2D7A4F;margin-bottom:8px">Vous intervenez. La marge est sauvée.</div>
-          <div style="font-size:14px;color:#555;line-height:1.7">
-            Vous renégociez la commande, validez un avenant, ou ajustez le planning. La marge repasse dans le vert.
-            <br><br>
-            <span style="background:#DCFCE7;color:#166534;border-radius:8px;padding:6px 12px;display:inline-block;font-weight:600">🟢 Marge chantier "Réno T3" : +18% — 3 330 €</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Progress & barre -->
-      <div style="padding:0 32px">
-        <div style="display:flex;gap:6px;margin-bottom:4px">
-          <div id="wdot-1" style="height:4px;flex:1;border-radius:2px;background:#1C2B4A;transition:background 0.3s"></div>
-          <div id="wdot-2" style="height:4px;flex:1;border-radius:2px;background:#e5e7eb;transition:background 0.3s"></div>
-          <div id="wdot-3" style="height:4px;flex:1;border-radius:2px;background:#e5e7eb;transition:background 0.3s"></div>
-        </div>
-      </div>
-
-      <!-- Actions -->
-      <div style="padding:20px 32px 28px;display:flex;gap:12px;flex-wrap:wrap">
-        <button class="btn btn-primary" style="flex:1;min-width:160px" onclick="startWithDemo()">🎬 Voir avec mes données démo</button>
-        <button class="btn btn-secondary" style="flex:1;min-width:160px" onclick="closeWaouh();go('chantiers')">➕ Créer mon premier chantier</button>
-        <button onclick="closeWaouh()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;width:100%;text-align:center;padding-top:4px">Passer l'introduction</button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-
-  // Animation des étapes
-  var step = 1;
-  var timer = setInterval(function() {
-    step++;
-    if (step > 3) { clearInterval(timer); return; }
-    for (var i=1;i<=3;i++) {
-      var el = $('waouh-step-'+i);
-      if (el) el.style.display = (i===step)?'block':'none';
-      var dot = $('wdot-'+i);
-      if (dot) dot.style.background = (i<=step)?'#1C2B4A':'#e5e7eb';
-    }
-  }, 3500);
-  overlay._timer = timer;
-}
+function showOnboardingWaouh(){ /* guide intégré au tableau de bord, sans interruption */ }
 
 function closeWaouh() {
   var o = $('waouh-overlay');
@@ -8836,6 +8752,7 @@ function checkPaywall() {
 }
 function closePaywall() { var o=$('paywall-overlay'); if(o)o.remove(); go('abonnement'); }
 
+function bpGettingStarted(){const steps=[['Configurer mon entreprise','settings',!!(D.settings?.company&&D.settings?.siret)],['Créer mon premier client','clients',!!D.clients.length],['Préparer un devis','devis',!!D.devis_docs.length],['Organiser mon chantier','chantiers',!!D.chantiers.length]];const done=steps.filter(x=>x[2]).length;if(done===steps.length)return '';return '<section class="card" style="margin-bottom:16px"><strong>Bien démarrer · '+done+'/4</strong><p class="td-muted">Votre espace se configure à votre rythme.</p><div style="display:grid;gap:8px">'+steps.map(([label,page,ok])=>'<button class="btn btn-secondary" style="justify-content:space-between" onclick="go(\''+page+'\')">'+label+' <span>'+(ok?'✓':'→')+'</span></button>').join('')+'</div><p><a href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration sans modifier mes données</a></p></section>';}
 function pgDashboardPro() {
   var ch  = D.chantiers;
   var fcs = D.factures_client || [];
@@ -8887,7 +8804,7 @@ function pgDashboardPro() {
         +'<div style="height:100%;width:'+av+'%;background:'+avCol+';border-radius:6px;transition:width 0.7s var(--ease-spring)"></div>'
       +'</div>'
       +(+c.devis>0?'<div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
-        +'<span style="font-size:11px;color:var(--text-muted)">Devis HT</span>'
+        +'<span style="font-size:11px;color:var(--text-muted)">Devis TTC</span>'
         +'<span style="font-size:13px;font-weight:700">'+eur(+c.devis)+'</span></div>':'')
     +'</div>';
   }).join('');
@@ -8938,7 +8855,7 @@ function pgDashboardPro() {
 
   setContent(
     '<div class="page-enter">'
-    + bandeauDemarrage
+    + bpGettingStarted() + bandeauDemarrage
     + bandeauAlert
     + '<div class="card" style="margin-bottom:16px"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Vos priorités</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'
       + '<button class="btn btn-secondary" onclick="go(\'devis\')">'+devisEnv+' devis à suivre</button>'
