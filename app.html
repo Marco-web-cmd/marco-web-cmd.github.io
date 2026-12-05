@@ -1036,7 +1036,7 @@ function printDevis(dvId){
 function modalEnvoiDevis(dvId){
   const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return;
   const s=D.settings;
-  const cl=D.clients.find(c=>c.nom===dv.client);
+  const cl=bpLinkedClient(dv);
   const clientEmail=(cl&&cl.email)||'';
   const dateVal=new Date(new Date(dv.date).setDate(new Date(dv.date).getDate()+(+dv.validite||30))).toLocaleDateString('fr-FR');
   const acompte=+dv.acompte||+s.devis_acompte||30;
@@ -2768,6 +2768,7 @@ async function loadAll(){
         email:sr.data.email||'', adresse:sr.data.adresse||'', siret:sr.data.siret||'',
         tva_num:sr.data.tva_num||'', logo:sr.data.logo||'', website:sr.data.website||'',
         tva:sr.data.tva??20,
+        einvoice_preferences:sr.data.einvoice_preferences||{},
         devis_couleur:sr.data.devis_couleur||'#2D3E8C',
         devis_acompte:sr.data.devis_acompte??30,
         devis_conditions:sr.data.devis_conditions||'Paiement 30 jours fin de mois.',
@@ -3423,7 +3424,7 @@ function modalChantier(id=null){
   const c=id?D.chantiers.find(x=>x.id===id):null;
   const av=c?.avancement??0;
   const avColor=av>=100?'#2D7A4F':av>=50?'#C0622A':'#B8860B';
-  const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="m-nom" value="${c?.nom||''}" placeholder="Ex: Appartement Dupont"></div><div class="form-group"><label>Client *</label><input id="m-client" value="${c?.client||''}" list="cl-list" placeholder="Nom du client"><datalist id="cl-list">${D.clients.map(cl=>`<option value="${cl.nom}">`).join('')}</datalist></div></div><div class="form-row form-row-3"><div class="form-group"><label>État</label><select id="m-etat"><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select></div><div class="form-group"><label>Équipe</label><select id="m-equipe">${teamOpts(c?.equipe||'Non assigné')}</select></div><div class="form-group"><label>Devis TTC (€)</label><input id="m-devis" type="number" min="0" step="0.01" value="${c?.devis||0}"></div></div>
+  const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="m-nom" value="${c?.nom||''}" placeholder="Ex: Appartement Dupont"></div><div class="form-group"><label for="bp-m-client">Client enregistré</label><select id="bp-m-client" onchange="bpSelectClient(this,'m-client')">${bpClientOptions(c?.client_id)}</select><label for="m-client">Nom du client *</label><input id="m-client" value="${c?.client||''}" list="cl-list" placeholder="Nom du client"><datalist id="cl-list">${D.clients.map(cl=>`<option value="${cl.nom}">`).join('')}</datalist></div></div><div class="form-row form-row-3"><div class="form-group"><label>État</label><select id="m-etat"><option>Devis</option><option>En cours</option><option>En pause</option><option>Terminé</option><option>Annulé</option></select></div><div class="form-group"><label>Équipe</label><select id="m-equipe">${teamOpts(c?.equipe||'Non assigné')}</select></div><div class="form-group"><label>Devis TTC (€)</label><input id="m-devis" type="number" min="0" step="0.01" value="${c?.devis||0}"></div></div>
   <div class="form-group"><label>Montant du devis HT (€) — si connu</label><input id="m-devis-ht" type="number" min="0" step="0.01" value="${c?bpSiteHT(c)??'':''}" placeholder="Montant HT pour calculer la rentabilité"></div>
   <div class="form-row form-row-2"><div class="form-group"><label>Budget matériaux max (€) <span style="color:var(--text-muted);font-weight:400;font-size:11px">— alerte à 80%</span></label><input id="m-budget-mat" type="number" min="0" step="0.01" value="${c?.budget_mat||0}" placeholder="Ex: 4500"></div><div class="form-group"><label style="visibility:hidden">_</label></div></div><div class="form-row form-row-2"><div class="form-group"><label>Date début</label><input id="m-debut" type="date" value="${fdi(c?.date_debut||today())}"></div><div class="form-group"><label>Fin prévue</label><input id="m-fin" type="date" value="${fdi(c?.date_fin||'')}"></div></div>
   <div class="form-group">
@@ -3440,13 +3441,13 @@ function modalChantier(id=null){
 }
 async function saveChantier(id){
   const nom=$('m-nom').value.trim(),client=$('m-client').value.trim();
-  if(!nom||!client){toast('Nom et client obligatoires','error');return;}
+  if(!nom||!client){toast('Nom et client obligatoires','error');return;}if(!bpKnownClient('bp-m-client',client)&&bpHasClientName(client)){toast('Sélectionnez le client enregistré.','error');return;}
   // Bloquer si plan gratuit et limite atteinte (seulement en création)
   if(!id && !checkLimit('chantiers', D.chantiers.length)) return;
   const devis=+$('m-devis').value||0,mv=getMetricsValues();
   const avancement=+($('m-avancement')?.value||0);
   const reste_a_faire=$('m-raf')?.value||'';
-  const data={id:id||uid(),nom,client,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value||null,date_fin:$('m-fin').value||null,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
+  const data={id:id||uid(),nom,client,client_id:bpKnownClient('bp-m-client',client)?.id||null,etat:$('m-etat').value,equipe:$('m-equipe').value,devis,date_debut:$('m-debut').value||null,date_fin:$('m-fin').value||null,notes:$('m-notes').value,metrics:mv,avancement,reste_a_faire,budget_mat:+($('m-budget-mat')?.value||0),cout_mat:id?(D.chantiers.find(c=>c.id===id)?.cout_mat||0):0,marge:0};
   const htRaw=$('m-devis-ht')?.value;
   data.devis_ht=htRaw==null||htRaw===''?null:bpNumber(htRaw,NaN);
   if(data.devis_ht!==null&&(!Number.isFinite(data.devis_ht)||data.devis_ht<0||data.devis_ht>devis)){toast('Vérifiez les montants HT et TTC.','error');return;}
@@ -3719,7 +3720,7 @@ function modalDevisEdit(dvId) {
   var chOpts = D.chantiers.map(function(c){
     return '<option value="' + c.id + '"' + (c.id === chantierId ? ' selected' : '') + '>' + c.nom + ' — ' + (c.client||'') + '</option>';
   }).join('');
-  var clOpts = D.clients.map(function(c){ return '<option value="' + c.nom + '">'; }).join('');
+  var clOpts = D.clients.map(function(c){ return '<option value="' + esc(c.nom) + '">'; }).join('');
   var body = '<div class="form-row form-row-3">'
     + '<div class="form-group"><label>N° Devis</label><input id="dv-num" value="' + (dv.numero||'') + '"></div>'
     + '<div class="form-group"><label>Date</label><input id="dv-date" type="date" value="' + (dv.date||today()) + '"></div>'
@@ -3733,7 +3734,7 @@ function modalDevisEdit(dvId) {
     + '</div>'
     + '<div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:14px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)">👤 Client & Chantier</div>'
     + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Nom client *</label><input id="dv-client" value="' + (dv.client||'') + '" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">' + clOpts + '</datalist></div>'
+    + '<div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,\'dv-client\',true)">'+bpClientOptions(dv.client_id)+'</select><label>Nom client *</label><input id="dv-client" value="' + (dv.client||'') + '" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">' + clOpts + '</datalist></div>'
     + '<div class="form-group"><label>Référence chantier</label><input id="dv-ref" value="' + (dv.ref_chantier||'') + '"></div>'
     + '</div>'
     + '<div class="form-row form-row-2">'
@@ -3794,6 +3795,7 @@ async function saveDevisEdit() {
     total_tva:     +(ht * tva / 100).toFixed(2),
     total_ttc:     +(ht * (1 + tva/100)).toFixed(2),
   };
+  const known=bpKnownClient('bp-dv-client',updates.client);if(!known&&bpHasClientName(updates.client)){toast('Sélectionnez le client enregistré.','error');return;}const site=D.chantiers.find(c=>c.id===dv.chantier_id);if(site?.client_id&&known?.id!==site.client_id){toast('Le client doit correspondre au chantier lié.','error');return;}updates.client_id=known?.id||null;
   if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
   showSync();
   try{
@@ -4174,6 +4176,13 @@ async function lancerAnalyseDocument() {
   }
 }
 
+
+function bpClientOptions(selected){return '<option value="">Client non sélectionné / nouveau</option>'+ (D.clients||[]).map(c=>'<option value="'+esc(c.id)+'"'+(selected===c.id?' selected':'')+'>'+esc(c.nom)+(c.siret?' — '+esc(c.siret):'')+'</option>').join('');}
+function bpSelectClient(select,target,fill=false){const c=(D.clients||[]).find(x=>x.id===select.value),input=$(target);if(!input)return;if(c){input.value=c.nom;if(fill){$('dv-adr').value=c.adresse||'';$('dv-ville').value=[c.code_postal,c.ville].filter(Boolean).join(' ');}}input.readOnly=!!c;}
+function bpKnownClient(selectId,name){const id=$(selectId)?.value;if(!id)return null;return (D.clients||[]).find(c=>c.id===id&&c.nom===name)||null;}
+function bpLinkedClient(row){return row?.client_id?(D.clients||[]).find(c=>c.id===row.client_id):null;}
+function bpHasClientName(name){return (D.clients||[]).some(c=>String(c.nom||'').trim().toLowerCase()===String(name||'').trim().toLowerCase());}
+
 function modalDevisCreate(chantierId){
   devisLines=[];
   const chOpts=D.chantiers.map(c=>`<option value="${c.id}" ${c.id===chantierId?'selected':''}>${c.nom} — ${c.client||''}</option>`).join('');
@@ -4193,7 +4202,7 @@ function modalDevisCreate(chantierId){
   <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;background:var(--accent-soft);padding:8px 12px;border-radius:var(--radius-sm)">
     ✨ <strong>Le chantier est créé automatiquement</strong> depuis ce devis. Renseignez le client et la référence.
   </div>
-  <input type="hidden" id="dv-existing-ch" value="${esc(chantierId||'')}">
+  <div class="form-group"><label for="dv-existing-ch">Chantier associé</label><select id="dv-existing-ch"><option value="">Créer un nouveau chantier</option>${chOpts}</select></div><div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,'dv-client',true)">${bpClientOptions(D.chantiers.find(c=>c.id===chantierId)?.client_id)}</select></div>
   <div class="form-row form-row-2">
     <div class="form-group"><label>Nom client *</label><input id="dv-client" placeholder="Nom du client / entreprise" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">${clOpts}</datalist></div>
     <div class="form-group"><label>Référence chantier (nom)</label><input id="dv-ref" placeholder="Ex: Coliving Bordeaux, Villa Martin..."></div>
@@ -4242,22 +4251,11 @@ function modalDevisCreate(chantierId){
     if(c){
       $('dv-client').value=c.client||'';
       $('dv-ref').value=c.nom||'';
-      dvAutoFill(c.client||'');
+      if(c.client_id&&$('bp-dv-client')){$('bp-dv-client').value=c.client_id;bpSelectClient($('bp-dv-client'),'dv-client',true);}
     }
   }
 }
-function dvAutoFill(clientNom){
-  if(!clientNom)return;
-  const cl=D.clients.find(x=>x.nom.toLowerCase()===clientNom.toLowerCase()||x.nom===clientNom);
-  if(cl){
-    if(cl.adresse&&!$('dv-adr').value){
-      // Séparer adresse et ville si format "rue, CP ville"
-      const m=cl.adresse.match(/^(.+),\s*(\d{5}.*)$/);
-      if(m){$('dv-adr').value=m[1].trim();$('dv-ville').value=m[2].trim();}
-      else{$('dv-adr').value=cl.adresse;}
-    }
-  }
-}
+function dvAutoFill(clientNom){if($('bp-dv-client')?.value){const c=bpKnownClient('bp-dv-client',clientNom);if(!c)$('bp-dv-client').value='';}}
 function addDevisLine(){
   const i=devisLines.length;devisLines.push({desc:'',qte:1,u:'',pu:0,total:0});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
@@ -4297,6 +4295,7 @@ async function saveDevis(doClose=true){
   if(!client||!numero||!lines.length||lines.some(l=>!l.desc)||ht<0||rate<0||rate>100||data.acompte<0||data.acompte>100){toast('Vérifiez le client, le numéro, les lignes, la TVA et l’acompte.','error');return null;}
   if(D.devis_docs.some(d=>d.numero===numero)){toast('Ce numéro de devis existe déjà.','error');return null;}
   const selected=$('dv-existing-ch')?.value||null;
+  const known=bpKnownClient('bp-dv-client',client);if(!known&&bpHasClientName(client)){toast('Sélectionnez le client enregistré dans la liste.','error');return null;}data.client_id=known?.id||null;data.client_selection=known?'selected':'new';
   _bpSavingQuote=true;showSync();
   try{
     let saved;
@@ -4306,15 +4305,16 @@ async function saveDevis(doClose=true){
       saved=res.data.devis;bpMergeRow(D.chantiers,res.data.chantier);bpMergeRow(D.clients,res.data.client);
     }else{
       const nom=data.ref_chantier||client;
-      let ch=selected?D.chantiers.find(c=>c.id===selected):D.chantiers.find(c=>c.client===client&&c.nom===nom&&['Devis','En cours'].includes(c.etat));
+      let ch=selected?D.chantiers.find(c=>c.id===selected):null;
+      if(!known){toast('Créez ou sélectionnez un client connecté avant le devis hors ligne.','error');return null;}
       if(ch&&ch.client!==client)throw new Error('Client différent du chantier sélectionné');
       if(!ch){
-        ch=await insert('chantiers',{id:uid(),nom,client,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,devis_ht:data.total_ht,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
+        ch=await insert('chantiers',{id:uid(),nom,client,client_id:known.id,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,devis_ht:data.total_ht,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
         if(!ch)throw new Error('Chantier non enregistré');
         bpMergeRow(D.chantiers,ch);
       }
-      await ensureClient(client,data.client_adresse,data.client_ville);
-      saved=await insert('devis_docs',{...data,chantier_id:ch.id,ref_chantier:ch.nom});
+      const {client_selection,...offlineQuote}=data;
+      saved=await insert('devis_docs',{...offlineQuote,chantier_id:ch.id,ref_chantier:ch.nom});
       if(!saved)throw new Error('Devis non enregistré');
     }
     bpMergeRow(D.devis_docs,saved);
@@ -4329,7 +4329,7 @@ async function saveDevis(doClose=true){
 function sendDevisEmail(dvId){
   const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return;
   const s=D.settings;
-  const clientEmail=(D.clients.find(c=>c.nom===dv.client)||{}).email||'';
+  const clientEmail=bpLinkedClient(dv)?.email||'';
   const subject='Devis '+dv.numero+' - '+(s.company||'');
   const bodyTxt='Bonjour,\n\nVeuillez trouver ci-joint notre devis '+(dv.numero||'')+' pour un montant de '+eur(dv.total_ttc)+' TTC.\n\nCe devis est valable 30 jours.\n\nCordialement,\n'+(s.company||'')+(s.phone?' - '+s.phone:'')+(s.email?' - '+s.email:'');
   const bm='<div class="form-group"><label>Email destinataire</label><input id="em-to" type="email" value="'+clientEmail+'" placeholder="client@email.com"></div>'
@@ -4522,10 +4522,11 @@ function detailClient(id){
     'modal-lg'
   );
 }
-function modalClient(id=null){const cl=id?D.clients.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Nom *</label><input id="cl-nom" value="${cl?.nom||''}"></div><div class="form-group"><label>Email</label><input id="cl-email" type="email" value="${cl?.email||''}"></div></div><div class="form-row form-row-2"><div class="form-group"><label>Téléphone</label><input id="cl-tel" type="tel" value="${cl?.tel||''}"></div><div class="form-group"><label>Adresse</label><input id="cl-adr" value="${cl?.adresse||''}"></div></div><div class="form-group"><label>Notes</label><textarea id="cl-notes">${cl?.notes||''}</textarea></div>`;modal(id?'Modifier':'Nouveau client',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveClient('${id||''}')">💾 Enregistrer</button>`);}
-async function saveClient(id){const nom=$('cl-nom').value.trim();if(!nom){toast('Nom obligatoire','error');return;}
-  // Bloquer si plan gratuit et limite clients atteinte (création seulement)
-  if(!id && !checkLimit('clients', D.clients.length)) return;const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),notes:$('cl-notes').value.trim()};if(!await upsert('clients',data))return;closeModal();if(id){const idx=D.clients.findIndex(x=>x.id===id);if(idx>=0)D.clients[idx]={...D.clients[idx],...data};}else D.clients.push(data);toast(id?'Mis à jour !':'Client ajouté !');pgClients();}
+function modalClient(id=null){const cl=id?D.clients.find(x=>x.id===id):null;const field=(key,label,value,type='text')=>'<div class="form-group"><label for="cl-'+key+'">'+label+'</label><input id="cl-'+key+'" type="'+type+'" value="'+esc(value||'')+'"></div>';const body='<div class="form-row form-row-2">'+field('nom','Nom / raison sociale *',cl?.nom)+field('email','Email',cl?.email,'email')+field('tel','Téléphone',cl?.tel,'tel')+field('adr','Adresse',cl?.adresse)+field('cp','Code postal',cl?.code_postal)+field('ville','Ville',cl?.ville)+field('siret','SIRET (client professionnel)',cl?.siret)+'</div><div class="form-group"><label for="cl-notes">Notes</label><textarea id="cl-notes">'+esc(cl?.notes||'')+'</textarea></div>';modal(id?'Modifier le client':'Nouveau client',body,'<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveClient(\''+esc(id||'')+'\')">Enregistrer</button>');}
+async function saveClient(id){const nom=$('cl-nom').value.trim(),siret=$('cl-siret').value.replace(/\s/g,'');if(!nom){toast('Nom obligatoire','error');return;}if(siret&&!/^\d{14}$/.test(siret)){toast('Le SIRET doit contenir 14 chiffres.','error');return;}if(!id&&!checkLimit('clients',D.clients.length))return;
+const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),code_postal:$('cl-cp').value.trim(),ville:$('cl-ville').value.trim(),siret,notes:$('cl-notes').value.trim()};
+if(!await upsert('clients',data))return;bpMergeRow(D.clients,{...data,user_id:USER.id});closeModal();toast(id?'Client mis à jour.':'Client ajouté.');pgClients();}
+
 async function delClient(id){ delClientSafe(id); }
 
 // ── PLANNING CALENDRIER ───────────────────────────
@@ -6521,19 +6522,26 @@ async function bpEProductionAction(action,id){
     }
   }catch(e){status.textContent='Service indisponible.';}finally{delete body.client_secret;delete status.dataset.busy;}
 }
+async function bpSaveInvoicePreferences(){
+ if(_readOnlyMode||D.team?.is_member){toast('Cette configuration est réservée au propriétaire.','error');return;}
+ const keys=['street','city','postal','form','sr','terms','late','fee','discount'],prefs=Object.fromEntries(keys.map(k=>[k,String(document.getElementById('bp-ei-'+k)?.value||'').trim()]));
+ const r=await SB.from('settings').update({einvoice_preferences:prefs}).eq('user_id',USER.id).select('einvoice_preferences').single();
+ if(r.error){toast('Paramètres non enregistrés. Vérifiez votre connexion.','error');return;}D.settings.einvoice_preferences=r.data.einvoice_preferences;toast('Coordonnées et mentions mémorisées.');
+}
 function bpEIssueModal(invoiceId){
   const f=(D.factures_client||[]).find(x=>x.id===invoiceId);if(!f)return;
+  const prefs=D.settings?.einvoice_preferences||{};
   const clients=(D.clients||[]).filter(c=>c.id&&c.siret);
-  const options=clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.nom)+' — '+esc(c.siret)+'</option>').join('');
+  const options=clients.map(c=>'<option value="'+esc(c.id)+'"'+(f.client_id===c.id?' selected':'')+'>'+esc(c.nom)+' — '+esc(c.siret)+'</option>').join('');
   const rates=[0,5.5,10,20];
   const lines=(f.lignes||[]).map((l,i)=>'<div class="card" style="margin:8px 0"><strong>'+esc(l.desc||'Ligne '+(i+1))+'</strong><div>'+esc(String(l.qte||''))+' × '+esc(String(l.pu||''))+' €</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Unité<select id="bp-ei-unit-'+i+'"><option value="">Choisir</option><option value="C62">Unité / forfait</option><option value="MTK">m²</option><option value="MTR">m</option><option value="MTQ">m³</option><option value="HUR">Heure</option><option value="DAY">Jour</option><option value="KGM">kg</option><option value="LTR">Litre</option></select></label><label>TVA<select id="bp-ei-vat-'+i+'"><option value="">Choisir</option>'+rates.map(v=>'<option value="'+v+'">'+v+' %</option>').join('')+'</select></label></div></div>').join('');
   const input=(key,label,value='')=>'<label>'+label+'<input id="bp-ei-'+key+'" value="'+esc(value)+'"></label>';
   const body='<p><strong>'+esc(f.numero)+'</strong> — '+eur(f.total_ttc)+' TTC</p><p id="bp-ei-status" role="status" style="white-space:pre-wrap"></p><div id="bp-ei-fields" style="display:grid;gap:10px">'
    +'<p>Brouillons B2B non réglés : facture libre, acompte et situation incrémentale. Solde avec déduction d’acomptes et avoir : parcours spécifique non disponible.</p><label>Client professionnel<select id="bp-ei-client"><option value="">Sélectionner le client exact</option>'+options+'</select></label><label><input id="bp-ei-identity" type="checkbox"> Je confirme que ce client correspond bien au destinataire de la facture.</label>'
    +(f.type_facture==='Acompte'||f.type_facture==='Situation'?'<label><input id="bp-ei-incremental" type="checkbox"> Je confirme que les lignes représentent uniquement le montant à facturer maintenant, sans cumul ni montant déjà facturé.</label>':'')+ (f.statut==='Brouillon'?'<button class="btn btn-secondary" id="bp-ei-edit-lines">Compléter ou modifier les lignes du brouillon</button>':'')
-   +input('street','Adresse de l’émetteur',D.settings?.adresse||'')+input('city','Ville de l’émetteur')+input('postal','Code postal de l’émetteur')+input('form','Forme juridique (si applicable)')+input('sr','Adresse électronique émetteur (identifiant sans 0225:)')+input('br','Adresse électronique client (identifiant sans 0225:)')+input('bvat','N° TVA client (obligatoire en autoliquidation)')
+   +input('street','Adresse de l’émetteur',prefs.street||D.settings?.adresse||'')+input('city','Ville de l’émetteur',prefs.city)+input('postal','Code postal de l’émetteur',prefs.postal)+input('form','Forme juridique (si applicable)',prefs.form)+input('sr','Adresse électronique émetteur (identifiant sans 0225:)',prefs.sr)+input('br','Adresse électronique client (identifiant sans 0225:)')+input('bvat','N° TVA client (obligatoire en autoliquidation)')
    +'<label>Nature de l’opération<select id="bp-ei-framework"><option value="S1">Prestations de services</option><option value="B1">Livraisons de biens</option><option value="M1">Mixte</option></select></label><label>Traitement TVA<select id="bp-ei-tax"><option value="STANDARD">TVA normale</option><option value="FR_BTP_REVERSE_CHARGE">Autoliquidation sous-traitance BTP</option></select></label><label><input id="bp-ei-ae" type="checkbox"> Je confirme, si sélectionnée, l’éligibilité de cette opération à l’autoliquidation.</label>'
-   +lines+input('terms','Conditions de paiement')+input('late','Pénalités de retard')+input('fee','Indemnité de recouvrement')+input('discount','Escompte')
+   +lines+input('terms','Conditions de paiement',prefs.terms||D.settings?.devis_conditions||'')+input('late','Pénalités de retard',prefs.late)+input('fee','Indemnité de recouvrement',prefs.fee)+input('discount','Escompte',prefs.discount)+'<button type="button" class="btn btn-secondary" onclick="bpSaveInvoicePreferences()">Mémoriser mes mentions et coordonnées</button>'
    +'<button class="btn btn-primary" id="bp-ei-preview">Préparer le XML</button><button class="btn btn-secondary" id="bp-ei-download" disabled>Télécharger le XML</button><label><input type="checkbox" id="bp-ei-send-confirm"> Je confirme le numéro et les mentions, l’absence d’émission électronique antérieure et l’acceptation des frais du prestataire.</label><button class="btn btn-primary" id="bp-ei-send" disabled>Émettre définitivement via SUPER PDP</button></div>';
   modal('Émettre une facture électronique',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
   const $e=k=>document.getElementById('bp-ei-'+k),status=$e('status');let preview=null,busy=false;
@@ -6740,6 +6748,7 @@ function modalFactureClientCreate(chantierId, devisId, opts) {
     + '</div></div>';
 
   var body = acompteInfo + typeSelector + dvRef
+    + '<div class="form-group"><label for="bp-fc-client">Client enregistré</label><select id="bp-fc-client" onchange="bpSelectClient(this,\'fc-client\')">'+bpClientOptions(dv?.client_id||ch?.client_id)+'</select></div>'
     + '<div class="form-row form-row-2">'
       + '<div class="form-group"><label>N° Facture</label><input id="fc-num" value="' + defaultNum + '"></div>'
       + '<div class="form-group"><label>Date</label><input id="fc-date" type="date" value="' + today() + '"></div>'
@@ -6854,6 +6863,7 @@ async function saveFactureClient() {
     reglements:   [],
   };
 
+  const selectedClient=bpKnownClient('bp-fc-client',data.client);if(!selectedClient&&bpHasClientName(data.client)){toast('Sélectionnez le client enregistré.','error');return;}data.client_id=selectedClient?.id||null;
   if (!data.numero) { toast('N° de facture requis', 'error'); return; }
   if (!data.total_ttc) { toast('Montant TTC requis', 'error'); return; }
 
@@ -6899,6 +6909,7 @@ async function modalFactureClientEdit(fcId) {
     + '<div class="form-group"><label>Client</label><input id="fce-client" value="' + (f.client||'') + '"></div>'
     + '<div class="form-group"><label>Statut</label><select id="fce-statut">' + statOpts + '</select></div>'
   + '</div>'
+  + '<div class="form-group"><label for="bp-fce-client">Client enregistré</label><select id="bp-fce-client" onchange="bpSelectClient(this,\'fce-client\')">'+bpClientOptions(f.client_id)+'</select></div>'
   + '<div class="form-group"><label>Chantier lié</label><select id="fce-ch"><option value="">— Aucun —</option>' + chOpts + '</select></div>'
   + '<div class="form-group"><label>Objet</label><input id="fce-objet" value="' + (f.objet||'') + '"></div>'
   + '<div class="form-row form-row-2">'
@@ -6927,6 +6938,7 @@ async function updateFactureClient(fcId) {
   };
   const previous=(D.factures_client||[]).find(f=>f.id===fcId);
   if(!previous)return;
+  const selectedClient=bpKnownClient('bp-fce-client',updates.client);if(!selectedClient&&bpHasClientName(updates.client)&&previous.statut==='Brouillon'){toast('Sélectionnez le client enregistré.','error');return;}if(previous.statut==='Brouillon')updates.client_id=selectedClient?.id||null;else if(previous.client!==updates.client){toast('Le client d’une facture émise ne peut pas être modifié ici.','error');return;}
   if(!updates.numero||!updates.client||!updates.date||updates.total_ttc<=0){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
   if(bpCents(updates.total_ttc)!==bpCents(previous.total_ttc)){
     if(previous.statut!=='Brouillon'||(previous.lignes||[]).length||(previous.reglements||[]).length){toast('Le montant ne peut pas être modifié ici : conservez la cohérence des lignes et règlements.','error');return;}
@@ -9064,7 +9076,7 @@ async function envoyerRelance(fcId) {
   if (!f.client) { toast('Email client manquant sur cette facture', 'error'); return; }
 
   // Chercher email client
-  var cl = D.clients.find(function(c){ return c.nom === f.client; });
+  var cl = bpLinkedClient(f);
   var emailClient = cl && cl.email;
   if (!emailClient) {
     // Demander l'email
@@ -9086,7 +9098,7 @@ async function envoyerRelanceAvecEmail(fcId) {
   var f = (D.factures_client || []).find(function(x){ return x.id === fcId; });
   if (!f) return;
   // Sauvegarder email sur le client
-  var cl = D.clients.find(function(c){ return c.nom === f.client; });
+  var cl = bpLinkedClient(f);
   if (cl) { cl.email = email; await upsert('clients', cl); }
   closeModal();
   await _doEnvoyerRelance(f, email);
