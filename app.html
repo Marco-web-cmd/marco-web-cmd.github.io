@@ -6531,6 +6531,41 @@ function bpElectronicInvoiceReadiness(invoice, settings, clients) {
   issues.push('Connexion individuelle à la plateforme et validation réglementaire nécessaires');
   return issues;
 }
+// Manual connection to an existing SUPER PDP sandbox account. Secrets are sent only to the backend.
+function bpElectronicConnectModal(){
+  var body='<p>Connectez une entreprise fictive de votre compte SUPER PDP. Cette interface n’active aucun envoi réel.</p>'
+    +'<div style="display:grid;gap:12px;margin:16px 0"><label>Entreprise de test<select id="bp-ec-company" class="form-control"><option>Burger Queen</option><option>Tricatel</option></select></label>'
+    +'<label>Client ID<input id="bp-ec-id" class="form-control" autocomplete="off" spellcheck="false" maxlength="200"></label>'
+    +'<label>Client secret<input id="bp-ec-secret" type="password" class="form-control" autocomplete="new-password" spellcheck="false" maxlength="4096"></label>'
+    +'<label><input id="bp-ec-confirm" type="checkbox"> Je confirme que ces identifiants sont exclusivement ceux du bac à sable.</label></div>'
+    +'<p id="bp-ec-status" role="status" style="white-space:pre-wrap"></p><div style="display:flex;flex-wrap:wrap;gap:8px">'
+    +'<button class="btn btn-primary" onclick="bpElectronicConnectAction(\'connect\')">Connecter</button>'
+    +'<button class="btn btn-secondary" onclick="bpElectronicConnectAction(\'list\')">Actualiser les flux</button>'
+    +'<button class="btn btn-secondary" onclick="bpElectronicConnectAction(\'disconnect\')">Déconnecter</button></div>';
+  modal('Connexion SUPER PDP — Sandbox',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+  bpElectronicConnectAction('status');
+}
+async function bpElectronicConnectAction(action){
+  var status=document.getElementById('bp-ec-status');if(!status||status.dataset.busy==='1')return;
+  var body={action:action};
+  if(action==='connect'){
+    var c=document.getElementById('bp-ec-confirm'),id=document.getElementById('bp-ec-id'),secret=document.getElementById('bp-ec-secret');
+    if(!c.checked||!id.value.trim()||!secret.value){status.textContent='Renseignez les identifiants sandbox et confirmez leur utilisation.';return;}
+    body.company=document.getElementById('bp-ec-company').value;body.client_id=id.value.trim();body.client_secret=secret.value;body.confirm='SANDBOX_ONLY';secret.value='';id.value='';
+  }
+  status.dataset.busy='1';status.textContent='Connexion en cours…';
+  try{
+    var response=await SB.functions.invoke('einvoice-manual-connect',{body:body});
+    if(response.error||!response.data||!response.data.ok){
+      var errorData=response.data;try{if(!errorData&&response.error?.context?.json)errorData=await response.error.context.json();}catch(e){}
+      status.textContent='Opération non confirmée : '+(errorData?.error||'Vérifiez votre connexion BatiPilot et les identifiants.');return;
+    }
+    var data=response.data;
+    status.textContent=data.connected?'Connexion enregistrée : '+data.company+(data.returned_counts?'\nFactures retournées par les requêtes entrantes / sortantes (10 max) : '+data.returned_counts.in+' / '+data.returned_counts.out:'\nActualisez les flux pour vérifier la connexion.'):'Aucune connexion enregistrée.';
+  }catch(e){status.textContent='Service indisponible. Réessayez la consultation.';}
+  finally{delete body.client_secret;delete status.dataset.busy;}
+}
+
 function bpElectronicInvoicePanel(){
   var fcs = D.factures_client || [];
   var drafts = fcs.filter(function(f){return f.statut === 'Brouillon';}).length;
@@ -6545,6 +6580,7 @@ function bpElectronicInvoicePanel(){
   fcs.forEach(function(f){bpElectronicInvoiceReadiness(f,D.settings || {},D.clients || []).forEach(function(issue){unique.add(issue);});});
   if (!fcs.length) unique.add('Aucune facture à examiner');
   body += '<ul style="padding-left:22px;margin:12px 0">'+Array.from(unique).map(function(issue){return '<li>'+issue+'</li>';}).join('')+'</ul>'
+    + '<p><button class="btn btn-primary btn-sm" onclick="bpElectronicConnectModal()">Connecter SUPER PDP (sandbox)</button></p>'
     + '<p><a class="btn btn-secondary btn-sm" href="einvoicing/demo.html" target="_blank" rel="noopener noreferrer">Ouvrir la démonstration fictive UBL</a></p>';
   modal('Facturation électronique — préparation',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
 }
