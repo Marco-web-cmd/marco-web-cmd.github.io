@@ -2729,6 +2729,7 @@ async function doLogout(){
   document.getElementById('bps-messages')?.replaceChildren();
   if(typeof bpV2ImportDraft!=='undefined')bpV2ImportDraft=null;
   if(typeof bpCRMRows!=='undefined'){bpCRMRows=[];bpCRMOwner=null;}
+  if(typeof bpAlertConfig!=='undefined'){bpAlertConfig=null;bpAlertOwner=null;bpAlertTickDay=null;}
   USER = null; _appLoaded = false;
   D.chantiers=[]; D.stocks=[]; D.materiaux=[]; D.clients=[];
   D.mouvements=[]; D.devis_docs=[]; D.factures=[]; D.factures_client=[];
@@ -4541,20 +4542,74 @@ async function bpV2CommitCSV(){
   }catch(e){if($('bp-v2-preview')===target)target.textContent='Import interrompu : '+e.message;}
   finally{bpV2ImportBusy=false;if(btn&&btn.isConnected)btn.disabled=false;}
 }
-function bpV2AlertRows(){
-  const m=bpAssistantSummary(),limit=new Date(Date.now()-7*86400000).toISOString().slice(0,10),tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
+const BP_ALERT_DEFAULT={active:false,quote_days:7,budget_pct:80,quotes:true,invoices:true,stock:true,budget:true,completed:true,appointments:true};
+let bpAlertConfig=null,bpAlertOwner=null,bpAlertBusy=false,bpAlertTickDay=null;
+function bpV2AlertRows(cfg=BP_ALERT_DEFAULT){
+  const m=bpAssistantSummary(),limit=new Date(Date.now()-cfg.quote_days*86400000).toISOString().slice(0,10),tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10);
   return [
-    ['Devis à relancer',D.devis_docs.filter(q=>q.statut==='Envoyé'&&q.date&&q.date<=limit).length,'devis','Devis datés d’au moins 7 jours ; vérifier la date réelle d’envoi.'],
-    ['Factures échues',m.overdue,'facturation','Solde impayé : '+eur(m.overdueAmount)],
-    ['Stocks à vérifier',m.stockLow,'stock','Quantité égale ou inférieure au seuil.'],
-    ['Budgets matériaux à surveiller',m.budgetRisk,'chantiers','Coût saisi ≥ 80 % du budget matériaux.'],
-    ['Chantiers terminés',D.chantiers.filter(c=>c.etat==='Terminé').length,'chantiers','Vérifier la facturation finale et les prestations restantes.'],
-    ['Rendez-vous demain',(D.bl_items||[]).filter(b=>b.type==='rdv'&&b.date===tomorrow).length,'planning','Rendez-vous enregistrés pour demain.']
-  ];
+    ['quotes','Devis à relancer',D.devis_docs.filter(q=>q.statut==='Envoyé'&&q.date&&q.date<=limit).length,'devis','Devis datés d’au moins '+cfg.quote_days+' jours ; vérifier la date réelle d’envoi.'],
+    ['invoices','Factures échues',m.overdue,'facturation','Solde impayé : '+eur(m.overdueAmount)],
+    ['stock','Stocks à vérifier',m.stockLow,'stock','Quantité égale ou inférieure au seuil.'],
+    ['budget','Budgets matériaux à surveiller',D.chantiers.filter(c=>+c.budget_mat>0&&+c.cout_mat>=cfg.budget_pct/100*+c.budget_mat).length,'chantiers','Coût saisi ≥ '+cfg.budget_pct+' % du budget matériaux.'],
+    ['completed','Chantiers terminés',D.chantiers.filter(c=>c.etat==='Terminé').length,'chantiers','Vérifier la facturation finale et les prestations restantes.'],
+    ['appointments','Rendez-vous demain',(D.bl_items||[]).filter(b=>b.type==='rdv'&&b.date===tomorrow).length,'planning','Rendez-vous enregistrés pour demain.']
+  ].filter(([key])=>cfg[key]);
 }
-function bpV2AlertCenter(){
-  const rows=bpV2AlertRows();
-  modal('Centre des priorités','<p class="td-muted">Détection à l’ouverture, sur les données chargées. Aucun envoi automatique ni tâche planifiée.</p>'+(D._partial?'<p class="alert alert-info">Chargement partiel : résultats non exhaustifs.</p>':'')+rows.map(([t,n,p,d])=>'<div class="card" style="margin:10px 0"><strong>'+esc(t)+' · '+n+'</strong><p class="td-muted">'+esc(d)+'</p><button class="btn btn-secondary btn-sm" onclick="closeModal();go(\''+p+'\')">Vérifier</button></div>').join(''),'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+async function bpV2LoadAlertConfig(){
+ if(!bpCRMAllowed())return {...BP_ALERT_DEFAULT};
+ const owner=USER.id;
+ if(bpAlertConfig&&bpAlertOwner===owner)return bpAlertConfig;
+ const r=await SB.from('bp_v2_alert_settings').select('*').eq('user_id',owner).maybeSingle();
+ if(r.error)throw r.error;if(USER?.id!==owner)throw Error('Session modifiée.');
+ bpAlertOwner=owner;bpAlertConfig={...BP_ALERT_DEFAULT,...r.data};return bpAlertConfig;
+}
+async function bpV2AutomationTick(){
+ if(bpAlertBusy||!bpCRMWrite())return;
+ const owner=USER.id,day=today(),key=owner+':'+day;
+ if(bpAlertTickDay===key)return;
+ bpAlertBusy=true;
+ try{
+  const c=await bpV2LoadAlertConfig();
+  if(USER?.id!==owner||!c.active||!bpCRMWrite())return;
+  const counts=Object.fromEntries(bpV2AlertRows(c).map(([k,t,n])=>[k,n]));
+  const r=await SB.from('bp_v2_alert_runs').upsert({user_id:owner,run_date:day,counts},{onConflict:'user_id,run_date',ignoreDuplicates:true});
+  if(r.error)throw r.error;bpAlertTickDay=key;
+ }catch(e){console.warn('BatiPilot : journal des priorités indisponible');}finally{bpAlertBusy=false;}
+}
+async function bpV2AlertCenter(){
+ const owner=USER?.id;if(!owner)return;
+ modal('Centre des priorités','<div id="bp-v2-alert-body" role="status">Chargement…</div>','<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+ const target=$('bp-v2-alert-body');
+ try{
+  const cfg=await bpV2LoadAlertConfig();
+  if(USER?.id!==owner||$('bp-v2-alert-body')!==target)return;
+  const rows=bpV2AlertRows(cfg);
+  target.innerHTML='<p class="td-muted">Détection à l’ouverture, sur les données chargées. Le journal quotidien optionnel ne s’exécute que lorsque le tableau de bord est ouvert. Aucun envoi externe.</p>'+(D._partial?'<p class="alert alert-info">Chargement partiel : résultats non exhaustifs.</p>':'')+(bpCRMWrite()?'<div class="bp-v2-actions"><button class="btn btn-secondary" onclick="bpV2AlertSettings()">Configurer les règles</button><button class="btn btn-secondary" onclick="bpV2AlertHistory()">Historique</button></div>':'')+(rows.length?rows.map(([k,t,n,p,d])=>'<div class="card" style="margin:10px 0"><strong>'+esc(t)+' · '+n+'</strong><p class="td-muted">'+esc(d)+'</p><button class="btn btn-secondary btn-sm" onclick="closeModal();go(\''+p+'\')">Vérifier</button></div>').join(''):'<p>Aucune règle sélectionnée.</p>');
+ }catch(e){if($('bp-v2-alert-body')===target)target.textContent='Impossible de charger les règles : '+e.message;}
+}
+async function bpV2AlertSettings(){
+ if(!bpCRMWrite())return;
+ try{
+  const cfg=await bpV2LoadAlertConfig();
+  const labels=[['quotes','Devis à relancer'],['invoices','Factures échues'],['stock','Stocks bas'],['budget','Budget matériaux'],['completed','Chantiers terminés'],['appointments','Rendez-vous demain']];
+  modal('Règles de priorités','<p class="td-muted">Les règles sont enregistrées pour votre compte. Activez le journal quotidien si vous souhaitez enregistrer un relevé lors de la première ouverture du tableau de bord.</p><label><input id="bp-alert-active" type="checkbox" '+(cfg.active?'checked':'')+'> Activer le journal quotidien</label><div class="form-group"><label for="bp-alert-days">Devis : délai en jours</label><input type="number" min="1" max="90" id="bp-alert-days" value="'+cfg.quote_days+'"></div><div class="form-group"><label for="bp-alert-budget">Seuil budget matériaux (%)</label><input type="number" min="10" max="200" id="bp-alert-budget" value="'+cfg.budget_pct+'"></div><div style="display:grid;gap:12px">'+labels.map(([k,t])=>'<label><input id="bp-alert-'+k+'" type="checkbox" '+(cfg[k]?'checked':'')+'> '+t+'</label>').join('')+'</div>','<button class="btn btn-secondary" onclick="bpV2AlertCenter()">Annuler</button><button class="btn btn-primary" id="bp-alert-save" onclick="bpV2SaveAlertSettings()">Enregistrer</button>',true);
+ }catch(e){toast('Configuration indisponible.','error');}
+}
+async function bpV2SaveAlertSettings(){
+ if(!bpCRMWrite())return;const btn=$('bp-alert-save');if(!btn||btn.disabled)return;
+ const owner=USER.id,days=Number($('bp-alert-days').value),pct=Number($('bp-alert-budget').value);
+ if(!Number.isInteger(days)||days<1||days>90||!Number.isInteger(pct)||pct<10||pct>200){toast('Seuils invalides.','error');return;}
+ const data={user_id:owner,active:$('bp-alert-active').checked,quote_days:days,budget_pct:pct,updated_at:new Date().toISOString()};
+ ['quotes','invoices','stock','budget','completed','appointments'].forEach(k=>data[k]=$('bp-alert-'+k).checked);
+ btn.disabled=true;
+ try{const r=await SB.from('bp_v2_alert_settings').upsert(data,{onConflict:'user_id'}).select('*').single();if(r.error)throw r.error;if(USER?.id!==owner)return;bpAlertConfig=r.data;bpAlertOwner=owner;toast('Règles enregistrées.');bpV2AlertCenter();bpV2AutomationTick();}
+ catch(e){toast('Enregistrement impossible : '+e.message,'error');}finally{btn.disabled=false;}
+}
+async function bpV2AlertHistory(){
+ if(!bpCRMAllowed())return;const owner=USER.id;
+ modal('Historique des priorités','<div id="bp-alert-history">Chargement…</div>','<button class="btn btn-secondary" onclick="bpV2AlertCenter()">Retour</button>',true);
+ const el=$('bp-alert-history');
+ try{const r=await SB.from('bp_v2_alert_runs').select('run_date,counts').eq('user_id',owner).order('run_date',{ascending:false}).limit(30);if(r.error)throw r.error;if(USER?.id!==owner||$('bp-alert-history')!==el)return;const labels={quotes:'Devis',invoices:'Factures',stock:'Stocks',budget:'Budgets',completed:'Terminés',appointments:'RDV'};el.innerHTML=(r.data||[]).map(row=>'<div class="card" style="margin:8px 0"><strong>'+esc(row.run_date)+'</strong><p>'+Object.entries(row.counts||{}).filter(([k])=>labels[k]).map(([k,v])=>labels[k]+': '+esc(String(v))).join(' · ')+'</p></div>').join('')||'<p>Aucun relevé enregistré.</p>';}catch(e){if($('bp-alert-history')===el)el.textContent='Historique indisponible.';}
 }
 function bpV2Report(){
   const c=D.chantiers.find(x=>x.id===CT.chantierId);if(!c){toast('Sélectionnez un chantier.','error');return;}
@@ -6393,7 +6448,7 @@ async function exportMesData() {
   loader('Export de vos données...');
   try {
     const owner=USER.id;
-    const tables=['settings','chantiers','clients','devis_docs','factures','factures_client','stocks','materiaux','mouvements','bl_items','notes_chantier','conducteur_pins','ct_docs','employees','time_entries','activity_log','bp_v2_prospects'];
+    const tables=['settings','chantiers','clients','devis_docs','factures','factures_client','stocks','materiaux','mouvements','bl_items','notes_chantier','conducteur_pins','ct_docs','employees','time_entries','activity_log','bp_v2_prospects','bp_v2_alert_settings','bp_v2_alert_runs'];
     const entries=await Promise.all(tables.map(async t=>[t,await bpReadAll(t,owner)]));
     if(USER?.id!==owner)throw new Error('Session modifiée pendant l’export');
     const exportObj={export_date:new Date().toISOString(),version:'BatiPilot v12',compte:{id:owner,email:USER.email},...Object.fromEntries(entries)};
@@ -8921,6 +8976,7 @@ function pgDashboardPro() {
   // ── KPIs ─────────────────────────────────────────────────────────
   var enCours  = ch.filter(function(c){ return c.etat==='En cours'; }).length;
   var termines = ch.filter(function(c){ return c.etat==='Terminé'; }).length;
+  if(D._loaded&&!D._partial)bpV2AutomationTick();
   var ca       = ch.reduce(function(a,c){ return a+(+c.devis||0); },0);
   var couts    = ch.reduce(function(a,c){ return a+(+c.cout_mat||0); },0);
   var stats=bpInvoiceSummary(fcs,today()),totalEnc=stats.paid/100,totalFact=stats.gross/100,retard=stats.overdueCount;
