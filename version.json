@@ -1,6 +1,6 @@
 {
-  "version": "2.1",
+  "version": "3.0",
   "release": "2026-12-05",
-  "base": "06ce6fdecf2fdd2052cf9dfd3e3b8e5b3cb3570a",
-  "service_worker": 26
+  "base": "43edc1616678691b474ac6217d7d5a817fbf026f",
+  "service_worker": 27
 }
