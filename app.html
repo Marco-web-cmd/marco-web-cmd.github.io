@@ -704,6 +704,14 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
 .bp-auth-return,.bp-auth-return:visited{display:block;color:var(--accent);font-weight:600;text-align:center;text-decoration:none;margin:0 0 16px}.bp-auth-divider{display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12px;margin:16px 0}.bp-auth-divider:before,.bp-auth-divider:after{content:'';height:1px;background:var(--border);flex:1}.bp-google-btn{min-height:44px}.auth-card{border-radius:20px}.bps-input-row input{min-width:0}#bp-voice-btn{flex-shrink:0;min-height:40px}#bp-voice-btn[hidden],#bp-google-auth[hidden]{display:none!important}
 .bp-v2-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.bp-v2-grid .card{padding:12px;margin:0}.bp-v2-grid strong{display:block;font-size:clamp(14px,2vw,20px);overflow-wrap:anywhere}.bp-v2-grid small{display:block;color:var(--text-muted)}.bp-v2-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.bp-v2-actions button{min-height:44px}.modal-footer{flex-wrap:wrap}@media(max-width:480px){.bp-v2-grid{grid-template-columns:1fr}.bp-v2-actions>*{flex:1 1 120px}}
 #modal-body > [hidden]{display:none!important}
+
+/* Studio V3 — coherent desktop/mobile product system */
+:root{--bg:#f4f6f8;--bg-card:#fff;--bg-input:#f0f3f6;--bg-sidebar:#152638;--text:#182b3d;--text-muted:#5a6b7b;--text-light:#788696;--border:#dfe5eb;--border-dark:#c6d0da;--accent:#a94c1c;--accent-dark:#873b16;--accent-soft:#f9eee6;--font-display:'DM Sans',system-ui,sans-serif;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--shadow-sm:0 1px 3px #16283a0a;--shadow-md:0 8px 26px #16283a12}
+#app{height:100dvh}#content{padding:clamp(16px,2.4vw,36px);background:var(--bg)}#sidebar{background:#152638;border-right:1px solid #ffffff0f}.sidebar-logo{padding:20px 16px}.nav-label{font-size:10px;letter-spacing:.11em;color:#a6b6c7}.nav-item{border-radius:8px;padding:10px 12px;font-size:13px;font-weight:550;min-height:40px}.nav-item:hover{padding-left:12px;background:#ffffff0b}.nav-item.active{color:#fff;background:#ffffff14;font-weight:700}.nav-item.active:before{background:#e5a078;box-shadow:none}.nav-item.active .nav-ico{color:#f3b18a}.company-tag{background:#ffffff0b;border-color:#ffffff12}.topbar-title{font:750 19px/1.2 var(--font-display);letter-spacing:-.03em}.bp-topbar-stack small{font-size:9px;letter-spacing:.12em;color:var(--text-muted);font-weight:700}#topbar{min-height:68px;height:auto;padding-block:10px}.btn{border-radius:10px;min-height:40px;font-weight:650}.btn-primary{background:var(--accent);color:white}.btn-secondary{background:white;border-color:var(--border-dark)}.btn svg{flex-shrink:0}.card{border-radius:16px;box-shadow:0 2px 6px #16283a06}.page-title{font-weight:750;letter-spacing:-.04em}.form-group input,.form-group select,.form-group textarea{border-radius:10px}.modal{border-radius:20px}.modal-header{border-bottom:1px solid var(--border);padding-bottom:14px}.modal-footer{gap:8px;flex-wrap:wrap}.bp-context{background:#fff;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:12px}.bp-overline{font-size:10px;font-weight:750;letter-spacing:.14em;color:var(--text-muted)}.bp-studio-dashboard{display:grid;gap:20px;max-width:1450px;margin:auto}.bp-welcome{position:relative;overflow:hidden;padding:clamp(22px,3vw,34px);background:linear-gradient(115deg,#182b3d,#233e55);color:white;border-radius:20px;display:flex;align-items:center;justify-content:space-between;gap:20px}.bp-welcome .bp-overline{color:#f0b38b}.bp-welcome h1{font-size:clamp(28px,4vw,42px);line-height:1.12;letter-spacing:-.05em;overflow-wrap:anywhere;margin:8px 0}.bp-welcome p{color:#d7e2ed;font-size:14px}.bp-welcome-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.bp-welcome-actions button{display:inline-flex;align-items:center;gap:7px;min-height:44px}.bp-hero-secondary{background:#ffffff13;color:white;border:1px solid #ffffff45;border-radius:10px;padding:10px 15px;font:650 13px var(--font-body);cursor:pointer}.bp-welcome-mark{color:#ffffff24;flex-shrink:0;transform:rotate(-8deg);border:1px solid #ffffff16;border-radius:30px;padding:22px}.bp-welcome-mark svg{width:128px;height:128px;stroke-width:.7}.bp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.bp-metric{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:white;border:1px solid var(--border);border-radius:16px;padding:17px;font:inherit;color:var(--text);cursor:pointer;min-width:0;gap:7px}.bp-metric:hover,.bp-site-row:hover,.bp-priority-row:hover{border-color:#a9bacb;background:#fbfcfe}.bp-metric-top{display:flex;align-items:center;justify-content:space-between;width:100%;color:#748697}.bp-studio-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:40px;height:40px;border-radius:11px;background:#edf2f6;color:#294a62}.bp-metric-label{font-size:12px;font-weight:600;color:var(--text-muted)}.bp-metric>strong{font-size:clamp(19px,2.2vw,29px);letter-spacing:-.045em;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.bp-metric small{color:var(--text-muted);font-size:11px;line-height:1.5}.bp-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:stretch}.bp-panel{min-width:0;background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px}.bp-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px}.bp-panel h2,.bp-copilot-card h2{font-size:17px;font-weight:750;letter-spacing:-.025em}.bp-text-button,.bp-full-link{display:inline-flex;align-items:center;gap:4px;color:var(--accent);background:transparent;border:0;cursor:pointer;font:650 12px var(--font-body);white-space:nowrap;min-height:36px}.bp-text-button svg,.bp-full-link svg{width:15px;height:15px}.bp-fin-summary{display:flex;flex-wrap:wrap;gap:14px 28px}.bp-fin-summary small{display:block;color:var(--text-muted);font-size:11px}.bp-fin-summary strong{display:block;font-size:24px;letter-spacing:-.04em;margin-top:4px}.bp-bar-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:20px 0 8px}.bp-bar-col{display:flex;flex-direction:column;align-items:center;min-width:0;gap:7px}.bp-bar-val{font-size:9px;font-weight:600;color:var(--text-muted);text-align:center;overflow-wrap:anywhere}.bp-bar-track{height:100px;background:#edf2f6;width:100%;max-width:48px;border-radius:7px;display:flex;align-items:flex-end;overflow:hidden}.bp-bar-fill{background:#315c7a;width:100%;border-radius:7px}.bp-bar-fill.negative{background:#a0444f}.bp-bar-col small,.bp-chart-note{font-size:11px;color:var(--text-muted)}.bp-chart-note{line-height:1.5}.bp-priority-row,.bp-site-row,.bp-quote-row{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--border);padding:11px 0;background:transparent;color:var(--text);font:inherit;text-align:left;min-width:0}.bp-priority-row,.bp-site-row{cursor:pointer}.bp-priority-row:last-of-type,.bp-site-row:last-child,.bp-quote-row:last-child{border-bottom:0}.bp-priority-row>span:nth-child(2){flex:1;font-size:13px}.bp-priority-row>svg{width:16px;color:var(--text-muted)}.bp-priority-row strong{font-variant-numeric:tabular-nums}.bp-full-link{margin-top:8px}.bp-site-info{min-width:0;flex:1;display:grid;gap:4px}.bp-site-info strong,.bp-site-right strong{font-size:13px;overflow-wrap:anywhere}.bp-site-info small,.bp-site-right small{font-size:11px;color:var(--text-muted);overflow-wrap:anywhere}.bp-site-right{text-align:right;max-width:42%;display:grid;gap:4px}.bp-track{display:block;background:#e8eef3;height:5px;border-radius:9px;margin-top:3px}.bp-track i{height:100%;display:block;border-radius:9px;background:#38735e}.bp-risk{color:var(--danger)!important}.bp-studio-empty{border:1px dashed var(--border-dark);border-radius:12px;color:var(--text-muted);padding:20px;line-height:1.6;font-size:13px}.bp-copilot-card{background:#f8f2ed;border:1px solid #e8d9cb;border-radius:16px;padding:20px;min-width:0}.bp-copilot-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}.bp-copilot-head .bp-studio-icon{background:#fff;color:var(--accent)}.bp-copilot-card p{color:var(--text-muted);font-size:13px;line-height:1.6}.bp-copilot-prompts{display:grid;gap:8px;margin:16px 0}.bp-copilot-prompts button,.bp-resource-links button,.bp-resource-links a{display:flex;justify-content:space-between;align-items:center;gap:10px;background:white;border:1px solid var(--border);padding:12px;border-radius:10px;color:var(--text);font:600 13px var(--font-body);text-decoration:none;text-align:left;cursor:pointer;min-height:44px}.bp-copilot-prompts svg{width:16px}.bp-resource-links{display:grid;gap:8px}.bp-resource-links button,.bp-resource-links a{justify-content:flex-start}.bp-version{font-size:11px;color:var(--text-muted);text-align:center}.bp-auth-brand{display:none}.bp-auth-title{text-align:center;font-size:23px;letter-spacing:-.035em;margin:8px 0 18px;font-weight:750}.auth-card{max-width:480px;padding:32px!important;border-radius:20px}.auth-sub{letter-spacing:0;text-transform:none;font-size:13px}.auth-tabs{border-radius:12px}.auth-card input{min-height:44px}.bp-auth-return{font-size:12px}#auth-screen{background:#f1f4f7;gap:clamp(28px,5vw,100px);align-items:center;justify-content:center;padding:24px;min-height:100dvh}.bp-auth-brand{width:min(43%,500px);background:linear-gradient(145deg,#172b3e,#28465e);color:white;border-radius:24px;padding:clamp(30px,5vw,62px);min-height:560px;flex-direction:column;justify-content:center;gap:24px}.bp-auth-brand .bp-overline{color:#efb28b}.bp-auth-brand h1{font-size:clamp(32px,4vw,49px);letter-spacing:-.05em;line-height:1.1}.bp-auth-brand p{color:#dce7f1;line-height:1.6}.bp-auth-showcase{padding:20px;border:1px solid #ffffff26;border-radius:16px;background:#ffffff0c}.bp-auth-showcase small,.bp-auth-showcase span{display:block;color:#d4dfeb;font-size:12px}.bp-auth-showcase strong{font-size:22px;display:block;margin:10px 0}.bp-auth-bars{display:flex;align-items:end;height:75px;gap:8px;margin-top:14px}.bp-auth-bars i{background:#dca57e;border-radius:5px;width:18%;height:35%}.bp-auth-bars i:nth-child(2){height:48%}.bp-auth-bars i:nth-child(3){height:42%}.bp-auth-bars i:nth-child(4){height:75%}.bp-auth-bars i:nth-child(5){height:92%}.bp-auth-caption{font-size:12px;color:#b9c9d8}@media(min-width:920px){.bp-auth-brand{display:flex}}#ct-topbar{min-height:68px;height:auto;padding:10px 16px}.bp-terrain-symbol{font-weight:800;background:#ffffff16;border-radius:10px;display:grid;place-items:center;width:40px;height:40px;color:#fff}.bp-terrain-heading{margin:8px 0 20px}.bp-terrain-heading h1{font-size:30px;letter-spacing:-.045em;margin:5px 0}.bp-terrain-heading p{color:var(--text-muted);font-size:13px}.bp-terrain-section{font-size:17px;margin:20px 0 12px}.bp-terrain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bp-terrain-grid .terrain-btn{margin:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:145px;background:white!important;color:var(--text)!important;border:1px solid var(--border);padding:16px!important;gap:10px;text-align:left}.bp-terrain-grid .terrain-btn-ico{display:grid;place-items:center;background:#edf2f6;color:#345a73;width:44px;height:44px;border-radius:12px;font-size:22px}.bp-terrain-grid .terrain-btn-label{font-size:15px;line-height:1.2}.bp-terrain-grid .terrain-btn-sub{font-size:12px;opacity:1;color:var(--text-muted);line-height:1.45}.bp-terrain-grid>.btn{grid-column:span 2}.bp-terrain-grid>.terrain-btn:last-child:nth-child(odd){grid-column:span 2}#ct-content{max-width:960px;width:100%;margin:auto;padding:20px 16px 100px}#ct-nav{z-index:101;background:white;border-top:1px solid var(--border);height:calc(65px + env(safe-area-inset-bottom))}.ct-nav-btn{color:var(--text-muted)}.ct-nav-btn.active{color:var(--accent)}.ct-nav-ico{display:flex;justify-content:center}.bp-copilot-intro{padding:18px 20px 12px;background:#fff}.bp-copilot-intro strong{font-size:22px;letter-spacing:-.035em;display:block;margin-top:5px}.bp-copilot-intro p{font-size:12px;line-height:1.5;color:var(--text-muted)}.bp-copilot-intro .bp-overline{color:var(--accent)}
+@media(max-width:1100px){.bp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#content{padding:14px 12px 110px!important}.bp-dashboard-grid{grid-template-columns:1fr;gap:14px}.bp-studio-dashboard{gap:14px}.bp-welcome{padding:22px 18px}.bp-welcome-mark{display:none}.bp-metric{padding:13px;gap:6px}.bp-metric>strong{font-size:20px}.bp-panel,.bp-copilot-card{padding:16px}.bp-fin-summary strong{font-size:21px}.bp-bar-val{font-size:8px}.bp-topbar-stack small{display:none}.bp-topbar-ai span{display:none}.topbar-title{font-size:15px}#topbar{gap:6px;padding:8px 10px;min-height:58px}.topbar-actions{gap:5px!important}.topbar-actions .btn{min-height:38px;padding:6px 9px;font-size:12px}.bp-auth-brand{display:none}#auth-screen{align-items:flex-start;padding:18px 12px 34px}.auth-card{padding:24px!important;width:100%;max-height:none}.bp-metric small{font-size:10px}.bp-terrain-grid .terrain-btn{min-height:132px}.bp-terrain-grid .terrain-btn-sub{font-size:11px}}
+@media(max-width:360px){.bp-metrics{gap:8px}.bp-metric>strong{font-size:17px}.bp-metric{padding:10px}.bp-topbar-ai{display:none}.bp-terrain-grid{gap:8px}.bp-terrain-grid .terrain-btn{padding:12px!important}.bp-panel-head{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){#content>*:first-child,.page-enter,.auth-card{animation:none!important}button,.card{transition:none!important}}
 </style>
 <style id="bp-product-system">
 /* BP product system: compact, responsive, accessible controls */
@@ -731,9 +739,10 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 <div id="loader" style="display:flex"><div class="loader-logo" id="loader-logo-wrap"><img id="loader-logo-img" src="/logo.png" alt="BatiPilot" style="max-height:48px;max-width:160px;object-fit:contain;display:block;filter:brightness(0) invert(1)"><span id="loader-logo-text" style="display:none">Bati<span style="color:var(--accent)">Pilot</span></span></div><div class="spinner"></div><div class="loader-text" id="loader-text">Vérification de la session...</div><div id="loader-retry" style="display:none;margin-top:20px"><button onclick="window.location.reload()" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);padding:10px 24px;border-radius:20px;font-size:13px;cursor:pointer;font-family:inherit">↺ Recharger la page</button><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:8px;text-align:center">Si le problème persiste, vérifiez votre connexion</div></div></div>
 
 <div id="auth-screen" style="display:none">
+  <aside class="bp-auth-brand"><span class="bp-overline">BATIPILOT · ESPACE PROFESSIONNEL</span><h1>Le bâtiment avance.<br>Votre entreprise aussi.</h1><p>Du devis au règlement, une vision claire de votre activité.</p><div class="bp-auth-showcase"><div><small>Votre espace de travail</small><strong>Chantiers & planning</strong><span>Devis · facturation · stocks</span></div><div class="bp-auth-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><span class="bp-auth-caption">Gestion métier · Copilote IA · Mode terrain</span></aside>
   <div class="auth-card">
     <div class="auth-logo"><img src="/logo.png" alt="BatiPilot" style="max-width:180px;height:auto;max-height:70px;object-fit:contain"></div>
-    <div class="auth-sub">Votre entreprise, vos chantiers, votre copilote.</div>
+    <div class="auth-sub">Votre entreprise, vos chantiers, votre copilote.</div><h1 class="bp-auth-title">Votre espace BatiPilot</h1>
     <a class="bp-auth-return" href="/">← Retour au site</a>
 
     <!-- Onglets principaux (masqués en mode reset/newpwd) -->
@@ -956,10 +965,10 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
     <div id="topbar">
       <div style="display:flex;align-items:center;gap:12px;">
         <button id="topbar-menu-btn" onclick="openMobileSidebar()" aria-label="Menu">☰</button>
-        <div class="topbar-title" id="topbar-title">Tableau de bord</div>
+        <div class="bp-topbar-stack"><small>ESPACE DE TRAVAIL</small><div class="topbar-title" id="topbar-title">Tableau de bord</div></div>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-secondary btn-sm" onclick="bpQuickCreate()" aria-label="Créer rapidement">＋ Créer</button>
+        <button class="btn btn-secondary btn-sm bp-topbar-ai" onclick="bpStudioOpenCopilot()" aria-label="Ouvrir le copilote">✦ <span>Copilote</span></button><button class="btn btn-secondary btn-sm" onclick="bpQuickCreate()" aria-label="Créer rapidement">＋ Créer</button>
         <span class="sync-dot" id="sync" style="display:none">⟳ Sync...</span>
         <button class="btn btn-secondary btn-sm" id="t-sec" style="display:none"></button>
         <button class="btn btn-primary btn-sm" id="t-pri" style="display:none"></button>
@@ -984,7 +993,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 <div id="conducteur-app">
   <div id="ct-topbar">
     <div class="ct-logo">
-      <span style="font-size:22px">🦺</span>
+      <span class="bp-terrain-symbol" aria-hidden="true">BP</span>
       <div>
         <div>BatiPilot</div>
         <div style="font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:1.5px;text-transform:uppercase">Conducteur de travaux</div>
@@ -1001,23 +1010,23 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 <!-- BOTTOM NAV CONDUCTEUR -->
 <nav id="ct-nav">
   <button class="ct-nav-btn active" onclick="ctGo('terrain')">
-    <span class="ct-nav-ico">⚡</span>
+    <span class="ct-nav-ico"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></span>
     <span class="ct-nav-lbl">Terrain</span>
   </button>
   <button class="ct-nav-btn" onclick="ctGo('bl')">
-    <span class="ct-nav-ico">📦</span>
+    <span class="ct-nav-ico"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9"/></svg></span>
     <span class="ct-nav-lbl">BL</span>
   </button>
   <button class="ct-nav-btn" onclick="ctGo('notes')">
-    <span class="ct-nav-ico">📝</span>
+    <span class="ct-nav-ico"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg></span>
     <span class="ct-nav-lbl">Notes</span>
   </button>
   <button class="ct-nav-btn" onclick="ctGo('rdv')">
-    <span class="ct-nav-ico">📅</span>
+    <span class="ct-nav-ico"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"/></svg></span>
     <span class="ct-nav-lbl">RDV</span>
   </button>
   <button class="ct-nav-btn" onclick="ctGo('docs')">
-    <span class="ct-nav-ico">📎</span>
+    <span class="ct-nav-ico"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l5 5v13H6zM14 3v6h6"/></svg></span>
     <span class="ct-nav-lbl">Docs</span>
   </button>
 </nav>
@@ -1257,8 +1266,8 @@ function ctChantierSelector(onclickFn) {
   const sub = ch ? (ch.client || '') + (ch.equipe && ch.equipe !== 'Non assigné' ? ' · ' + ch.equipe : '') : 'Toucher pour choisir';
   return '<div class="ct-chantier-sel" onclick="ctModalChantierSelect()">'
     + '<div>'
-      + '<div class="ct-chantier-nom">🚧 ' + nom + '</div>'
-      + '<div class="ct-chantier-sub">' + sub + '</div>'
+      + '<div class="ct-chantier-nom">' + esc(nom) + '</div>'
+      + '<div class="ct-chantier-sub">' + esc(sub) + '</div>'
     + '</div>'
     + '<span style="font-size:20px;color:var(--text-muted)">›</span>'
   + '</div>';
@@ -1297,7 +1306,7 @@ function ctPageTerrain() {
   const today_str = new Date().toISOString().split('T')[0];
   const blAujourdHui = D.bl_items ? D.bl_items.filter(b => b.chantier_id === CT.chantierId && b.date === today_str).length : 0;
 
-  let html = ctChantierSelector();
+  let html = '<div class="bp-terrain-heading"><span class="bp-overline">ESPACE MOBILE</span><h1>Mon chantier</h1><p>Vos actions essentielles, directement sur le terrain.</p></div>'+ctChantierSelector();
 
   // Résumé rapide si chantier sélectionné
   if (ch) {
@@ -1311,13 +1320,14 @@ function ctPageTerrain() {
       + '<input type="range" class="avancement-slider" min="0" max="100" value="'+av+'"'
         + ' style="width:100%" oninput="document.getElementById(\'ct-av-val\').textContent=this.value+\'%\'"'
         + ' onchange="ctSaveAvancement(this.value)">'
-      + (ch.reste_a_faire ? '<div style="font-size:12px;color:var(--warning);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">'+ch.reste_a_faire+'</div>' : '')
+      + (ch.reste_a_faire ? '<div style="font-size:12px;color:var(--warning);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">'+esc(ch.reste_a_faire)+'</div>' : '')
     + '</div>';
   }
 
-  // 4 boutons terrain
+  // Actions terrain
+  html += '<h2 class="bp-terrain-section">Actions rapides</h2><div class="bp-terrain-grid">';
   html += '<button class="terrain-btn cmd" onclick="ctModalCommander()">'
-    + '<span class="terrain-btn-ico">🛒</span>'
+    + '<span class="terrain-btn-ico">' + bpStudioIcon('cart') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Commander</div>'
       + '<div class="terrain-btn-sub">Passer une commande fournisseur</div>'
@@ -1325,7 +1335,7 @@ function ctPageTerrain() {
   + '</button>';
 
   html += '<button class="terrain-btn prev" onclick="ctModalPrelever()">'
-    + '<span class="terrain-btn-ico">📦</span>'
+    + '<span class="terrain-btn-ico">' + bpStudioIcon('box') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Prélever au dépôt</div>'
       + '<div class="terrain-btn-sub">Sortir du stock pour ce chantier</div>'
@@ -1333,7 +1343,7 @@ function ctPageTerrain() {
   + '</button>';
 
   html += '<button class="terrain-btn note" onclick="ctModalNote()">'
-    + '<span class="terrain-btn-ico">📝</span>'
+    + '<span class="terrain-btn-ico">' + bpStudioIcon('note') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Note rapide</div>'
       + '<div class="terrain-btn-sub">Remarque, problème, PV, constat</div>'
@@ -1341,7 +1351,7 @@ function ctPageTerrain() {
   + '</button>';
 
   html += '<button class="terrain-btn rdv" onclick="ctModalRdv()">'
-    + '<span class="terrain-btn-ico">📅</span>'
+    + '<span class="terrain-btn-ico">' + bpStudioIcon('calendar') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Réunion / RDV</div>'
       + '<div class="terrain-btn-sub">Planifier une réunion de chantier</div>'
@@ -1350,6 +1360,7 @@ function ctPageTerrain() {
 
   if(ch)html+='<button class="btn btn-secondary w-full" style="margin-bottom:10px" onclick="bpV2PhotoAnalysis()">Décrire une photo avec l’IA</button>';
   if(ch)html+='<button class="terrain-btn" style="background:var(--bg-sidebar);color:white" onclick="bpV2Report()"><span class="terrain-btn-ico">📄</span><div class="terrain-btn-body"><div class="terrain-btn-label">Compte rendu</div><div class="terrain-btn-sub">Préparer, modifier et exporter</div></div></button>';
+  html += '</div>';
   // Dernières actions du jour
   if (D.bl_items && D.bl_items.length) {
     const recent = D.bl_items.filter(b => b.chantier_id === CT.chantierId).slice(0,4);
@@ -9057,175 +9068,43 @@ function checkPaywall() {
 function closePaywall() { var o=$('paywall-overlay'); if(o)o.remove(); go('abonnement'); }
 
 function bpGettingStarted(){const steps=[['Configurer mon entreprise','settings',!!(D.settings?.company&&D.settings?.siret)],['Créer mon premier client','clients',!!D.clients.length],['Préparer un devis','devis',!!D.devis_docs.length],['Organiser mon chantier','chantiers',!!D.chantiers.length]];const done=steps.filter(x=>x[2]).length;if(done===steps.length)return '';return '<section class="card" style="margin-bottom:16px"><strong>Bien démarrer · '+done+'/4</strong><p class="td-muted">Votre espace se configure à votre rythme.</p><div style="display:grid;gap:8px">'+steps.map(([label,page,ok])=>'<button class="btn btn-secondary" style="justify-content:space-between" onclick="go(\''+page+'\')">'+label+' <span>'+(ok?'✓':'→')+'</span></button>').join('')+'</div><p style="margin-top:12px"><a class="btn btn-ghost bp-demo-link" href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration <span aria-hidden="true">↗</span></a><small style="display:block;margin-top:5px;color:var(--text-muted)">Sans modifier mes données</small></p></section>';}
-function pgDashboardPro() {
-  var ch  = D.chantiers;
-  var fcs = D.factures_client || [];
-  var now = new Date();
 
-  // ── EMPTY STATE premium ───────────────────────────────────────────
-  if (!ch.length && !D._loaded) {
-    setContent('<div class="empty-state"><div class="empty-icon" style="font-size:48px">⏳</div><div class="empty-title">Chargement...</div></div>');
-    return;
-  }
-  // (welcome screen supprimé — KPIs affichés même si 0 chantier)
-
-  // ── KPIs ─────────────────────────────────────────────────────────
-  var enCours  = ch.filter(function(c){ return c.etat==='En cours'; }).length;
-  var termines = ch.filter(function(c){ return c.etat==='Terminé'; }).length;
-  if(D._loaded&&!D._partial)bpV2AutomationTick();
-  var ca       = ch.reduce(function(a,c){ return a+(+c.devis||0); },0);
-  var couts    = ch.reduce(function(a,c){ return a+(+c.cout_mat||0); },0);
-  var stats=bpInvoiceSummary(fcs,today()),totalEnc=stats.paid/100,totalFact=stats.gross/100,retard=stats.overdueCount;
-  var devisEnv = D.devis_docs.filter(function(d){ return d.statut==='Envoyé'; }).length;
-  var alerts   = D.stocks.filter(function(s){ return +s.qte<=(+s.seuil||0)&&+s.seuil>0; }).length;
-  var ecL      = ch.filter(function(c){ return c.etat==='En cours'; });
-  var caEC=ecL.reduce((a,c)=>a+bpSiteBase(c),0);
-  var coutsEC=ecL.reduce((a,c)=>a+bpNumber(c.cout_mat)+bpNumber(c.cout_mo),0);
-  var mrEC     = caEC>0 ? Math.round((caEC-coutsEC)/caEC*100) : 0;
-  var mrCls    = mrEC>=25?'green':mrEC>=10?'orange':'red';
-
-  // ── Chantiers en cours (cards clickables) ─────────────────────
-  var ecCards = ecL.slice(0,4).map(function(c){
-    var av = Math.min(+c.avancement||0, 100);
-    var avCol = av>=100?'var(--success)':av>=60?'var(--accent)':av>=30?'var(--warning)':'var(--danger)';
-    var budAlert = +c.budget_mat>0 && +c.cout_mat/+c.budget_mat>=0.8;
-    var bdg = +c.budget_mat>0 ? Math.round(+c.cout_mat/+c.budget_mat*100) : 0;
-    return '<div class="card" style="padding:16px 18px;cursor:pointer" onclick="openFicheChantier(\''+c.id+'\')"'
-      +' onmouseenter="this.style.transform=\'translateY(-2px)\';this.style.boxShadow=\'var(--shadow-md)\'"'
-      +' onmouseleave="this.style.transform=\'\';this.style.boxShadow=\'\'">'
-      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">'
-        +'<div style="min-width:0">'
-          +'<div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.nom)+'</div>'
-          +'<div style="font-size:11px;color:var(--text-muted);margin-top:2px">'+esc(c.client||'—')+' · '+esc(c.equipe&&c.equipe!=='Non assigné'?c.equipe:'Non assigné')+'</div>'
-        +'</div>'
-        +(budAlert
-          ?'<span style="background:var(--danger-soft);color:var(--danger);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0">⚠️ '+bdg+'%</span>'
-          :'<span style="background:var(--success-soft);color:var(--success);font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;flex-shrink:0">En cours</span>')
-      +'</div>'
-      +'<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:5px">'
-        +'<span>Avancement</span><span style="font-weight:700;color:'+avCol+'">'+av+'%</span>'
-      +'</div>'
-      +'<div style="background:var(--bg-input);border-radius:6px;height:7px;overflow:hidden">'
-        +'<div style="height:100%;width:'+av+'%;background:'+avCol+';border-radius:6px;transition:width 0.7s var(--ease-spring)"></div>'
-      +'</div>'
-      +(+c.devis>0?'<div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">'
-        +'<span style="font-size:11px;color:var(--text-muted)">Devis TTC</span>'
-        +'<span style="font-size:13px;font-weight:700">'+eur(+c.devis)+'</span></div>':'')
-    +'</div>';
-  }).join('');
-
-  // ── Devis récents ──────────────────────────────────────────────
-  var devisRows = D.devis_docs.slice(0,5).map(function(d){
-    return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">'
-      +'<div style="flex:1;min-width:0">'
-        +'<div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(d.client||'—')+'</div>'
-        +'<div style="font-size:11px;color:var(--text-muted);margin-top:1px">'+esc(d.objet||'—')+' · '+fdate(d.date)+'</div>'
-      +'</div>'
-      +etatDevisB(d.statut)
-      +'<div style="font-size:13px;font-weight:700;flex-shrink:0">'+eur(+d.total_ttc||0)+'</div>'
-    +'</div>';
-  }).join('') || '<div style="padding:24px 0;text-align:center;color:var(--text-muted);font-size:13px">Aucun devis</div>';
-
-  // ── Alertes stock ──────────────────────────────────────────────
-  var stockAlerts = D.stocks.filter(function(s){ return +s.qte<=(+s.seuil||0)&&+s.seuil>0; }).slice(0,4);
-  var alertRows = stockAlerts.map(function(s){
-    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">'
-      +'<div style="width:8px;height:8px;border-radius:50%;background:var(--danger);flex-shrink:0;box-shadow:0 0 6px rgba(150,34,50,0.5)"></div>'
-      +'<div style="flex:1;font-size:13px;font-weight:600">'+esc(s.libelle)+'</div>'
-      +'<div style="font-size:12px;color:var(--danger);font-weight:700;flex-shrink:0">'+s.qte+' / '+s.seuil+'</div>'
-    +'</div>';
-  }).join('') || '<div style="padding:16px 0;display:flex;align-items:center;gap:8px;color:var(--success);font-size:13px;font-weight:600"><span>✅</span>Tous les stocks OK</div>';
-
-  // ── Alerte marge critique ──────────────────────────────────────
-  var alertCh = ecL.filter(function(c){ return +c.devis>0 && +c.cout_mat/+c.devis>0.9; });
-  var bandeauAlert = alertCh.length>0
-    ? '<div style="background:var(--danger-soft);border:1.5px solid var(--danger);border-radius:12px;padding:13px 18px;margin-bottom:20px;display:flex;align-items:center;gap:12px">'
-        +'<span style="font-size:22px">🔴</span>'
-        +'<div><strong style="color:var(--danger);font-size:13px">'+alertCh.length+' chantier(s) en dérapage de marge</strong>'
-        +'<div style="font-size:12px;color:var(--text-muted);margin-top:2px">'+alertCh.map(function(c){return esc(c.nom);}).join(', ')+'</div></div>'
-        +'<button class="btn btn-ghost btn-sm" onclick="go(\'chantiers\')" style="margin-left:auto;color:var(--danger)">Voir →</button>'
-      +'</div>'
-    : '';
-
-  // Bandeau de démarrage si aucun chantier
-  var bandeauDemarrage = !ch.length
-    ? '<div style="background:linear-gradient(135deg,var(--accent),#e07a3a);border-radius:var(--radius-md);padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">'
-      + '<div style="flex:1"><div style="font-weight:800;font-size:14px;color:white;margin-bottom:2px">🏗️ Bienvenue sur BatiPilot !</div>'
-      + '<div style="font-size:13px;color:rgba(255,255,255,0.85)">Créez votre premier chantier pour commencer le pilotage.</div></div>'
-      + '<div style="display:flex;gap:8px;flex-shrink:0">'
-      + '<button class="btn btn-sm" onclick="modalChantier()" style="background:white;color:var(--accent);font-weight:700;border:none">+ Nouveau chantier</button>'
-      + '<button class="btn btn-sm" onclick="startWithDemo()" style="background:rgba(255,255,255,0.18);color:white;border:1px solid rgba(255,255,255,0.3)">Voir la démo</button>'
-      + '</div></div>'
-    : '';
-
-  setContent(
-    '<div class="page-enter">'
-    + bpGettingStarted() + '<section class="card" style="margin-bottom:16px"><strong>Centre des priorités</strong><p class="td-muted">Retrouvez vos devis à relancer, échéances et alertes de stock.</p><div class="bp-v2-actions"><button class="btn btn-secondary" onclick="bpV2AlertCenter()">Consulter mes alertes</button><button class="btn btn-secondary" id="pwa-install-btn" onclick="installPWA()">Installer BatiPilot</button></div></section>' + bandeauDemarrage
-    + bandeauAlert
-    + '<div class="card" style="margin-bottom:16px"><div style="font-weight:700;font-size:16px;margin-bottom:10px">Vos priorités</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">'
-      + '<button class="btn btn-secondary" onclick="go(\'devis\')">'+devisEnv+' devis à suivre</button>'
-      + '<button class="btn btn-secondary" onclick="go(\'facturation\')">'+retard+' factures en retard</button>'
-      + '<button class="btn btn-secondary" onclick="go(\'stock\')">'+alerts+' alertes de stock</button>'
-      + '</div></div>'
-    // KPI row
-    + '<div class="kpi-grid" style="margin-bottom:24px">'
-      + '<div class="kpi-card"><div class="kpi-icon">🚧</div><div class="kpi-label">Chantiers actifs</div><div class="kpi-value">'+enCours+'</div><div class="kpi-sub">'+ch.length+' total · '+termines+' terminés</div></div>'
-      + '<div class="kpi-card '+mrCls+'"><div class="kpi-icon">'+(mrEC>=25?'📈':mrEC>=10?'📊':'⚠️')+'</div><div class="kpi-label">Marge estimée des chantiers actifs</div><div class="kpi-value">'+mrEC+'%</div><div class="kpi-sub">'+eur(caEC-coutsEC)+' / '+eur(caEC)+' CA</div></div>'
-      + '<div class="kpi-card '+(retard>0?'red':'')+'"><div class="kpi-icon">'+(retard>0?'🔴':'✅')+'</div><div class="kpi-label">Factures en retard</div><div class="kpi-value">'+retard+'</div><div class="kpi-sub">'+eur(totalEnc)+' encaissé</div></div>'
-      + '<div class="kpi-card"><div class="kpi-icon">📋</div><div class="kpi-label">Devis envoyés</div><div class="kpi-value">'+devisEnv+'</div><div class="kpi-sub">En attente de réponse</div></div>'
-    + '</div>'
-    // Grid 2 colonnes
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">'
-      // Colonne chantiers
-      + '<div>'
-        + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'
-          + '<h3 style="font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:-0.3px;margin:0">Chantiers actifs</h3>'
-          + '<button class="btn btn-ghost btn-sm" onclick="go(\'chantiers\')" style="font-size:11px">Voir tout →</button>'
-        + '</div>'
-        + (ecL.length ? ecCards : '<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);font-size:13px">Aucun chantier en cours</div>')
-      + '</div>'
-      // Colonne devis
-      + '<div>'
-        + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'
-          + '<h3 style="font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:-0.3px;margin:0">Devis récents</h3>'
-          + '<button class="btn btn-ghost btn-sm" onclick="go(\'devis\')" style="font-size:11px">Voir tout →</button>'
-        + '</div>'
-        + '<div class="card" style="padding:4px 18px">' + devisRows + '</div>'
-      + '</div>'
-    + '</div>'
-    // Grid 2 colonnes
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">'
-      // Alertes stock
-      + '<div>'
-        + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'
-          + '<h3 style="font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:-0.3px;margin:0">Alertes stock</h3>'
-          + (alerts>0 ? '<span style="background:var(--danger-soft);color:var(--danger);font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px">'+alerts+'</span>' : '')
-        + '</div>'
-        + '<div class="card" style="padding:4px 18px">' + alertRows + '</div>'
-      + '</div>'
-      // Facturation résumé
-      + '<div>'
-        + '<div style="margin-bottom:12px"><h3 style="font-family:var(--font-display);font-size:15px;font-weight:800;letter-spacing:-0.3px;margin:0">Facturation</h3></div>'
-        + '<div class="card">'
-          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">'
-            + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Encaissé</div>'
-            + '<div style="font-size:20px;font-family:var(--font-display);font-weight:900;color:var(--success)">'+eur(totalEnc)+'</div>'
-          + '</div>'
-          + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">'
-            + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Reste à encaisser</div>'
-            + '<div style="font-size:20px;font-family:var(--font-display);font-weight:900;color:var(--accent)">'+eur(stats.receivable/100)+'</div>'
-          + '</div>'
-          + '<div style="display:flex;justify-content:space-between;align-items:center">'
-            + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Devis en attente</div>'
-            + '<div style="font-size:17px;font-family:var(--font-display);font-weight:800">'+devisEnv+'</div>'
-          + '</div>'
-        + '</div>'
-      + '</div>'
-    + '</div>'
-    + '</div>'
-  );
+function bpStudioIcon(name){
+ const paths={home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',site:'M3 20h18M5 20V9l7-6 7 6v11M9 20v-6h6v6',wallet:'M3 6h18v14H3zM3 6l14-3v3M16 12h5v4h-5z',file:'M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8',chart:'M3 3v18h18M7 16l4-5 4 2 6-7',spark:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9',calendar:'M3 5h18v16H3zM7 3v4M17 3v4M3 10h18',arrow:'M5 12h14M13 6l6 6-6 6',plus:'M12 5v14M5 12h14',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',camera:'M3 7h4l2-3h6l2 3h4v13H3zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6',cart:'M3 4h2l2 11h12l2-8H6M9 20h.01M18 20h.01',note:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',users:'M3 20v-2a6 6 0 0 1 12 0v2M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2'};
+ return '<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+(paths[name]||paths.arrow)+'"/></svg>';
 }
-
+function bpStudioOpenCopilot(){if(!USER?.id)return;if(!_bpsOpen)bpsToggle();}
+function bpStudioMetrics(invoices,now){
+ const periods=[];
+ for(let i=5;i>=0;i--){
+  const date=new Date(now.getFullYear(),now.getMonth()-i,1);
+  const key=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+  const data=invoices.filter(f=>String(f.date||'').slice(0,7)===key);
+  periods.push({label:date.toLocaleDateString('fr-FR',{month:'short'}),gross:bpInvoiceSummary(data,today()).gross/100});
+ }
+ return periods;
+}
+function pgDashboardPro(){
+ const ch=D.chantiers||[],quotes=D.devis_docs||[],invoices=D.factures_client||[],stocks=D.stocks||[];
+ if(!D._loaded&&!ch.length){setContent('<div class="bp-studio-empty">Chargement de votre espace…</div>');return;}
+ if(D._loaded&&!D._partial)bpV2AutomationTick();
+ const now=new Date(),active=ch.filter(c=>c.etat==='En cours'),stats=bpInvoiceSummary(invoices,today()),m=bpAssistantSummary();
+ const base=active.reduce((a,c)=>a+bpSiteBase(c),0),margin=active.reduce((a,c)=>a+bpSiteMargin(c),0);
+ const money=n=>eur(n);
+ const metrics=[['site','Chantiers en cours',active.length,ch.length+' chantiers au total','chantiers'],['wallet','À encaisser',money(stats.receivable/100),m.overdue+' facture(s) échue(s)','facturation'],['file','Devis en attente',m.quotesWaiting,'Envoyés, en attente de réponse','devis'],['chart','Marge estimée',base>0?Math.round(margin/base*100)+' %':'—',base>0?money(margin)+' de marge indicative':'Aucun budget exploitable','chantiers']];
+ const months=bpStudioMetrics(invoices,now),max=Math.max(1,...months.map(x=>Math.abs(x.gross))),total=months.reduce((a,x)=>a+x.gross,0);
+ const chart=months.map(x=>'<div class="bp-bar-col"><span class="bp-bar-val">'+esc(money(x.gross))+'</span><div class="bp-bar-track"><div class="bp-bar-fill '+(x.gross<0?'negative':'')+'" style="height:'+Math.max(0,Math.abs(x.gross)/max*100)+'%"></div></div><small>'+esc(x.label)+'</small></div>').join('');
+ const priorities=[['file',m.quotesWaiting,'Devis envoyés','devis'],['wallet',m.overdue,'Factures échues','facturation'],['box',m.stockLow,'Stocks bas','stock'],['site',m.sitesLate,'Chantiers en retard','chantiers']];
+ const cards=active.slice(0,4).map(c=>{const progress=Math.max(0,Math.min(100,bpNumber(c.avancement))),risk=bpNumber(c.budget_mat)>0&&bpNumber(c.cout_mat)>=.8*bpNumber(c.budget_mat);return '<button class="bp-site-row" onclick="openFicheChantier(\''+esc(c.id)+'\')"><span class="bp-studio-icon">'+bpStudioIcon('site')+'</span><span class="bp-site-info"><strong>'+esc(c.nom)+'</strong><small>'+esc(c.client||'Client non renseigné')+'</small><span class="bp-track"><i style="width:'+progress+'%"></i></span></span><span class="bp-site-right"><strong>'+progress+' %</strong><small class="'+(risk?'bp-risk':'')+'">'+(risk?'Budget à surveiller':'En cours')+'</small></span></button>';}).join('');
+ const recent=quotes.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5).map(q=>'<div class="bp-quote-row"><span class="bp-studio-icon">'+bpStudioIcon('file')+'</span><span class="bp-site-info"><strong>'+esc(q.objet||q.client||'Devis')+'</strong><small>'+esc(q.client||'')+' · '+esc(fdate(q.date))+'</small></span><span class="bp-site-right"><strong>'+money(bpNumber(q.total_ttc))+'</strong><small>'+esc(q.statut||'')+'</small></span></div>').join('');
+ const panel=(title,body,action,label)=>'<section class="bp-panel"><header class="bp-panel-head"><h2>'+title+'</h2>'+(action?'<button class="bp-text-button" onclick="go(\''+action+'\')">'+label+' '+bpStudioIcon('arrow')+'</button>':'')+'</header>'+body+'</section>';
+ const greeting='<section class="bp-welcome"><div><span class="bp-overline">ESPACE DE PILOTAGE</span><h1>Bonjour'+(D.settings?.company?' '+esc(D.settings.company):'')+'.</h1><p>'+esc(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+' · Retrouvez l’essentiel de votre activité.</p><div class="bp-welcome-actions"><button class="btn btn-primary" onclick="bpQuickCreate()">'+bpStudioIcon('plus')+' Créer</button><button class="bp-hero-secondary" onclick="go(\'conducteur\')">'+bpStudioIcon('site')+' Mode terrain</button></div></div><div class="bp-welcome-mark" aria-hidden="true">'+bpStudioIcon('site')+'</div></section>';
+ const kpis='<div class="bp-metrics">'+metrics.map(([i,t,v,d,p])=>'<button class="bp-metric" onclick="go(\''+p+'\')"><span class="bp-metric-top"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span>'+bpStudioIcon('arrow')+'</span><span class="bp-metric-label">'+t+'</span><strong>'+esc(String(v))+'</strong><small>'+esc(d)+'</small></button>').join('')+'</div>';
+ const priority=panel('À traiter',priorities.map(([i,n,t,p])=>'<button class="bp-priority-row" onclick="go(\''+p+'\')"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span><span>'+t+'</span><strong>'+n+'</strong>'+bpStudioIcon('arrow')+'</button>').join('')+'<button class="bp-full-link" onclick="bpV2AlertCenter()">Centre des priorités '+bpStudioIcon('arrow')+'</button>');
+ const finance=panel('Facturation · 6 derniers mois','<div class="bp-fin-summary"><div><small>Total TTC net des avoirs</small><strong>'+money(total)+'</strong></div><div><small>Encaissé · tous les documents</small><strong>'+money(stats.paid/100)+'</strong></div></div><div class="bp-bar-chart" role="img" aria-label="Montants nets de facturation par mois">'+chart+'</div><p class="bp-chart-note">Selon la date des factures, hors brouillons et annulations. Barre rouge : montant net négatif.</p>','finances','Finances');
+ const ai='<section class="bp-copilot-card"><div class="bp-copilot-head"><span class="bp-studio-icon">'+bpStudioIcon('spark')+'</span><div><span class="bp-overline">ASSISTANT INTELLIGENT</span><h2>Votre copilote est prêt.</h2></div></div><p>Préparez vos devis, analysez vos budgets ou retrouvez les priorités de votre entreprise.</p><div class="bp-copilot-prompts"><button onclick="bpOpenAgent(\'commercial\')">Préparer mes devis '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'chantier\')">Analyser mes chantiers '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'admin\')">Suivre mes factures '+bpStudioIcon('arrow')+'</button></div><button class="btn btn-primary" onclick="bpStudioOpenCopilot()">Ouvrir le copilote '+bpStudioIcon('spark')+'</button></section>';
+ setContent('<div class="bp-studio-dashboard">'+greeting+kpis+'<div class="bp-dashboard-grid">'+finance+priority+'</div><div class="bp-dashboard-grid">'+panel('Chantiers en cours',cards||'<div class="bp-studio-empty">Aucun chantier actif. Créez votre premier chantier depuis le bouton Créer.</div>','chantiers','Voir tout')+ai+'</div><div class="bp-dashboard-grid">'+panel('Derniers devis',recent||'<div class="bp-studio-empty">Aucun devis enregistré.</div>','devis','Voir tout')+panel('Ressources', '<div class="bp-resource-links"><button onclick="go(\'planning\')">'+bpStudioIcon('calendar')+' Planning</button><button onclick="go(\'clients\')">'+bpStudioIcon('users')+' Clients et prospects</button><button onclick="installPWA()" id="pwa-install-btn">'+bpStudioIcon('home')+' Installer BatiPilot</button><a href="/demo.html" target="_blank" rel="noopener">'+bpStudioIcon('spark')+' Démonstration sans données réelles</a></div>')+'</div>'+bpGettingStarted()+'<div class="bp-version">BatiPilot Studio · interface V3</div></div>');
+}
 function _dashQuickLink(page, ico, label, sub) {
   return '<div onclick="go(\''+page+'\')" style="background:var(--bg-card);border:1.5px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:all 0.18s var(--ease-out)"'
     +' onmouseenter="this.style.transform=\'translateY(-2px)\';this.style.boxShadow=\'var(--shadow-md)\'"'
@@ -10235,18 +10114,19 @@ async function confirmLeaveTeam() {
   <div style="position:absolute;bottom:-7px;right:18px;width:14px;height:14px;background:var(--bg-card);border-right:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg)"></div>
 </div>
 
+<style>#bp-support-panel.open{width:min(560px,calc(100vw - 32px));height:min(820px,calc(100dvh - 110px));max-height:calc(100dvh - 110px);border-radius:22px;box-shadow:0 24px 80px #15263844;background:#fff}.bps-header{background:#192d40!important;padding:16px 18px!important}.bps-avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#ffffff16;color:#f2b38b}.bps-title{font-size:16px}.bps-messages{background:#f4f6f8;min-height:90px;flex:1}.bps-msg{font-size:14px}.bps-msg.bot{background:white;border:1px solid #dfe5eb}.bps-msg.user{background:#294a62}.bps-suggestions{padding-top:8px}#bps-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:145px!important}.bps-input-row input{min-height:44px}.bps-close{min-width:44px;min-height:44px}#bp-support-panel>div:has(>a[href^="https://cal.com"]){background:#192d40}@media(max-width:760px){#bp-support-panel.open{position:fixed;inset:10px 10px calc(78px + env(safe-area-inset-bottom)) 10px;width:auto;height:auto;max-height:none;z-index:900;max-width:none}.bp-copilot-intro{padding:12px 14px}.bp-copilot-intro strong{font-size:18px}.bp-copilot-intro p{font-size:11px}#bps-actions{max-height:100px!important}.bps-suggestions{max-height:88px;overflow:auto}}</style>
 <!-- Bouton flottant -->
 <button id="bp-support-btn" onclick="bpsToggle()" title="Aide & Support IA" aria-label="Support">
-  <span id="bp-support-icon">👷</span>
+  <span id="bp-support-icon">✦</span>
 </button>
 
 <!-- Panel chat -->
 <div id="bp-support-panel" role="dialog" aria-label="Support BatiPilot">
   <div class="bps-header">
-    <span class="bps-avatar">👷</span>
+    <span class="bps-avatar">✦</span>
     <div>
       <div class="bps-title">Bob — Copilote BatiPilot</div>
-      <div class="bps-sub">Je réponds en quelques secondes</div>
+      <div class="bps-sub">Votre assistant métier · choisissez une demande</div>
     </div>
     <button class="bps-close" onclick="bpsToggle()" aria-label="Fermer">×</button>
   </div>
@@ -10262,7 +10142,7 @@ async function confirmLeaveTeam() {
     </select>
     <small style="font-size:10px">Indicateurs agrégés du compte transmis au service IA. Conseils à vérifier.</small>
   </div>
-  <div class="bps-messages" id="bps-messages"></div>
+  <div class="bp-copilot-intro"><span class="bp-overline">ESPACE COPILOTE</span><strong>Comment puis-je vous aider ?</strong><p>Choisissez une action ou posez votre question. Vérifiez les réponses avant toute décision.</p></div><div class="bps-messages" id="bps-messages" aria-live="polite"></div>
   <div id="bps-actions" style="padding:6px 12px;display:grid;gap:6px;max-height:120px;overflow:auto"></div>
   <div class="bps-suggestions" id="bps-suggestions">
     <button class="bps-sug" onclick="bpsSend('Comment créer un devis ?')">📄 Créer un devis</button>
@@ -10420,7 +10300,7 @@ function bpsToggle() {
   } else {
     panel.classList.remove('open');
     btn.classList.remove('open');
-    icon.textContent = '👷';
+    icon.textContent = '✦';
   }
 }
 
