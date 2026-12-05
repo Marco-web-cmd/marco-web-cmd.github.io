@@ -6480,14 +6480,20 @@ function bpEError(result){
 function bpEDownload(bytes,mime,name){
   const url=URL.createObjectURL(new Blob([bytes],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function bpEProductionModal(initialAction){
+function bpEProductionModal(initialAction,inline=false){
   const body='<div class="alert alert-info"><div><strong>Connecter ma plateforme</strong><br>Renseignez les identifiants de votre entreprise depuis votre espace SUPER PDP. Les éventuels frais dépendent de votre contrat.</div></div>'
     +'<div style="display:grid;gap:12px;margin:12px 0"><label>Client ID<input id="bp-ep-id" autocomplete="off" spellcheck="false" maxlength="200"></label><label>Client secret<input id="bp-ep-secret" type="password" autocomplete="new-password" maxlength="4096"></label>'
     +'<label><input id="bp-ep-confirm" type="checkbox"> J’autorise BatiPilot à accéder à mon compte API de production et j’accepte les conditions tarifaires de mon prestataire.</label></div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" onclick="bpEProductionAction(\'connect\')">Connecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'disconnect\')">Déconnecter</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'in\')">Factures reçues</button><button class="btn btn-secondary" onclick="bpEProductionAction(\'out\')">Factures émises</button></div>'
     +'<p id="bp-ep-status" role="status" style="white-space:pre-wrap;margin:12px 0"></p><div id="bp-ep-list" style="overflow:auto;max-height:300px"></div>'
     +'<div style="margin-top:16px"><label>SIREN du destinataire<input id="bp-ep-siren" inputmode="numeric" maxlength="9"></label> <button class="btn btn-secondary" onclick="bpEProductionAction(\'directory\')">Rechercher l’adresse de facturation</button></div>';
-  modal(initialAction==='in'?'Factures reçues':initialAction==='out'?'Factures émises':'Connexion SUPER PDP',body,'<button class="btn btn-secondary" onclick="bpElectronicInvoicePanel()">Retour</button>',true);
+  if(inline){
+    if(initialAction==='in'){
+      setContent(bpBillingTabs()+'<div class="card"><h3>Factures reçues</h3><p>Consultez les documents de vos fournisseurs depuis votre plateforme agréée.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" onclick="bpEProductionAction(\'in\')">Actualiser les factures reçues</button><button class="btn btn-secondary" onclick="bpBillingSelect(\'connexion\')">Gérer la connexion</button></div><p id="bp-ep-status" role="status" style="white-space:pre-wrap;margin:12px 0"></p><div id="bp-ep-list"></div></div>');
+    }else{
+      setContent(bpBillingTabs()+'<div class="card">'+body+'</div>');
+    }
+  }else modal(initialAction==='in'?'Factures reçues':initialAction==='out'?'Factures émises':'Connexion SUPER PDP',body,'<button class="btn btn-secondary" onclick="bpElectronicInvoicePanel()">Retour</button>',true);
   bpEProductionAction(initialAction==='in'||initialAction==='out'?initialAction:'status');
 }
 async function bpEProductionAction(action,id){
@@ -6508,7 +6514,7 @@ async function bpEProductionAction(action,id){
     if(!r.ok){status.textContent=bpEError(r);return;}
     if(action==='download'){const bytes=Uint8Array.from(atob(r.file_base64),x=>x.charCodeAt(0));bpEDownload(bytes,r.mime,r.filename);status.textContent='Original récupéré.';return;}
     if(action==='directory'){status.textContent=r.entries.length?r.entries.map(x=>x.addressing_identifier).join('\n'):'Aucune adresse retournée.';return;}
-    status.textContent=r.connected?'Compte enregistré : '+r.company+' — '+r.siren+(r.live_connection_not_checked?' (actualisez les flux pour tester l’accès)':''):'Aucune connexion enregistrée.';
+    status.textContent=r.connected?'Compte enregistré : '+r.company+' — '+r.siren+(r.live_connection_not_checked?' (actualisez les flux pour tester l’accès)':''):'Aucune connexion enregistrée. Ouvrez Connexion pour associer votre entreprise.';
     if(Array.isArray(r.items)){
       status.textContent+='\n'+r.items.length+' facture(s) retournée(s)'+(r.has_more?' — résultats partiels':'')+'.';
       for(const row of r.items){const box=document.createElement('div');box.className='card';box.style.margin='6px 0';const t=document.createElement('p');t.textContent=[row.external_id||('Dépôt '+row.id),row.created_at||'',row.status||'Statut non communiqué'].join(' · ');box.append(t);const b=document.createElement('button');b.className='btn btn-secondary btn-sm';b.textContent='Télécharger l’original';b.onclick=()=>bpEProductionAction('download',row.id);box.append(b);list.append(box);}
@@ -6603,6 +6609,18 @@ function bpElectronicOpenInvoice(reporting){
   if(reporting)bpEReportingModal(id);else bpEIssueModal(id);
 }
 
+
+let bpBillingTab='clients';
+function bpBillingTabs(){
+ return '<nav class="bp-tabs" aria-label="Espaces de facturation">'+[['clients','Clients'],['achats','Achats'],['declarations','Déclarations'],['connexion','Connexion']].map(([key,label])=>'<button type="button" '+(bpBillingTab===key?'aria-current="page"':'')+' onclick="bpBillingSelect(\''+key+'\')">'+label+'</button>').join('')+'</nav>';
+}
+function bpBillingSelect(tab){if(!['clients','achats','declarations','connexion'].includes(tab))return;bpBillingTab=tab;pgFacturation();}
+function bpBillingDeclarations(){
+ const list=(D.factures_client||[]).filter(f=>!['Brouillon','Annulée'].includes(f.statut)&&/^[a-f0-9-]{36}$/i.test(f.id||''));
+ const rows=list.map(f=>'<div class="card" style="margin:8px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><strong>'+esc(f.numero)+'</strong><br><span class="td-muted">'+esc(f.client)+' · '+eur(f.total_ttc)+' TTC</span></div><button class="btn btn-secondary btn-sm" onclick="bpEReportingModal(\''+esc(f.id)+'\')">Préparer la déclaration</button></div>').join('');
+ return '<div class="card"><h3>Déclarations fiscales</h3><p>Préparez vos ventes aux particuliers en France et les encaissements éligibles. Le périmètre actuel est limité aux factures libres à taux de TVA unique. Vérifiez la nature de chaque opération avant transmission.</p></div>'+(rows||'<div class="empty-state"><div class="empty-title">Aucune facture émise</div><p>Les factures enregistrées apparaîtront ici.</p><button class="btn btn-secondary" onclick="bpBillingSelect(\'clients\')">Voir les factures clients</button></div>');
+}
+
 function pgFacturation() {
   var fcs = D.factures_client || [];
   const stats=bpInvoiceSummary(fcs,today());
@@ -6612,8 +6630,10 @@ function pgFacturation() {
   $('t-pri').textContent   = '+ Nouvelle facture';
   $('t-pri').onclick = function(){ modalFactureClientCreate(null, null); };
 
+  if(bpBillingTab==='achats'||bpBillingTab==='connexion'){bpEProductionModal(bpBillingTab==='achats'?'in':undefined,true);return;}
+  if(bpBillingTab==='declarations'){setContent(bpBillingTabs()+bpBillingDeclarations());return;}
   // KPIs
-  var kpis = '<div class="kpi-grid" style="margin-bottom:20px">'
+  var kpis = bpBillingTabs()+'<div class="kpi-grid" style="margin-bottom:20px">'
     + '<div class="kpi-card"><div class="kpi-icon">📄</div><div class="kpi-label">Total facturé</div><div class="kpi-value" style="font-size:20px">' + eur(totalFA) + '</div></div>'
     + '<div class="kpi-card green"><div class="kpi-icon">✅</div><div class="kpi-label">Encaissé</div><div class="kpi-value" style="font-size:20px">' + eur(totalEnc) + '</div></div>'
     + '<div class="kpi-card ' + (totalRest > 0 ? 'orange' : 'green') + '"><div class="kpi-icon">⏳</div><div class="kpi-label">Reste à encaisser</div><div class="kpi-value" style="font-size:20px">' + eur(totalRest) + '</div></div>'
@@ -6845,7 +6865,7 @@ async function saveFactureClient() {
   closeModal();
   D.factures_client = D.factures_client || [];
   D.factures_client.unshift(res.data);
-  toast('Facture créée !');
+  bpBillingTab='clients';toast('Brouillon de facture créé.');
 
   // Si devis source → proposer de le passer en "Facturé"
   if (data.devis_id) {
@@ -10063,8 +10083,8 @@ async function bpAIRequest(options) {
 // Système prompt : personnalité + connaissances BatiPilot
 function bpAssistantSummary(){
   const quotes=D.devis_docs||[],sites=D.chantiers||[],invoices=(D.factures_client||[]).filter(f=>!['Brouillon','Annulée'].includes(f.statut)),stocks=D.stocks||[];
-  const balance=f=>Math.max(0,bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0))/100;
-  const overdue=invoices.filter(f=>f.statut!=='Payée'&&f.echeance&&f.echeance<today()&&balance(f)>0);
+  const balance=bpInvoiceBalance;
+  const overdue=invoices.filter(f=>f.echeance&&f.echeance<today()&&balance(f)>0);
   return {quotesWaiting:quotes.filter(q=>q.statut==='Envoyé').length,quotesAccepted:quotes.filter(q=>['Accepté','Facturé'].includes(q.statut)).length,quotesDraft:quotes.filter(q=>q.statut==='Brouillon').length,sitesActive:sites.filter(c=>c.etat==='En cours').length,sitesLate:sites.filter(c=>c.etat==='En cours'&&c.date_fin&&c.date_fin<today()).length,budgetRisk:sites.filter(c=>+c.budget_mat>0&&+c.cout_mat>=.8*+c.budget_mat).length,overdue:overdue.length,overdueAmount:overdue.reduce((a,f)=>a+bpCents(balance(f)),0)/100,stockLow:stocks.filter(x=>+x.seuil>0&&+x.qte<=+x.seuil).length,toOrder:(D.materiaux||[]).filter(m=>m.statut==='À commander').length};
 }
 function bpRefreshAssistantActions(){
