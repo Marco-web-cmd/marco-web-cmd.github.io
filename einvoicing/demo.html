@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BatiPilot — atelier de facturation électronique</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#14243a;font:16px/1.5 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px 16px}header{border-bottom:1px solid #d5dce4;padding-bottom:16px}h1{font-size:clamp(24px,5vw,36px);line-height:1.15}h2{font-size:20px;margin-top:0}.tag{font-size:12px;letter-spacing:1px;font-weight:700;color:#325778}.warning{background:#fff7e2;border:1px solid #e8cc8d;padding:12px;border-radius:8px}section{background:white;border:1px solid #d5dce4;border-radius:12px;margin:16px 0;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}.metric{font-size:25px;font-weight:700;display:block}button{border:0;border-radius:8px;background:#1c3659;color:white;font:inherit;font-weight:600;padding:12px;cursor:pointer;margin:4px 4px 4px 0}button:disabled{opacity:.5;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:#edf1f5;padding:12px;border-radius:8px}small{color:#516070}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #e2e6eb}td:last-child,th:last-child{text-align:right}
+</style></head><body><main><header><div class="tag">BATIPILOT / ENVIRONNEMENT DE DEVELOPPEMENT</div><h1>Facturation électronique</h1><p>Prototype d'interface — aperçu hors ligne.</p></header>
+<p class="warning">Données fictives uniquement. Aucun compte de production connecté. Aucun envoi réel. Ne pas utiliser pour émettre une facture.</p>
+<section><h2>Facture de démonstration</h2><p>Burger Queen → Tricatel</p><table><thead><tr><th>Prestation</th><th>TVA</th><th>HT</th></tr></thead><tbody><tr><td>Pose de démonstration</td><td>20 %</td><td>100 €</td></tr><tr><td>Prestation de démonstration</td><td>10 %</td><td>50 €</td></tr></tbody></table><div class="grid"><div><small>Total HT</small><span class="metric">150 €</span></div><div><small>TVA</small><span class="metric">25 €</span></div><div><small>Total TTC</small><span class="metric">175 €</span></div></div></section>
+<section><h2>Contrôle et génération UBL</h2><button id="generate">Générer le XML de test</button><button id="download" disabled>Télécharger le XML fictif</button><p id="status" role="status">En attente du contrôle local.</p><pre id="xml" hidden></pre><small>Le contrôle local ne remplace pas les schématrons réglementaires de la plateforme agréée.</small></section>
+<section><h2>Suivi des échanges</h2><p>Connexion individuelle : non configurée.</p><p>Émission et réception depuis cette interface : désactivées.</p><p>E-reporting : non implémenté.</p></section></main>
+<script type="module">
+import {mapBatiPilotInvoice} from "./batipilot-adapter.mjs";
+import {sandboxInvoiceFixture} from "./sandbox-fixture.mjs";
+let result=null;
+const status=document.getElementById("status"), xml=document.getElementById("xml"), download=document.getElementById("download");
+document.getElementById("generate").addEventListener("click",()=>{
+ result=mapBatiPilotInvoice(sandboxInvoiceFixture());
+ xml.hidden=!result.ok;xml.textContent=result.ok?result.xml:"";download.disabled=!result.ok;
+ status.textContent=result.ok?"XML produit. Validation réglementaire externe non effectuée.":("Contrôle bloqué : "+result.issues.join(", "));
+});
+download.addEventListener("click",()=>{if(!result?.ok)return;const url=URL.createObjectURL(new Blob([result.xml],{type:"application/xml"}));const a=document.createElement("a");a.href=url;a.download="BATIPILOT-DEMO-NON-REGLEMENTAIRE.xml";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+</script></body></html>
