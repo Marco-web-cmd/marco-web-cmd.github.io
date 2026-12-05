@@ -966,7 +966,7 @@ input[type="checkbox"],input[type="radio"]{width:20px;height:20px;padding:0;flex
 </div>
 
 <div id="sidebar-overlay" onclick="closeMobileSidebar()"></div>
-<nav id="mobile-nav"><button class="mob-nav-item" onclick="go('dashboard');closeMobDrawer()"><span class="mob-nav-ico">📊</span><span class="mob-nav-label">Accueil</span></button><button class="mob-nav-item" onclick="go('chantiers');closeMobDrawer()"><span class="mob-nav-ico">🚧</span><span class="mob-nav-label">Chantiers</span></button><button class="mob-nav-item" onclick="go('devis');closeMobDrawer()"><span class="mob-nav-ico">📋</span><span class="mob-nav-label">Devis</span></button><button class="mob-nav-item" onclick="go('clients');closeMobDrawer()"><span class="mob-nav-ico">👥</span><span class="mob-nav-label">Clients</span></button><button class="mob-nav-item" onclick="toggleMobDrawer()"><span class="mob-nav-ico">⋯</span><span class="mob-nav-label">Plus</span></button></nav><div id="mobile-more-drawer"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:rgba(255,255,255,0.9)">Navigation</div><button onclick="closeMobDrawer()" style="background:rgba(255,255,255,0.1);border:none;color:rgba(255,255,255,0.6);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer">×</button></div><div class="mob-drawer-grid"><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('facturation')" style="font-family:inherit;text-align:left">🧾 <span>Facturation</span></button><div class="mob-drawer-item" onclick="go('appro');closeMobDrawer()">🛒 <span>Appro</span></div><div class="mob-drawer-item" onclick="go('stock');closeMobDrawer()">📦 <span>Stock</span></div><div class="mob-drawer-item" onclick="go('planning');closeMobDrawer()">📅 <span>Planning</span></div><div class="mob-drawer-item" onclick="go('finances');closeMobDrawer()">💰 <span>Finances</span></div><div class="mob-drawer-item" onclick="go('salaires');closeMobDrawer()">💶 <span>Salaires</span></div><div class="mob-drawer-item" onclick="go('justificatifs');closeMobDrawer()">🧾 <span>Justificatifs</span></div><div class="mob-drawer-item" onclick="go('conducteur');closeMobDrawer()">👷 <span>Conducteur</span></div>
+<nav id="mobile-nav"><button class="mob-nav-item" onclick="go('dashboard');closeMobDrawer()"><span class="mob-nav-ico">📊</span><span class="mob-nav-label">Accueil</span></button><button class="mob-nav-item" onclick="go('chantiers');closeMobDrawer()"><span class="mob-nav-ico">🚧</span><span class="mob-nav-label">Chantiers</span></button><button class="mob-nav-item" onclick="go('devis');closeMobDrawer()"><span class="mob-nav-ico">📋</span><span class="mob-nav-label">Devis</span></button><button class="mob-nav-item" onclick="go('facturation');closeMobDrawer()"><span class="mob-nav-ico">🧾</span><span class="mob-nav-label">Factures</span></button><button class="mob-nav-item" onclick="toggleMobDrawer()"><span class="mob-nav-ico">⋯</span><span class="mob-nav-label">Plus</span></button></nav><div id="mobile-more-drawer"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-family:var(--font-display);font-size:16px;font-weight:700;color:rgba(255,255,255,0.9)">Navigation</div><button onclick="closeMobDrawer()" style="background:rgba(255,255,255,0.1);border:none;color:rgba(255,255,255,0.6);width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer">×</button></div><div class="mob-drawer-grid"><button type="button" class="mob-drawer-item" onclick="closeMobDrawer();go('clients')" style="font-family:inherit;text-align:left">👥 <span>Clients</span></button><div class="mob-drawer-item" onclick="go('appro');closeMobDrawer()">🛒 <span>Appro</span></div><div class="mob-drawer-item" onclick="go('stock');closeMobDrawer()">📦 <span>Stock</span></div><div class="mob-drawer-item" onclick="go('planning');closeMobDrawer()">📅 <span>Planning</span></div><div class="mob-drawer-item" onclick="go('finances');closeMobDrawer()">💰 <span>Finances</span></div><div class="mob-drawer-item" onclick="go('salaires');closeMobDrawer()">💶 <span>Salaires</span></div><div class="mob-drawer-item" onclick="go('justificatifs');closeMobDrawer()">🧾 <span>Justificatifs</span></div><div class="mob-drawer-item" onclick="go('conducteur');closeMobDrawer()">👷 <span>Conducteur</span></div>
     <div class="mob-drawer-item" onclick="go('settings');closeMobDrawer()">⚙️ <span>Paramètres</span></div>
 <div class="mob-drawer-item" onclick="go('rgpd');closeMobDrawer()">🔒 <span>Mes données</span></div><div class="mob-drawer-item" onclick="doLogout()">⎋ <span>Déconnexion</span></div></div></div>
 <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
@@ -2322,6 +2322,23 @@ function esc(str){
 
 function bpNumber(value, fallback=0){if(value===null||value===undefined||String(value).trim()==='')return fallback;const n=Number(value);return Number.isFinite(n)?n:fallback;}
 function bpCents(value){return Math.round((bpNumber(value)+Number.EPSILON)*100);}
+function bpInvoiceSummary(rows,asOf){
+ const result={gross:0,net:0,vat:0,paid:0,receivable:0,overdueAmount:0,overdueCount:0,drafts:0,cancelled:0,credit:0};
+ for(const f of rows||[]){
+   if(f.statut==="Brouillon"){result.drafts++;continue;}if(f.statut==="Annulée"){result.cancelled++;continue;}
+   if(!["Envoyée","Partiellement payée","Payée"].includes(f.statut))continue;
+   const gross=bpCents(f.total_ttc),credit=f.type_facture==="Avoir"||gross<0,sign=credit?-1:1;
+   const amount=sign*Math.abs(gross);
+   const payments=Array.isArray(f.reglements)?f.reglements:[];
+   const paid=payments.length?payments.reduce((sum,p)=>sum+sign*Math.abs(bpCents(p.montant)),0):f.statut==="Payée"?amount:0;
+   result.gross+=amount;result.net+=sign*Math.abs(bpCents(f.total_ht));result.vat+=sign*Math.abs(bpCents(f.total_tva));result.paid+=paid;
+   if(credit){result.credit+=Math.abs(amount);continue;}
+   const balance=Math.max(0,amount-paid);result.receivable+=balance;
+   if(balance>0&&f.echeance&&f.echeance<asOf){result.overdueCount++;result.overdueAmount+=balance;}
+ }return result;
+}
+function bpInvoicePaid(f){const sign=f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?-1:1;return Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+sign*Math.abs(bpCents(r.montant)),0)/100:(f.statut==='Payée'?sign*Math.abs(bpCents(f.total_ttc))/100:0);}
+function bpInvoiceBalance(f){return Math.max(0,bpCents(f.total_ttc)-bpCents(bpInvoicePaid(f)))/100;}
 function bpPaymentStatus(total, payments, previous){const paid=(payments||[]).reduce((a,p)=>a+bpCents(p.montant),0);return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;}
 function bpSiteHT(c){
   if(c?.devis_ht!==null&&c?.devis_ht!==undefined&&c.devis_ht!==''&&Number.isFinite(Number(c.devis_ht)))return Number(c.devis_ht);
@@ -2339,7 +2356,7 @@ function fdi(d){return d?d.split('T')[0]:'';}
 function today(){return new Date().toISOString().split('T')[0];}
 function etatB(e){const m={Devis:'badge-blue','En cours':'badge-green','En pause':'badge-orange','Terminé':'badge-gray','Annulé':'badge-red'};return`<span class="badge ${m[e]||'badge-gray'}">${e||'—'}</span>`;}
 function statB(s){const m={'À commander':'badge-blue','Commandé':'badge-orange','Livré':'badge-green','Utilisé':'badge-gray'};return`<span class="badge ${m[s]||'badge-gray'}">${s||'—'}</span>`;}
-function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-blue','Accepté':'badge-green','Refusé':'badge-red'};return`<span class="badge ${m[s]||'badge-gray'} badge-clickable" onclick="cycleDevisStatut('${dvId}')" title="Cliquer pour changer">${s||'Brouillon'}</span>`;}
+function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-blue','Accepté':'badge-green','Refusé':'badge-red'};return`<span class="badge ${m[s]||'badge-gray'} badge-clickable" onclick="cycleDevisStatut('${dvId}')" title="Choisir le statut">${s||'Brouillon'}</span>`;}
 function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams)).map(t=>`<option value="${t}"${t===sel?' selected':''}>${t}</option>`).join('');}
 function catOpts(sel=''){return D.settings.categories.map(c=>`<option value="${c}"${c===sel?' selected':''}>${c}</option>`).join('');}
 function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.innerHTML=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
@@ -3197,10 +3214,10 @@ function closeMobDrawer(){
   if(d)d.classList.remove('open');
 }
 function updateMobileNav(page){
-  const map = {dashboard:0, chantiers:1, devis:2, clients:3};
+  const map = {dashboard:0, chantiers:1, devis:2, facturation:3};
   const activeIndex = map[page] ?? 4;
   document.querySelectorAll('.mob-nav-item').forEach((el, i) => {
-    el.classList.toggle('active', i === activeIndex);
+    el.classList.toggle('active', i === activeIndex);if(i===activeIndex)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');
   });
   document.querySelectorAll('.nav-item').forEach(el => {
     try {
@@ -3614,41 +3631,21 @@ function pgDevis(){
     else if(el.classList.contains('btn-fiche-ch'))openFicheChantier(el.dataset.cid);
   });
 }
-async function cycleDevisStatut(dvId){
-  const d=D.devis_docs.find(x=>x.id===dvId);if(!d)return;
-  const cycle=['Brouillon','Envoyé','Accepté','Refusé'];
-  const next=cycle[(cycle.indexOf(d.statut)+1)%cycle.length];
-  d.statut=next;
-  await SB.from('devis_docs').update({statut:next}).eq('id',dvId).eq('user_id',USER.id);
-  toast('Statut → '+next);
-  // Quand Accepté : garantir que le client existe, puis logique chantier
-  if(next==='Accepté'){
-    await ensureClient(d.client,d.client_adresse,d.client_ville);
-    // Proposer création chantier si pas encore lié
-    if(!d.chantier_id){
-      setTimeout(()=>proposerChantierFromDevis(dvId),400);
-    }
-  }
-  // Quand Accepté → mettre le chantier lié en "En cours" automatiquement
-  if(next==='Accepté'&&d.chantier_id){
-    const ch=D.chantiers.find(c=>c.id===d.chantier_id);
-    if(ch&&ch.etat==='Devis'){
-      ch.etat='En cours';
-      await SB.from('chantiers').update({etat:'En cours'}).eq('id',ch.id).eq('user_id',USER.id);
-      toast('Chantier "'+ch.nom+'" passé En cours ✅');
-    }
-  }
-  // Quand Refusé → mettre le chantier lié en "Annulé"
-  if(next==='Refusé'&&d.chantier_id){
-    const ch=D.chantiers.find(c=>c.id===d.chantier_id);
-    if(ch&&ch.etat==='Devis'){
-      ch.etat='Annulé';
-      await SB.from('chantiers').update({etat:'Annulé'}).eq('id',ch.id).eq('user_id',USER.id);
-      toast('Chantier "'+ch.nom+'" annulé','error');
-    }
-  }
-  if(D.page==='devis')pgDevis();
-  else if(D.page==='chantiers')pgChantiers();
+function bpQuoteTransitions(status){return {Brouillon:['Envoyé','Accepté','Refusé'],Envoyé:['Accepté','Refusé'],Accepté:[],Refusé:[],Facturé:[],Annulé:[]}[status]||[];}
+function cycleDevisStatut(dvId){
+ const d=D.devis_docs.find(x=>x.id===dvId);if(!d)return;
+ const allowed=bpQuoteTransitions(d.statut);
+ modal('Statut du devis', '<p>'+esc(d.numero)+' · '+esc(d.statut)+'</p>'+(allowed.length?'<div style="display:grid;gap:8px">'+allowed.map(v=>'<button class="btn btn-secondary" onclick="bpChangeQuoteStatus(\''+esc(d.id)+'\',\''+v+'\')">'+({Envoyé:'Marquer comme envoyé',Accepté:'Enregistrer l’acceptation',Refusé:'Enregistrer le refus'}[v])+'</button>').join('')+'</div>':'<p>Ce statut ne peut pas être changé par ce menu.</p>'),'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>');
+}
+async function bpChangeQuoteStatus(id,next){
+ const d=D.devis_docs.find(x=>x.id===id);if(!d||!bpQuoteTransitions(d.statut).includes(next)||_readOnlyMode)return;
+ if(next!=='Envoyé'&&!confirm('Confirmez le statut '+next+' pour '+d.numero+' ?'))return;
+ const prev=d.statut;
+ const r=await SB.from('devis_docs').update({statut:next}).eq('id',id).eq('user_id',USER.id).eq('statut',prev).select().single();
+ if(r.error){toast('Le statut n’a pas été modifié. Actualisez le devis.','error');return;}
+ Object.assign(d,r.data);closeModal();toast('Statut enregistré.');
+ if(D.page==='devis')pgDevis();else if(D.page==='chantiers')pgChantiers();
+ if(next==='Accepté'&&!d.chantier_id)proposerChantierFromDevis(id);
 }
 function proposerChantierFromDevis(dvId){
   const d=D.devis_docs.find(x=>x.id===dvId);if(!d)return;
@@ -4240,7 +4237,7 @@ function dvAutoFill(clientNom){
 function addDevisLine(){
   const i=devisLines.length;devisLines.push({desc:'',qte:1,u:'',pu:0,total:0});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
-  el.innerHTML=`<input placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null)" style="padding:4px;color:var(--danger)">×</button>`;
+  el.innerHTML=`<input placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
   $('dv-lines').appendChild(el);
 }
 function calcDevisTotal(){
@@ -6089,78 +6086,8 @@ async function getPhotoUrl(photoField) {
 }
 
 // ══ ONBOARDING — Données démo ════════════════════════════════════
-async function loadDemoData() {
-  if (!USER) return;
-  modal('🎬 Données de démonstration',
-    '<div class="alert alert-info"><span>🎬</span><div>'
-    + '<strong>Cela va créer :</strong><br>'
-    + '• 3 chantiers exemples<br>• 2 clients exemples<br>• 2 devis exemples<br>• 5 articles en stock<br><br>'
-    + 'Vous pourrez tout supprimer ensuite.</div></div>',
-    '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
-    + '<button class="btn btn-primary" onclick="closeModal();_execLoadDemo()">🚀 Charger les données</button>'
-  );
-  return; // La suite est dans _execLoadDemo()
-}
-async function _execLoadDemo() {
-  if (!USER || (D.team && D.team.is_member)) {
-    toast('Utilisez un compte propriétaire dédié à la démonstration.', 'error');
-    return;
-  }
-  if (_execLoadDemo.running) return;
-  _execLoadDemo.running = true;
-  loader('Création des données démo...');
-  let inserted = 0;
-  try {
-    const uid_base = USER.id;
-    const tables = ['clients','chantiers','stocks','devis_docs'];
-    for (const table of tables) {
-      const result = await SB.from(table).select('id').eq('user_id',uid_base).limit(1);
-      if (result.error) throw new Error(table + ': ' + result.error.message);
-      if (result.data && result.data.length) throw new Error('Utilisez un compte vierge : aucune donnée existante ne doit être mélangée aux exemples.');
-    }
-    const uid_demo = () => crypto.randomUUID();
-    const today_str = today();
-    const clients = [
-      {id:uid_demo(),user_id:uid_base,nom:'Client Démo A',email:'client-a@example.invalid',tel:'',adresse:'Adresse fictive A',created_at:today_str},
-      {id:uid_demo(),user_id:uid_base,nom:'Client Démo B',email:'client-b@example.invalid',tel:'',adresse:'Adresse fictive B',created_at:today_str}
-    ];
-    const chantiers = [
-      {id:uid_demo(),user_id:uid_base,nom:'Rénovation appartement T3 — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'En cours',avancement:45,devis:18500,cout_mat:6200,budget_mat:7200,marge:12300,reste_a_faire:'Carrelage et peinture',created_at:today_str},
-      {id:uid_demo(),user_id:uid_base,nom:'Extension maison — Démo',client:clients[1].nom,adresse:clients[1].adresse,etat:'En cours',avancement:20,devis:32000,cout_mat:4800,budget_mat:9500,marge:27200,reste_a_faire:'Fondations et gros œuvre',created_at:today_str},
-      {id:uid_demo(),user_id:uid_base,nom:'Cuisine — Démo',client:clients[0].nom,adresse:clients[0].adresse,etat:'Terminé',avancement:100,devis:8900,cout_mat:3100,budget_mat:2800,marge:5800,reste_a_faire:'',created_at:today_str}
-    ];
-    const stocks = [
-      {id:uid_demo(),user_id:uid_base,libelle:'Ciment Portland CEM II',categorie:'Matériaux',qte:24,unite:'sac 25kg',prix_achat:9.5,seuil:5},
-      {id:uid_demo(),user_id:uid_base,libelle:'Carrelage grès cérame 60x60',categorie:'Matériaux',qte:42,unite:'m²',prix_achat:18,seuil:10},
-      {id:uid_demo(),user_id:uid_base,libelle:'Enduit de lissage',categorie:'Matériaux',qte:2,unite:'sac 20kg',prix_achat:14,seuil:3},
-      {id:uid_demo(),user_id:uid_base,libelle:'Vis à bois 5x80',categorie:'Consommable',qte:350,unite:'pièce',prix_achat:0.08,seuil:50},
-      {id:uid_demo(),user_id:uid_base,libelle:'Niveau à bulle 120cm',categorie:'Outillage',qte:2,unite:'pièce',prix_achat:35,seuil:1}
-    ];
-    const line = (desc,qte,u,pu) => ({desc,qte,u,pu,total:Math.round(qte*pu*100)/100});
-    const makeQuote = (n,client,chantier,statut,lignes) => {
-      const total_ht = Math.round(lignes.reduce((sum,l)=>sum+l.total,0)*100)/100;
-      const total_tva = Math.round(total_ht*20)/100;
-      return {id:uid_demo(),user_id:uid_base,numero:n,date:today_str,validite:30,client:client.nom,client_adresse:client.adresse,chantier_id:chantier.id,ref_chantier:chantier.nom,statut,tva_pct:20,total_ht,total_tva,total_ttc:Math.round((total_ht+total_tva)*100)/100,lignes,created_at:today_str};
-    };
-    const devis = [
-      makeQuote('DEMO-001',clients[0],chantiers[0],'Accepté',[line('Démolition et dépose',1,'forfait',1200),line('Carrelage sol',68,'m²',85),line('Peinture 2 couches',120,'m²',22),line('Fournitures et matériaux',1,'forfait',5796.67)]),
-      makeQuote('DEMO-002',clients[1],chantiers[1],'Envoyé',[line('Terrassement et fondations',1,'forfait',8000),line('Structure et charpente',1,'forfait',12000),line('Toiture et vitrages',1,'forfait',6666.67)])
-    ];
-    for (const [table,rows] of [['clients',clients],['chantiers',chantiers],['stocks',stocks],['devis_docs',devis]]) {
-      const result = await SB.from(table).insert(rows);
-      if (result.error) throw new Error(table + ': ' + result.error.message);
-      inserted += rows.length;
-    }
-    await loadAll();
-    toast('Données fictives chargées : 2 clients, 3 chantiers, 5 articles et 2 devis.');
-    go('dashboard');
-  } catch(e) {
-    toast('Chargement démo interrompu : ' + e.message + (inserted ? ' (' + inserted + ' exemples déjà enregistrés ; vérifiez le compte avant de recommencer.)' : ''), 'error');
-  } finally {
-    _execLoadDemo.running = false;
-    hideLoader();
-  }
-}
+function loadDemoData(){window.open('/demo.html','_blank','noopener,noreferrer');}
+function _execLoadDemo(){loadDemoData();}
 
 function showOnboardingBanner() {
   // Afficher uniquement si pas de données et première connexion
@@ -6654,13 +6581,8 @@ function bpElectronicOpenInvoice(reporting){
 
 function pgFacturation() {
   var fcs = D.factures_client || [];
-  var totalFA = fcs.reduce(function(a,f){ return a + (+f.total_ttc||0); }, 0);
-  var totalEnc = fcs.filter(function(f){ return f.statut === 'Payée'; }).reduce(function(a,f){ return a + (+f.total_ttc||0); }, 0);
-  var totalRest = totalFA - totalEnc;
-  var enAttente = fcs.filter(function(f){ return f.statut === 'Envoyée'; }).length;
-  var enRetard  = fcs.filter(function(f){
-    return f.statut !== 'Payée' && f.statut !== 'Annulée' && f.echeance && new Date(f.echeance) < new Date();
-  }).length;
+  const stats=bpInvoiceSummary(fcs,today());
+  var totalFA=stats.gross/100,totalEnc=stats.paid/100,totalRest=stats.receivable/100,enRetard=stats.overdueCount;
 
   $('t-pri').style.display = 'inline-flex';
   $('t-pri').textContent   = '+ Nouvelle facture';
@@ -6685,13 +6607,13 @@ function pgFacturation() {
   // Liste des factures
   var tbody = fcs.map(function(f) {
     var ch = D.chantiers.find(function(c){ return c.id === f.chantier_id; });
-    var retard = f.statut !== 'Payée' && f.statut !== 'Annulée' && f.echeance && new Date(f.echeance) < new Date();
+    var retard = !['Brouillon','Annulée'].includes(f.statut) && bpInvoiceBalance(f)>0 && f.echeance && f.echeance < today();
     var statBadge = {
       'Brouillon': 'badge-gray', 'Envoyée': 'badge-blue',
       'Payée': 'badge-green', 'Annulée': 'badge-red', 'Partiellement payée': 'badge-orange'
     };
-    var reglements = (f.reglements || []).reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-    var reste = (+f.total_ttc||0) - reglements;
+    var reglements=bpInvoicePaid(f);
+    var reste=bpInvoiceBalance(f);
     return '<tr>'
       + '<td><strong>' + (f.numero||'—') + '</strong>'
         + (retard ? ' <span class="badge badge-red" style="font-size:9px">RETARD</span>' : '')
@@ -8875,11 +8797,7 @@ function pgDashboardPro() {
   var termines = ch.filter(function(c){ return c.etat==='Terminé'; }).length;
   var ca       = ch.reduce(function(a,c){ return a+(+c.devis||0); },0);
   var couts    = ch.reduce(function(a,c){ return a+(+c.cout_mat||0); },0);
-  var issued=fcs.filter(f=>!['Brouillon','Annulée'].includes(f.statut));
-  var collected=f=>Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+bpCents(r.montant),0)/100:(f.statut==='Payée'?bpNumber(f.total_ttc):0);
-  var totalEnc=issued.reduce((a,f)=>a+collected(f),0);
-  var totalFact=issued.reduce((a,f)=>a+bpNumber(f.total_ttc),0);
-  var retard=issued.filter(f=>bpCents(collected(f))<bpCents(f.total_ttc)&&f.echeance&&f.echeance<today()).length;
+  var stats=bpInvoiceSummary(fcs,today()),totalEnc=stats.paid/100,totalFact=stats.gross/100,retard=stats.overdueCount;
   var devisEnv = D.devis_docs.filter(function(d){ return d.statut==='Envoyé'; }).length;
   var alerts   = D.stocks.filter(function(s){ return +s.qte<=(+s.seuil||0)&&+s.seuil>0; }).length;
   var ecL      = ch.filter(function(c){ return c.etat==='En cours'; });
@@ -9017,7 +8935,7 @@ function pgDashboardPro() {
           + '</div>'
           + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">'
             + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Reste à encaisser</div>'
-            + '<div style="font-size:20px;font-family:var(--font-display);font-weight:900;color:var(--accent)">'+eur(Math.max(0,totalFact-totalEnc))+'</div>'
+            + '<div style="font-size:20px;font-family:var(--font-display);font-weight:900;color:var(--accent)">'+eur(stats.receivable/100)+'</div>'
           + '</div>'
           + '<div style="display:flex;justify-content:space-between;align-items:center">'
             + '<div style="font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Devis en attente</div>'
