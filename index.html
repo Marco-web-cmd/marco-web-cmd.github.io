@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1C2B4A">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <title>BatiPilot — Logiciel gestion chantier BTP | Devis, Planning, Facturation</title>
 <meta name="description" content="BatiPilot : logiciel de gestion de chantiers pour artisans et conducteurs de travaux. Devis, factures, planning, suivi de chantier, stock et assistants IA. Essai gratuit 30 jours.">
 <meta name="keywords" content="logiciel gestion chantier, conducteur de travaux, logiciel BTP, devis artisan, gestion chantier, planning chantier, facturation bâtiment, batipilot, logiciel artisan bâtiment, suivi chantier">
@@ -408,16 +411,26 @@ footer {
   footer { padding: 40px 5% 24px; }
 }
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #3270ac;outline-offset:3px}summary{cursor:pointer;font-weight:650} @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js-ready .reveal,.js-ready .reveal-left,.js-ready .reveal-right{opacity:1!important;transform:none!important}}
+/* Landing refinement */
+html{scroll-padding-top:88px}body{overflow-x:clip}nav{gap:16px}.nav-links{gap:20px}.nav-toggle{display:none}.skip-link{position:fixed;top:8px;left:8px;z-index:2000;transform:translateY(-150%);background:white;color:var(--navy);padding:12px;border-radius:8px}.skip-link:focus{transform:none}
+#hero{min-height: min(840px,100svh);background:linear-gradient(125deg,#14233e,#253b70);animation:none}#hero::before{pointer-events:none}.hero-inner{position:relative;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,70px)}.hero-visual{animation:none;min-width:0}.hero-title{letter-spacing:-.035em}.hero-sub{max-width:620px}.hero-stats{gap:24px}.hero-stat-lbl{color:#d2d9e8}.hero-badge{color:white}.btn-primary{background:#a94c1c;min-height:48px}.btn-primary:hover{background:#873a12}.section-badge{color:#934318}.workflow{background:#fff;border-bottom:1px solid var(--border)}.workflow-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}.workflow-grid article{padding:24px;border:1px solid var(--border);border-radius:16px;background:var(--bg)}.workflow-grid span{display:inline-block;color:#934318;font-weight:700;font-size:13px;margin-bottom:12px}.workflow-grid h3{color:var(--navy);margin-bottom:8px}.workflow-grid p,.demo-hint{font-size:14px;line-height:1.6;color:var(--muted)}.features-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.agents-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.plan{display:flex;flex-direction:column;min-width:0}.plan-cta{margin-top:auto;min-height:48px}.plan-badge{max-width:calc(100% - 16px);white-space:normal;text-align:center}.chat-demo button{min-height:44px}.chat-demo button:hover{border-color:var(--navy)!important}.footer-links a{overflow-wrap:anywhere}.kpi-num{font-size:clamp(16px,2.1vw,22px)}.mockup-body{padding:16px}.feature-desc,.agent-desc{font-size:15px}.section-sub{font-size:17px}.pricing-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:980px){.nav-toggle{display:block;background:white;border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--navy);font:600 14px var(--font);min-height:44px}.nav-links.nav-mobile-hide{display:none;position:absolute;top:68px;left:0;right:0;background:white;padding:16px 5%;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:0}.nav-links.is-open{display:flex}.nav-links a{padding:12px}.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){#hero{min-height:auto;padding-top:100px}.hero-inner{grid-template-columns:minmax(0,1fr);gap:32px}.hero-visual{display:block}.hero-title{font-size:clamp(34px,8vw,48px)!important}.hero-sub{margin-bottom:24px}.hero-stats{margin-top:24px;justify-content:space-between;gap:10px}.hero-stat-num{font-size:26px}.hero-stat-lbl{font-size:10px;letter-spacing:0}.mockup-shell{border-radius:16px}.mockup-body{padding:12px}.kpi-card{padding:10px}.kpi-num{font-size:18px}.pricing-grid{grid-template-columns:minmax(0,1fr);max-width:440px;gap:32px}.workflow-grid article{padding:16px}.section-sub{font-size:16px}nav{gap:8px;padding:0 4%}nav img{max-width:110px;object-fit:contain}.btn-nav{padding:10px 12px;font-size:12px;white-space:nowrap}.footer-links{gap:24px}.chat-messages{padding:14px}.msg{max-width:95%}#cta .btn-primary{max-width:100%;white-space:normal;text-align:center;justify-content:center}}
+@media(max-width:360px){.workflow-grid{grid-template-columns:1fr}.hero-stat-lbl{font-size:9px}.nav-toggle{padding:8px}.btn-nav{padding:8px}}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#hero">Aller au contenu</a>
 
 <!-- ── NAV ── -->
 <nav id="navbar">
   <a href="#"><img src="/logo.png" style="height:64px;width:auto;display:block" alt="BatiPilot"></a>
-  <div class="nav-links nav-mobile-hide">
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">Menu</button>
+  <div class="nav-links nav-mobile-hide" id="nav-links">
     <a href="#features">Fonctionnalités</a>
     <a href="#agents">Assistants IA</a>
+    <a href="#facturation-electronique">Facturation</a>
+    <a href="/demo.html">Démo</a>
     <a href="#pricing">Tarifs</a>
   </div>
   <a href="https://bati-pilot.fr/app.html" class="btn-nav">Accéder à l'app →</a>
@@ -429,10 +442,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
     <div>
       <div class="hero-badge">🏗️ Conçu pour les artisans du BTP</div>
       <h1 class="hero-title">
-        Moins de paperasse.<br>Plus de <span>chantiers rentables.</span>
+        Pilotez vos chantiers.<br><span>Maîtrisez vos marges.</span>
       </h1>
       <p class="hero-sub">
-        Gérez vos devis, vos factures, vos équipes et vos chantiers depuis une seule application. Votre copilote IA vous aide à anticiper les dépenses, suivre votre rentabilité et simplifier votre administratif.
+        Du premier devis au dernier règlement, retrouvez vos chantiers, vos équipes et vos finances au même endroit. Quatre assistants IA vous aident à prendre les bonnes décisions, au bureau comme sur le terrain.
       </p>
       <div class="hero-ctas">
         <a href="https://bati-pilot.fr/app.html" class="btn-primary">🚀 Essai gratuit 30 jours</a>
@@ -492,6 +505,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
   </div>
 </section>
 
+<section class="workflow" aria-labelledby="workflow-title"><div class="section-inner"><span class="section-badge">Votre quotidien, simplifié</span><h2 class="section-title" id="workflow-title">Un seul outil, du devis au règlement</h2><div class="workflow-grid"><article><span>01</span><h3>Chiffrez</h3><p>Préparez vos devis et estimez les postes de travaux avec votre assistant commercial.</p></article><article><span>02</span><h3>Organisez</h3><p>Planifiez vos interventions, vos équipes et vos approvisionnements.</p></article><article><span>03</span><h3>Suivez</h3><p>Retrouvez l’avancement, les dépenses et les indicateurs de vos chantiers.</p></article><article><span>04</span><h3>Facturez</h3><p>Créez vos factures, suivez les règlements et préparez vos relances.</p></article></div></div></section>
 <!-- ── FONCTIONNALITÉS ── -->
 <section id="features">
   <div class="section-inner">
@@ -622,7 +636,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
             <div style="font-size:11px;opacity:.7">Exemple interactif · Données fictives</div>
           </div>
         </div>
-        <div class="chat-messages" id="chat-demo-messages">
+        <div class="chat-messages" id="chat-demo-messages" aria-live="polite">
           <div class="msg msg-ai"><strong>Assistant BatiPilot</strong>Bonjour ! ⚠️ <strong>2 chantiers en retard</strong> et 💰 <strong>3 200€ de factures impayées</strong>. Que voulez-vous faire ?</div>
           <div class="msg msg-user" id="demo-user-msg" style="display:none"></div>
           <div class="msg msg-ai" id="demo-ai-reply" style="display:none"><strong>Assistant BatiPilot</strong><span id="demo-ai-text"></span></div>
@@ -632,10 +646,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
           <button onclick="demoMsg('Chantiers cette semaine','Cette semaine, je priorise : 1/ Chantier Dubois (retard 3j, finition plâtrerie) 2/ Chantier École (RDV vendredi) 3/ Devis Martin à envoyer avant jeudi.')" style="background:#EEF0F8;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--navy)">📅 Chantiers cette semaine</button>
           <button onclick="demoMsg('Vérifier le stock','⚠️ 3 articles en rupture : Ciment CEM II (0/10 sacs), Câble 2,5mm² (2/15m), Vis 6x50 (12/100). Souhaitez-vous préparer une liste de réapprovisionnement ?')" style="background:#EEF0F8;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--navy)">📦 Vérifier le stock</button>
         </div>
-        <div class="chat-input-bar">
-          <div class="chat-input-fake">Posez votre question…</div>
-          <div class="chat-send-fake">➤</div>
-        </div>
+        <div class="chat-input-bar"><p class="demo-hint">Choisissez un exemple ci-dessus ou <a href="/demo.html">ouvrez la démonstration complète</a>.</p></div>
       </div>
     </div>
   </div>
@@ -661,7 +672,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
     <h2 class="section-title reveal" style="text-align:center">Simple et transparent</h2>
     <p class="section-sub reveal" style="text-align:center;margin:0 auto">30 jours gratuits, sans carte bancaire. Sans engagement — résiliation auprès du support. Les services tiers, dont SUPER PDP, peuvent nécessiter un contrat séparé.</p>
 
-    <div class="pricing-grid reveal" style="margin:0 auto">
+    <div class="pricing-grid reveal" style="margin:40px auto 0">
 
       <div class="plan">
         <div class="plan-name">Solo</div>
@@ -680,7 +691,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
       </div>
 
       <div class="plan featured">
-        <div class="plan-badge">🚀 Meilleure valeur</div>
+        <div class="plan-badge">Pour développer votre activité</div>
         <div class="plan-name">Pro</div>
         <div class="plan-price">69 €<span>/mois</span></div>
         <div class="plan-period">Pour l'artisan confirmé</div>
@@ -716,9 +727,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
     <div class="pricing-enterprise reveal">
       <div class="pricing-enterprise-text">
         <h3>🏢 Entreprise — Sur devis</h3>
-        <p>+5 utilisateurs · Intégration personnalisée · Formation équipe · Support dédié · SLA garanti</p>
+        <p>+5 utilisateurs · Intégration personnalisée · Formation équipe · Support dédié</p>
       </div>
-      <a href="/cdn-cgi/l/email-protection#0764686973666473476566736e2a776e6b6873296175" class="btn-primary" style="white-space:nowrap">📧 Nous contacter</a>
+      <a href="mailto:contact@bati-pilot.fr" class="btn-primary" style="white-space:nowrap">📧 Nous contacter</a>
     </div>
   </div>
 </section>
@@ -764,8 +775,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
         </div>
         <div class="footer-col">
           <h4>Contact</h4>
-          <a href="/cdn-cgi/l/email-protection#2645494852474552664447524f0b564f4a4952084054"><span class="__cf_email__" data-cfemail="9bf8f4f5effaf8efdbf9faeff2b6ebf2f7f4efb5fde9">[email&#160;protected]</span></a>
-          <a href="/cdn-cgi/l/email-protection#3c584c537c5e5d4855114c55505348125a4e"><span class="__cf_email__" data-cfemail="5337233c133132273a7e233a3f3c277d3521">[email&#160;protected]</span></a>
+          <a href="mailto:contact@bati-pilot.fr">contact@bati-pilot.fr</a>
+          <a href="mailto:dpo@bati-pilot.fr">dpo@bati-pilot.fr</a>
         </div>
         <div class="footer-col">
           <h4>Légal</h4>
@@ -786,33 +797,20 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #32
   </div>
 </footer>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
-// ── Scroll animations ────────────────
-document.documentElement.classList.add('js-ready');
-
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) e.target.classList.add('visible');
-  });
-}, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
-
-document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => {
-  observer.observe(el);
-});
-
-setTimeout(() => {
-  document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => {
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight) el.classList.add('visible');
-  });
-}, 100);
-
-// ── Navbar shadow on scroll ───────────────────────────────────
-window.addEventListener('scroll', () => {
-  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
-});
-
-// ── Chat démo ────────────────────────────────────────────────
-function demoMsg(question, reply) {
-  var userEl = document.getElementById('demo-user-msg');
-  var aiE
+<script>
+(function(){
+  const nav=document.getElementById('navbar'),toggle=document.querySelector('.nav-toggle'),links=document.getElementById('nav-links');
+  function closeMenu(){links.classList.remove('is-open');toggle.setAttribute('aria-expanded','false');}
+  toggle.addEventListener('click',()=>{const open=links.classList.toggle('is-open');toggle.setAttribute('aria-expanded',String(open));});
+  links.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeMenu));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&links.classList.contains('is-open')){closeMenu();toggle.focus();}});
+  document.addEventListener('click',e=>{if(!nav.contains(e.target))closeMenu();});
+  window.addEventListener('scroll',()=>nav.classList.toggle('scrolled',window.scrollY>20),{passive:true});
+})();
+function demoMsg(question,reply){
+  const user=document.getElementById('demo-user-msg'),ai=document.getElementById('demo-ai-reply'),answer=document.getElementById('demo-ai-text');
+  user.textContent=question;answer.textContent=reply;answer.style.whiteSpace='pre-line';user.style.display='block';ai.style.display='block';
+}
+</script>
+</body>
+</html>
