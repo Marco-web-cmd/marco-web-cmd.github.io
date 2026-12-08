@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v28
+   BatiPilot — Service Worker v29
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v28';
+var CACHE_VERSION = 'batipilot-v29';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -28,6 +28,8 @@ var STATIC_ASSETS = [
   '/demo.html',
   '/logo.png',
   '/assets/architecture-v4.svg',
+  '/assets/bati-growth.js',
+  '/rentabilite-chantier.html',
   '/manifest.webmanifest',
   '/icons/batipilot-192.png',
   '/icons/batipilot-512.png',
@@ -109,6 +111,11 @@ self.addEventListener('fetch', function(e) {
   /* HTML: network first; cached navigation is only an offline fallback. */
   var target = new URL(url);
   if (target.origin === self.location.origin && ['/actualisation.html','/version.json'].includes(target.pathname)) {
+    e.respondWith(fetch(e.request,{cache:'no-store'}));
+    return;
+  }
+  // Campaign-tagged navigations must not create persistent query-string cache entries.
+  if (target.origin === self.location.origin && target.searchParams.has('utm_campaign')) {
     e.respondWith(fetch(e.request,{cache:'no-store'}));
     return;
   }

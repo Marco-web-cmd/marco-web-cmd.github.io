@@ -1,7 +1,7 @@
 {
-  "version": "4.0",
-  "release": "2026-12-05",
+  "version": "4.1",
+  "release": "2026-12-08",
   "base": "69c3425a32d8cde7db61278f8cb7e330d5ec5202",
-  "service_worker": 28,
-  "scope": "public landing page"
+  "service_worker": 29,
+  "scope": "acquisition calculator and optional signup campaign attribution"
 }
