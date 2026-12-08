@@ -4996,11 +4996,11 @@ function pgAbonnement(){
     <div style="font-family:var(--font-display);font-size:16px;font-weight:700;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)">💳 Gérer mon abonnement actuel</div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-secondary" onclick="openPortailStripe()">🔗 Portail de facturation</button>
-      <span style="font-size:13px;color:var(--text-muted)">Voir factures · Changer de plan · Résilier</span>
+      <span style="font-size:13px;color:var(--text-muted)">Voir factures · Mettre à jour le moyen de paiement · Résilier</span>
     </div>
     <div style="margin-top:16px;font-size:12.5px;color:var(--text-muted);line-height:1.8">
       Paiement sécurisé par <strong>Stripe</strong> · Résiliation à tout moment depuis le portail · 
-      Vos données restent accessibles pendant 30 jours après résiliation · 
+      Vos données restent accessibles selon les conditions contractuelles · 
       <a href="javascript:go('rgpd')" style="color:var(--accent)">Gérer mes données & confidentialité</a>
     </div>
   </div>
@@ -5036,7 +5036,7 @@ function pgSettings(){
       + '<div style="font-size:32px;margin-bottom:8px">👥</div>'
       + '<div style="font-weight:700;margin-bottom:6px">Collaboration Intégral</div>'
       + '<div style="color:var(--text-muted);font-size:13px;margin-bottom:14px">Invitez jusqu\'à 4 collaborateurs sur votre compte.</div>'
-      + '<button class="btn btn-primary btn-sm" onclick="openStripe(\'team\')">Intégral — 29,90 €/mois — 99€/mois</button>'
+      + '<button class="btn btn-primary btn-sm" onclick="openStripe(\'team\')">Intégral — 29,90 € HT/mois</button>'
       + '</div>';
   } else if (D.team.is_member) {
     // Vue membre : afficher qui est le owner
