@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {campaign,link,calculate,signupMetadata}=require('../assets/bati-growth.js');
+const q='?utm_source=instagram&utm_medium=organic_social&utm_campaign=bati_maestro&utm_content=episode_2';
+assert.equal(campaign(q),q.slice(1));
+assert.equal(campaign(q+'&email=private@example.test'),q.slice(1));
+assert.equal(campaign(q.replace('instagram','arbitrary')),'');
+assert.equal(campaign(q.replace('episode_2','email@example.test')),'');
+assert.equal(link('/app.html',q),'/app.html'+q);
+assert.equal(link('https://example.test',q),'https://example.test');
+let x=calculate({sale:5000,materials:2200,labor:1700,other:300,fixed:250});
+assert.equal(x.cost,420000);assert.equal(x.contribution,80000);assert.equal(x.margin,16);assert.equal(x.estimated,55000);assert.equal(x.estimatedMargin,11);
+x=calculate({sale:0,materials:2,labor:0,other:0,fixed:0});assert.equal(x.margin,null);assert.equal(x.contribution,-200);
+assert.throws(()=>calculate({sale:-1,materials:0,labor:0,other:0,fixed:0}));
+assert.throws(()=>calculate({sale:1.123,materials:0,labor:0,other:0,fixed:0}));
+const page=fs.readFileSync(require('node:path').join(__dirname,'../rentabilite-chantier.html'),'utf8');
+assert.ok(page.includes('id="bp-margin-form"')&&page.includes('/assets/bati-growth.js'));
+console.log('Growth smoke tests passed');
+
+assert.equal(signupMetadata(false,q),null);
+assert.equal(signupMetadata(true,'?utm_source=bad'),null);
+assert.deepEqual(signupMetadata(true,q),{bp_campaign_source:'instagram',bp_campaign_episode:'episode_2',bp_campaign_optin:true});
