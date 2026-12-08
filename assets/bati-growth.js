@@ -12,6 +12,12 @@
   if(!['/','/app.html','/demo.html','/rentabilite-chantier.html'].includes(path))return path;
   const c=campaign(search);return path+(c?'?'+c:'');
  }
+ function signupMetadata(approved,search){
+  if(approved!==true)return null;
+  const c=campaign(search);if(!c)return null;
+  const q=new URLSearchParams(c);
+  return {bp_campaign_source:q.get('utm_source'),bp_campaign_episode:q.get('utm_content'),bp_campaign_optin:true};
+ }
  function cents(v){
   if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>10000000||Math.abs(v*100-Math.round(v*100))>0.00001)throw Error('Saisir un montant positif avec deux décimales maximum.');
   return Math.round(v*100);
@@ -20,9 +26,12 @@
   const sale=cents(v.sale),materials=cents(v.materials),labor=cents(v.labor),other=cents(v.other),fixed=cents(v.fixed),cost=materials+labor+other,contribution=sale-cost,estimated=contribution-fixed;
   return {sale,cost,contribution,estimated,margin:sale?contribution/sale*100:null,estimatedMargin:sale?estimated/sale*100:null};
  }
- if(typeof module!=='undefined'&&module.exports)module.exports={campaign,link,calculate};
+ if(typeof module!=='undefined'&&module.exports)module.exports={campaign,link,calculate,signupMetadata};
  if(!root.document)return;
  const d=root.document;
+ root.BatiCampaign=Object.freeze({signupMetadata});
+ const consent=d.getElementById('bp-campaign-consent');
+ if(consent&&campaign(root.location.search)){consent.hidden=false;consent.style.display='flex';}
  for(const a of d.querySelectorAll('a[href]')){
   const raw=a.getAttribute('href');
   if(['/','/app.html','/demo.html','/rentabilite-chantier.html'].includes(raw))a.setAttribute('href',link(raw,root.location.search));
