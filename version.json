@@ -1,7 +1,7 @@
 {
-  "version": "4.1",
+  "version": "5.0",
   "release": "2026-12-08",
-  "base": "69c3425a32d8cde7db61278f8cb7e330d5ec5202",
-  "service_worker": 29,
-  "scope": "acquisition calculator and optional signup campaign attribution"
+  "base": "742a3130fb52f2647b354ca3b0c55038b1504681",
+  "service_worker": 30,
+  "scope": "application Studio UI, module headers, list/card views, CRM pipeline, original brand"
 }
