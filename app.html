@@ -732,7 +732,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open) #bp-support-btn{visibility:hidden;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
-<style>@media(max-width:600px){.bp-quote-line-head{display:none!important}.devis-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px!important}.devis-line input:first-child{grid-column:1/-1}.devis-line input{min-width:0;width:100%}.devis-line button{min-height:44px}}</style></head>
+<style>@media(max-width:600px){.bp-quote-line-head{display:none!important}.devis-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px!important}.devis-line input:first-child{grid-column:1/-1}.devis-line input{min-width:0;width:100%}.devis-line button{min-height:44px}}</style><script defer src="/assets/bati-growth.js"></script>
+</head>
 <body>
 <div id="offline-indicator"></div>
 <div id="offline-badge" role="alert" aria-live="assertive">📵 Hors-ligne — Lecture seule</div>
@@ -813,6 +814,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
         <input type="checkbox" id="s-rgpd" style="margin-top:2px" required>
         <label for="s-rgpd">J'accepte les <a href="#cgv" onclick="event.preventDefault();event.stopPropagation();openAuthLegal('cgv')">CGV</a> et la <a href="#confidentialite" onclick="event.preventDefault();event.stopPropagation();openAuthLegal('privacy')">politique de confidentialité</a>. Données hébergées en Europe.</label>
       </div>
+      <div class="auth-consent" id="bp-campaign-consent" hidden style="display:none"><input type="checkbox" id="bp-campaign-optin"><label for="bp-campaign-optin">Facultatif : j’accepte que le réseau et l’identifiant de la campagne qui m’a fait découvrir BatiPilot soient associés à mon inscription pour mesurer son efficacité. Aucun impact sur mon accès. Je peux demander le retrait de cette information.</label></div>
       <button class="btn btn-primary w-full" onclick="doSignup()" style="padding:12px;font-size:15px;margin-top:4px">
         🚀 Créer mon compte — 30 jours gratuits
       </button>
@@ -2613,7 +2615,8 @@ async function doSignup() {
   loader('Création du compte...');
   let signupData, signupError;
   try {
-    const res = await SB.auth.signUp({ email, password: pwd });
+    const campaign = window.BatiCampaign?.signupMetadata(document.getElementById("bp-campaign-optin")?.checked === true, window.location.search);
+    const res = await SB.auth.signUp(campaign ? { email, password: pwd, options: { data: campaign } } : { email, password: pwd });
     signupData = res.data; signupError = res.error;
   } catch(e) {
     hideLoader();
