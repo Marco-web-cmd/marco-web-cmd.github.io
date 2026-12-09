@@ -6,9 +6,9 @@ root.BPCad=Object.freeze({
  html(){return '<details class="bp-disclosure" id="bpc-cad-panel"><summary>Plan DWG / DXF <small>Lecture des cotes CAO</small></summary><div class="bp-disclosure-body"><p>Les fichiers restent sur votre appareil. Formats DWG et DXF ASCII, 5 Mio maximum. Le moteur est chargé au premier DWG.</p><label for="bpc-cad-file">Choisir un plan</label><input id="bpc-cad-file" type="file" accept=".dwg,.dxf,application/acad,application/dxf"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="btn btn-primary" id="bpc-cad-run">Lire les cotes</button><button type="button" class="btn btn-secondary" id="bpc-cad-cancel" hidden>Annuler</button></div><p id="bpc-cad-status" role="status" style="overflow-wrap:anywhere"></p><div id="bpc-cad-result"></div></div></details>';},
  mount(ctx,el,current,isBusy){
   const d=root.document,output=el('cad-result'),status=el('cad-status'),run=el('cad-run'),cancel=el('cad-cancel'),input=el('cad-file');
-  let worker=null,timer=null,revision=0;
-  function stop(){revision++;if(worker)worker.terminate();worker=null;clearTimeout(timer);run.disabled=false;cancel.hidden=true;}
-  function active(){return current()&&status.isConnected;}
+  let worker=null,timer=null,observer=null,revision=0;
+  function stop(){revision++;if(worker)worker.terminate();worker=null;clearTimeout(timer);if(observer)observer.disconnect();observer=null;run.disabled=false;cancel.hidden=true;}
+  function active(){return current()&&status.isConnected&&!!d.getElementById('modal-overlay')?.classList.contains('open');}
   function append(parent,tag,txt){const x=d.createElement(tag);x.textContent=txt;parent.append(x);return x;}
   function render(x,csv){
    output.replaceChildren();
@@ -37,7 +37,8 @@ root.BPCad=Object.freeze({
   }
   input.onchange=()=>{stop();output.replaceChildren();status.textContent='';};
   cancel.onclick=()=>{stop();status.textContent='Analyse annulée.';};
-  run.onclick=async()=>{if(worker||!active()||isBusy())return;const v=++revision;run.disabled=true;cancel.hidden=false;output.replaceChildren();try{
+  run.onclick=async()=>{if(worker||run.disabled||!active()||isBusy())return;const v=++revision;run.disabled=true;cancel.hidden=false;output.replaceChildren();try{
+   const overlay=d.getElementById('modal-overlay');if(root.MutationObserver&&overlay){observer=new MutationObserver(()=>{if(!active())stop();});observer.observe(overlay,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});}
    const f=input.files[0],format=String(f?.name||'').toLowerCase().split('.').pop();
    if(!f||!f.size||f.size>5*1024*1024||!['dwg','dxf'].includes(format))throw Error('Choisissez un DWG ou DXF de 5 Mio maximum.');
    status.textContent='Lecture locale en cours…';const buffer=await f.arrayBuffer();if(!active()||revision!==v){if(revision===v)stop();return;}
