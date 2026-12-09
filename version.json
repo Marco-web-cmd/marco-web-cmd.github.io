@@ -1,6 +1,6 @@
 {
-  "version": "5.3.3",
+  "version": "5.3.4",
   "release": "2026-12-10",
-  "service_worker": 41,
-  "scope": "Plan facturation électronique, suivi sous-traitance pilote, import articles CSV/JSON et préparation chantier avec bibliothèque, besoins prévisionnels et planning; recettes authentifiées V6 restantes"
+  "service_worker": 42,
+  "scope": "Lecture assistée PDF/plans/CCTP et cotes dans chantier intelligent, préférences de mesure déplacées en pied de page; recette IA authentifiée restante"
 }
