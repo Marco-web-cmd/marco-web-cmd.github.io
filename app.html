@@ -9147,6 +9147,16 @@ function bpStudioMetrics(invoices,now){
  }
  return periods;
 }
+function bpOpenSubcontract(){
+ if(!window.BPSubcontract){toast('Actualisez BatiPilot pour charger le pilote.','error');return;}
+ const readAllowed=()=>!!USER?.id&&D._loaded&&!D._partial&&!D.team?.is_member;
+ window.BPSubcontract.open({
+  owner:()=>USER?.id,readAllowed,writeAllowed:bpV2CanImport,notify:toast,modal:modal,download:bpV2Download,
+  list:async owner=>{if(!readAllowed()||USER.id!==owner)throw Error('Session modifiée.');const {data,error}=await SB.from('bp_subcontract_checks').select('id,contractor,doc_type,responsible,due_date,reviewed').eq('user_id',owner).order('due_date').limit(500);if(error)throw Error('Chargement non confirmé.');return data||[];},
+  save:async(v,id,owner)=>{if(!bpV2CanImport()||USER.id!==owner)throw Error('Modification non autorisée.');const q=id?SB.from('bp_subcontract_checks').update({...v,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',owner):SB.from('bp_subcontract_checks').insert({...v,user_id:owner});const {error}=await q.select('id').single();if(error)throw Error(error.code==='23505'?'Ce type de document est déjà suivi pour cette entreprise. Modifiez la ligne existante.':'Enregistrement non confirmé.');},
+  remove:async(id,owner)=>{if(!bpV2CanImport()||USER.id!==owner)throw Error('Modification non autorisée.');const {error}=await SB.from('bp_subcontract_checks').delete().eq('id',id).eq('user_id',owner).select('id').single();if(error)throw Error('Suppression non confirmée.');}
+ });
+}
 function pgDashboardPro(){
  const ch=D.chantiers||[],quotes=D.devis_docs||[],invoices=D.factures_client||[],stocks=D.stocks||[];
  if(!D._loaded&&!ch.length){setContent('<div class="bp-studio-empty">Chargement de votre espace…</div>');return;}
@@ -9166,7 +9176,7 @@ function pgDashboardPro(){
  const priority=panel('À traiter',priorities.map(([i,n,t,p])=>'<button class="bp-priority-row" onclick="go(\''+p+'\')"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span><span>'+t+'</span><strong>'+n+'</strong>'+bpStudioIcon('arrow')+'</button>').join('')+'<button class="bp-full-link" onclick="bpV2AlertCenter()">Centre des priorités '+bpStudioIcon('arrow')+'</button>');
  const finance=panel('Facturation · 6 derniers mois','<div class="bp-fin-summary"><div><small>Total TTC net des avoirs</small><strong>'+money(total)+'</strong></div><div><small>Encaissé · tous les documents</small><strong>'+money(stats.paid/100)+'</strong></div></div><div class="bp-bar-chart" role="img" aria-label="Montants nets de facturation par mois">'+chart+'</div><p class="bp-chart-note">Selon la date des factures, hors brouillons et annulations. Barre rouge : montant net négatif.</p>','finances','Finances');
  const ai='<section class="bp-copilot-card"><div class="bp-copilot-head"><span class="bp-studio-icon">'+bpStudioIcon('spark')+'</span><div><span class="bp-overline">ASSISTANT INTELLIGENT</span><h2>Votre copilote est prêt.</h2></div></div><p>Préparez vos devis, analysez vos budgets ou retrouvez les priorités de votre entreprise.</p><div class="bp-copilot-prompts"><button onclick="bpOpenAgent(\'commercial\')">Préparer mes devis '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'chantier\')">Analyser mes chantiers '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'admin\')">Suivre mes factures '+bpStudioIcon('arrow')+'</button></div><button class="btn btn-primary" onclick="bpStudioOpenCopilot()">Ouvrir le copilote '+bpStudioIcon('spark')+'</button></section>';
- setContent('<div class="bp-studio-dashboard">'+greeting+kpis+'<div class="bp-dashboard-grid">'+finance+priority+'</div><div class="bp-dashboard-grid">'+panel('Chantiers en cours',cards||'<div class="bp-studio-empty">Aucun chantier actif. Créez votre premier chantier depuis le bouton Créer.</div>','chantiers','Voir tout')+ai+'</div><div class="bp-dashboard-grid">'+panel('Derniers devis',recent||'<div class="bp-studio-empty">Aucun devis enregistré.</div>','devis','Voir tout')+panel('Ressources', '<div class="bp-resource-links"><button onclick="go(\'planning\')">'+bpStudioIcon('calendar')+' Planning</button><button onclick="go(\'clients\')">'+bpStudioIcon('users')+' Clients et prospects</button><button onclick="installPWA()" id="pwa-install-btn">'+bpStudioIcon('home')+' Installer BatiPilot</button><a href="/demo.html" target="_blank" rel="noopener">'+bpStudioIcon('spark')+' Démonstration sans données réelles</a></div>')+'</div>'+bpGettingStarted()+'<div class="bp-version">BatiPilot Studio · interface V5</div></div>');
+ setContent('<div class="bp-studio-dashboard">'+greeting+kpis+'<div class="bp-dashboard-grid">'+finance+priority+'</div><div class="bp-dashboard-grid">'+panel('Chantiers en cours',cards||'<div class="bp-studio-empty">Aucun chantier actif. Créez votre premier chantier depuis le bouton Créer.</div>','chantiers','Voir tout')+ai+'</div><div class="bp-dashboard-grid">'+panel('Derniers devis',recent||'<div class="bp-studio-empty">Aucun devis enregistré.</div>','devis','Voir tout')+panel('Ressources', '<div class="bp-resource-links"><button onclick="go(\'planning\')">'+bpStudioIcon('calendar')+' Planning</button><button onclick="go(\'clients\')">'+bpStudioIcon('users')+' Clients et prospects</button>'+(!D.team?.is_member&&D._loaded&&!D._partial?'<button onclick="bpOpenSubcontract()">'+bpStudioIcon('note')+' Suivi sous-traitance · pilote</button>':'')+'<button onclick="installPWA()" id="pwa-install-btn">'+bpStudioIcon('home')+' Installer BatiPilot</button><a href="/demo.html" target="_blank" rel="noopener">'+bpStudioIcon('spark')+' Démonstration sans données réelles</a></div>')+'</div>'+bpGettingStarted()+'<div class="bp-version">BatiPilot Studio · interface V5</div></div>');
 }
 function _dashQuickLink(page, ico, label, sub) {
   return '<div onclick="go(\''+page+'\')" style="background:var(--bg-card);border:1.5px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:all 0.18s var(--ease-out)"'
@@ -10764,5 +10774,6 @@ function bpsPartageEcran() {
 </script>
 <script src="/assets/bp-chantier-draft-v54.js"></script>
 <script src="/assets/bp-partner-v6.js"></script>
+<script src="/assets/bp-subcontract-pilot.js"></script>
 </body>
 </html>
