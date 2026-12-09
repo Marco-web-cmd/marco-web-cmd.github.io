@@ -30,6 +30,7 @@ Deno.serve(async(request:Request)=>{
   let input;try{input=JSON.parse(raw);}catch{return reply(400,{ok:false,error:"INVALID_JSON"});}
   const action=input?.action,invoiceId=input?.invoice_id;
   if(!["preview","submit","status"].includes(action)||!uuid(invoiceId))return reply(400,{ok:false,error:"INVALID_INPUT"});
+  if(action==="submit"&&(!user.email_confirmed_at||await rpc("bp_pa_may_write",{p_owner:owner})!==true))return reply(403,{ok:false,error:"ACTIVE_OWNER_REQUIRED"});
   stage="journal";const entries=await get("bp_einvoice_reporting?select=kind,source_key,state,provider_id,payload,updated_at&owner_id=eq."+owner+"&invoice_id=eq."+invoiceId);
   if(action==="status")return reply(200,{ok:true,entries:entries.map((x:any)=>({kind:x.kind,source_key:x.source_key,state:x.state,provider_id:x.provider_id,updated_at:x.updated_at}))});
   if(input.confirm_scope!==true||!["transaction","payment"].includes(input.kind)||!["TLB1","TPS1"].includes(input.category)||!["collection","debits","delivery"].includes(input.vat_basis))return reply(422,{ok:false,error:"CONFIRM_DOMESTIC_B2C_TAXABLE_SCOPE"});
