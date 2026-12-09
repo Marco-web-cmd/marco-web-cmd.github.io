@@ -1,6 +1,6 @@
 {
-  "version": "5.1",
+  "version": "5.1.1",
   "release": "2026-12-09",
-  "service_worker": 32,
-  "scope": "BatiPilot Intégral : IA OpenAI, sécurité entreprise, offre unique et connexion Stripe"
+  "service_worker": 33,
+  "scope": "Corrections affichage tarif et essai Intégral"
 }
