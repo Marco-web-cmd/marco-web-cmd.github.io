@@ -34,3 +34,8 @@
 - NovaHub : 40/40 cycles groupés de supervision réussis. Les deux revues qualité et l'analyse finance sont terminées. Le plan du directeur est réparé (12 lots au lieu de 13), en attente de validation de lancement et de budget. Routage BatiPilot vers OpenAI, exclusion de Qwen pour éviter les timeouts CPU ; 10 tests déterministes et vérification après redémarrage réussis. Autres projets inchangés, plafond général 6,50 EUR conservé.
 - Conseiller Supabase : 5 avis (dont 4 avertissements) restent à traiter/revoir ; exposition de schéma GraphQL, fonctions SECURITY DEFINER appelables et protection contre mots de passe compromis. Ne pas interpréter le résultat comme un audit de sécurité exhaustif.
 - Toujours bloquant : clé dédiée OpenAI et appels réels ; Stripe sandbox et webhook ; compte SUPER PDP autorisé et flux réels ; recette navigateur et validation complète. Pas de nouvelle offre publiée, aucun prélèvement, aucune prospection.
+
+## Recette IA authentifiée — 09/12/2026 17h
+- Clé BP_OPENAI_API_KEY configurée par le titulaire. Quatre appels fictifs authentifiés réussis sur recette-ia.html : devis 300, PDF 48, TVA 120, image 37. Confirmés par quatre HTTP 200 et quatre réservations complétées (202 tokens entrée, 21 sortie, estimation interne 307 micro-EUR).
+- Route historique chat-proxy v14 remplacée par le code exact de chat-proxy-v2 validé, JWT obligatoire. Les deux routes refusent POST anonyme (401), OPTIONS 204. Métadonnées modèle corrigées dans main et branche Intégral, syntaxe JS vérifiée. Aucune modification du prix ni de Stripe.
+- Reste à tester les écrans métier complets, quota en usage réel, documents complexes, parcours multi-utilisateurs navigateur, Stripe sandbox et PA émission/réception/e-reporting. Pas de prospection intensive.
