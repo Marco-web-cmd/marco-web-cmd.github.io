@@ -1,0 +1,12 @@
+const test=require('node:test'),a=require('node:assert/strict'),g=require('../assets/bp-stock-import.js');
+const obj={ref:'P001',libelle:'Peinture',categorie:'Peinture',unite:'L',qte:'10,5',prix_achat:'12,50',seuil:2,fournisseur:'Exemple'};
+const d=(x=[obj])=>g.parse(JSON.stringify(x),'json');
+test('JSON import',()=>{let x=d();a.equal(g.plan(x,x.mapping,[]).valid[0].prix_achat,12.5);});
+test('CSV mapping',()=>{let x=g.parse('','csv',()=>[['Référence','Désignation','Quantité','Prix HT'],['A','Peinture','10','12,50']]);a.equal(g.plan(x,x.mapping,[]).valid[0].qte,10);});
+test('existing ref duplicate',()=>{let x=d();a.equal(g.plan(x,x.mapping,[{ref:'p001'}]).valid.length,0);});
+test('within batch duplicate',()=>{let x=d([obj,obj]);a.equal(g.plan(x,x.mapping,[]).valid.length,1);});
+test('negative rejected',()=>{let x=d([{...obj,qte:-1}]);a.equal(g.plan(x,x.mapping,[]).errors.length,1);});
+test('markup rejected',()=>{let x=d([{...obj,libelle:'<img>'}]);a.equal(g.plan(x,x.mapping,[]).valid.length,0);});
+test('missing purchase price rejected',()=>{let x=d([{...obj,prix_achat:''}]);a.equal(g.plan(x,x.mapping,[]).valid.length,0);});
+test('duplicate mapping rejected',()=>{let x=d();a.throws(()=>g.plan(x,{...x.mapping,libelle:x.mapping.ref},[]));});
+test('batch limit',()=>a.throws(()=>d(Array(101).fill(obj))));
