@@ -6,12 +6,15 @@ Deno.serve(async(req)=>{
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  const signature=req.headers.get("stripe-signature");
  if(!signature)return new Response("Signature required",{status:400});
- if(!enabled)return new Response("Billing not enabled",{status:503});
+ if(!secret.startsWith("whsec_")||!["live","test"].includes(mode)||!(key.startsWith("sk_"+mode+"_")||key.startsWith("rk_"+mode+"_")))return new Response("Billing configuration missing",{status:503});
  const stripe=new Stripe(key,{apiVersion:"2023-10-16",httpClient:Stripe.createFetchHttpClient()});
  let event:Stripe.Event;
  try{const raw=await req.text();if(raw.length>1000000)return new Response("Too large",{status:413});event=await stripe.webhooks.constructEventAsync(raw,signature,secret,300,Stripe.createSubtleCryptoProvider());}
  catch{return new Response("Invalid signature",{status:400});}
  if(event.livemode!==(mode==="live"))return new Response("Wrong mode",{status:400});
+ // Non-financial proof of delivery: a signed update of the configured catalog price.
+ if(event.type==="price.updated"&&(event.data.object as any)?.id===price){console.info("BatiPilot verified Stripe catalog webhook",event.id);return Response.json({received:true,signature_verified:true});}
+ if(!enabled)return new Response("Billing not enabled",{status:503});
  try{
  const o:any=event.data.object;let sid:string|undefined;
  const risk=["charge.dispute.created","charge.refunded","radar.early_fraud_warning.created","checkout.session.async_payment_failed"].includes(event.type);
