@@ -2682,18 +2682,9 @@ async function doSignup() {
   hideLoader();
   $('auth-screen').style.display = 'flex';
   if (error) { authMsg(error.message || 'Erreur lors de la création du compte.', 'error'); return; }
+  // Les droits et la durée d'essai sont fixés par le serveur.
   // Si confirmation email désactivée → connexion directe via onAuthStateChange
   if (data.session) { return; }
-  // Initialiser trial_ends_at J+30
-  if (data.user) {
-    const trialEnd = new Date(); trialEnd.setDate(trialEnd.getDate() + 30);
-    SB.from('settings').upsert({
-      user_id: data.user.id,
-      trial_ends_at: trialEnd.toISOString().slice(0,10),
-      subscription_status: 'trial',
-      plan: 'gratuit'
-    }, { onConflict: 'user_id' }).then(() => {});
-  }
   switchTab('login');
   authMsg('✅ Compte créé ! Vérifiez votre boîte mail puis connectez-vous.', 'success');
   try { $('l-email').value = email; } catch(e) {}
@@ -2870,7 +2861,7 @@ async function loadAll(){
   // settings, chantiers, clients, devis, factures, stocks, conducteur
   try {
     const [sr,cr,clr,dr,fr,fclr,str,mr,cpr,docr] = await Promise.all([
-      sq(SB.from('settings').select('*').eq('user_id',OID).maybeSingle()),
+      sq(D.team?.is_member?SB.rpc('bp_workspace_settings'):SB.from('settings').select('*').eq('user_id',OID).maybeSingle()),
       sq(SB.from('chantiers').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
       sq(SB.from('clients').select('*').eq('user_id',OID).order('nom')),
       bpReadResult('devis_docs',OID,'created_at',false),
@@ -2930,7 +2921,7 @@ async function loadAll(){
     hideLoader();
     // noSettings = vrai premier lancement uniquement
     // Si sr.error existe (RLS, réseau) → on lance l'app quand meme
-    const noSettings = !sr.data && !sr.error && !D.settings.company;
+    const noSettings = !D.team?.is_member && !sr.data && !sr.error && !D.settings.company;
     if (noSettings) {
       $('onboarding').style.display='flex';
       obRenderMetrics(); obRenderCats();
@@ -8946,7 +8937,7 @@ async function checkSubscriptionStatus(fromStripeReturn) {
 
   // Sécurité : si D.settings est vide/partiel (ex: erreur réseau), ne pas bloquer
   if (!D.settings || !D.settings.subscription_status) {
-    _setReadOnlyMode(false);
+    _setReadOnlyMode(true);
     return;
   }
 
@@ -8961,7 +8952,7 @@ async function checkSubscriptionStatus(fromStripeReturn) {
   if (subStatus === 'trial') {
     var info = getTrialInfo();
     if (!info.expired) {
-      _setReadOnlyMode(false);
+      _setReadOnlyMode(D.team?.role==='viewer');
       renderPlanBadgeV9();
       return;
     }
