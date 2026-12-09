@@ -3,11 +3,12 @@
  'use strict';
  const allowed=new Set(['instagram','tiktok','youtube','facebook']);
  function campaign(search){
-  const q=new URLSearchParams(search),out=new URLSearchParams();
-  if(!allowed.has(q.get('utm_source'))||q.get('utm_medium')!=='organic_social'||q.get('utm_campaign')!=='bati_maestro'||!/^episode_[1-9]\d{0,9}$/.test(q.get('utm_content')||''))return '';
-  for(const key of ['utm_source','utm_medium','utm_campaign','utm_content'])out.set(key,q.get(key));
+  const q=new URLSearchParams(search),out=new URLSearchParams(),keys=['utm_source','utm_medium','utm_campaign','utm_content'];
+  if(keys.some(k=>q.getAll(k).length!==1))return '';
+  if(!allowed.has(q.get('utm_source'))||q.get('utm_medium')!=='organic_social'||q.get('utm_campaign')!=='bati_maestro'||!/^episode_[1-9]\d{0,9}$/.test(q.get('utm_content')))return '';
+  for(const key of keys)out.set(key,q.get(key));
   return out.toString();
- }
+}
  function link(path,search){
   if(!['/','/app.html','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html'].includes(path))return path;
   const c=campaign(search);return path+(c?'?'+c:'');
