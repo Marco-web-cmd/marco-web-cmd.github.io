@@ -3472,7 +3472,23 @@ function pgDashboard(){
 }
 
 // ── CHANTIERS ─────────────────────────────────────
+function bpOpenChantierDraft(){
+  if(!window.BPChantier){toast('Actualisez BatiPilot pour charger le chantier intelligent.','error');return;}
+  window.BPChantier.open({
+    allowed:bpV2CanImport,owner:()=>USER?.id,clients:()=>D.clients||[],
+    escape:esc,notify:toast,modal:modal,close:closeModal,money:eur,
+    dictate:bpVoiceInput,ai:body=>bpAIRequest({body:JSON.stringify(body)}),
+    limit:k=>checkLimit(k,k==='devis'?D.devis_docs.length:D[k].length),
+    create:p=>SB.rpc('bp_create_chantier_draft',{p_payload:p}),
+    refresh:async(data,owner)=>{
+      const result=await Promise.all([['clients',data.client_id],['chantiers',data.chantier_id],['devis_docs',data.devis_id]].map(async([table,id])=>({table,...await SB.from(table).select('*').eq('id',id).eq('user_id',owner).single()})));
+      if(USER?.id!==owner||result.some(r=>r.error||!r.data))throw Error('Actualisation requise');
+      result.forEach(r=>bpMergeRow(D[r.table],r.data));
+    },show:()=>pgChantiers()
+  });
+}
 function pgChantiers(){
+  if(bpV2CanImport()){const b=$('t-sec');b.style.display='inline-flex';b.textContent='Chantier intelligent';b.onclick=bpOpenChantierDraft;}
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Nouveau chantier';$('t-pri').onclick=function(){modalChantier();};
   const fE=$('f-etat')?.value||'',fQ=$('f-equipe')?.value||'',fS=$('f-search')?.value?.toLowerCase()||'';
   let ch=[...D.chantiers];
@@ -10713,5 +10729,6 @@ function bpsPartageEcran() {
     false);
 }
 </script>
+<script src="/assets/bp-chantier-draft-v54.js"></script>
 </body>
 </html>
