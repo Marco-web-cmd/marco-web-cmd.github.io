@@ -9104,7 +9104,33 @@ function checkPaywall() {
 }
 function closePaywall() { var o=$('paywall-overlay'); if(o)o.remove(); go('abonnement'); }
 
-function bpGettingStarted(){const steps=[['Configurer mon entreprise','settings',!!(D.settings?.company&&D.settings?.siret)],['Créer mon premier client','clients',!!D.clients.length],['Préparer un devis','devis',!!D.devis_docs.length],['Organiser mon chantier','chantiers',!!D.chantiers.length]];const done=steps.filter(x=>x[2]).length;if(done===steps.length)return '';return '<section class="card" style="margin-bottom:16px"><strong>Bien démarrer · '+done+'/4</strong><p class="td-muted">Votre espace se configure à votre rythme.</p><div style="display:grid;gap:8px">'+steps.map(([label,page,ok])=>'<button class="btn btn-secondary" style="justify-content:space-between" onclick="go(\''+page+'\')">'+label+' <span>'+(ok?'✓':'→')+'</span></button>').join('')+'</div><p style="margin-top:12px"><a class="btn btn-ghost bp-demo-link" href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration <span aria-hidden="true">↗</span></a><small style="display:block;margin-top:5px;color:var(--text-muted)">Sans modifier mes données</small></p></section>';}
+function bpOnboardingPlan(goal){
+ const steps=[
+  {id:'company',label:'Configurer mon entreprise et mon métier',done:!!(D.settings?.company&&D.settings?.siret&&D.settings?.trade),page:'settings'},
+  {id:'clients',label:'Créer ou importer mes clients',done:!!D.clients.length,page:'clients'},
+  {id:'quote',label:'Préparer mon premier devis',done:!!D.devis_docs.length,page:'devis'},
+  {id:'site',label:'Organiser mon premier chantier',done:!!D.chantiers.length,page:'chantiers'}
+ ];
+ if(goal==='chantier'){const q=steps.splice(2,1)[0];steps.push(q);}
+ if(goal==='migration')steps[1].label='Importer mes clients CSV et vérifier les données';
+ return steps;
+}
+function bpOnboardingOpen(){
+ if(!USER?.id)return;
+ modal('Votre parcours de démarrage','<p>Votre métier : <strong>'+esc(D.settings?.trade||'À renseigner')+'</strong>. Choisissez votre priorité.</p><div class="form-group"><label for="bp-onboarding-goal">Mon objectif</label><select id="bp-onboarding-goal"><option value="devis">Créer mon premier devis</option><option value="chantier">Préparer un chantier</option><option value="migration">Changer de logiciel</option></select></div><div id="bp-onboarding-steps"></div><p class="td-muted">Les étapes sont calculées à partir des données réelles chargées dans votre espace.</p>','<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
+ const render=()=>{
+  const goal=$('bp-onboarding-goal').value,steps=bpOnboardingPlan(goal),target=$('bp-onboarding-steps');
+  target.replaceChildren();
+  for(const step of steps){const b=document.createElement('button');b.type='button';b.className='btn btn-secondary';b.style.cssText='display:flex;justify-content:space-between;width:100%;margin-bottom:8px';b.textContent=(step.done?'✓ ':'→ ')+step.label;b.onclick=()=>{closeModal();go(step.page);if(goal==='migration'&&step.id==='clients'&&bpV2CanImport())bpV2ImportClients();};target.append(b);}
+  const note=document.createElement('p');note.className='td-muted';note.textContent=goal==='migration'?'Import CSV clients disponible. Conservez les originaux des autres documents.':goal==='chantier'?'Utilisez Chantier intelligent dans le module Chantiers pour préparer un brouillon.':'Les devis restent des brouillons tant que vous ne les envoyez pas.';target.append(note);
+ };
+ $('bp-onboarding-goal').onchange=render;render();
+}
+function bpGettingStarted(){
+ if(!D._loaded||D._partial||D.team?.is_member)return '';
+ const steps=bpOnboardingPlan('devis'),done=steps.filter(x=>x.done).length;
+ return '<section class="card" style="margin-bottom:16px"><strong>Mon parcours · '+done+'/4 étapes</strong><p class="td-muted">'+(done===4?'Les premières étapes sont réalisées. Retrouvez les ressources pour aller plus loin.':'Commencez par votre priorité : devis, chantier ou migration.')+'</p><div style="display:grid;gap:8px"><button class="btn btn-primary" onclick="bpOnboardingOpen()">Mon parcours personnalisé</button><a class="btn btn-secondary" href="/migration.html" target="_blank" rel="noopener">Guide de migration</a><a class="btn btn-secondary" href="/espace-comptable.html">Espace expert-comptable</a><a class="btn btn-secondary" href="/espace-partenaire.html">Programme partenaires</a><a class="btn btn-ghost" href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration sans modifier mes données</a></div></section>';
+}
 
 function bpStudioIcon(name){
  const paths={home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',site:'M3 20h18M5 20V9l7-6 7 6v11M9 20v-6h6v6',wallet:'M3 6h18v14H3zM3 6l14-3v3M16 12h5v4h-5z',file:'M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8',chart:'M3 3v18h18M7 16l4-5 4 2 6-7',spark:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9',calendar:'M3 5h18v16H3zM7 3v4M17 3v4M3 10h18',arrow:'M5 12h14M13 6l6 6-6 6',plus:'M12 5v14M5 12h14',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',camera:'M3 7h4l2-3h6l2 3h4v13H3zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6',cart:'M3 4h2l2 11h12l2-8H6M9 20h.01M18 20h.01',note:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',users:'M3 20v-2a6 6 0 0 1 12 0v2M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2'};
