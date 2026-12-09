@@ -18,14 +18,23 @@ Deno.serve(async(req)=>{
  if(!authResp.ok)return reply(401,{error:"Session invalide"});
  const user=await authResp.json();
  if(!user.id||!user.email_confirmed_at)return reply(403,{error:"Confirmez votre adresse email"});
- if(!enabled)return reply(503,{error:"Paiement en cours de validation"});
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:member,error:me}=await db.from("team_members").select("id").eq("member_user_id",user.id).eq("status","active").maybeSingle();
  if(me)throw Error("membership lookup");if(member)return reply(403,{error:"Seul le titulaire de l’entreprise peut gérer son abonnement"});
  const {data:setting,error:se}=await db.from("settings").select("user_id,stripe_customer_id,stripe_subscription_id,subscription_status").eq("user_id",user.id).maybeSingle();
  if(se||!setting)return reply(409,{error:"Terminez la configuration de votre entreprise"});
- const stripe=new Stripe(key,{apiVersion:"2023-10-16",httpClient:Stripe.createFetchHttpClient()});
  const action=(await req.json()).action;
+ const configured=["live","test"].includes(mode)&&(key.startsWith("sk_"+mode+"_")||key.startsWith("rk_"+mode+"_"))&&priceId.startsWith("price_")&&(Deno.env.get("BP_STRIPE_WEBHOOK_SECRET")||"").startsWith("whsec_");
+ if(action==="verify"){
+  if(!configured)return reply(503,{error:"Configuration Stripe incomplète"});
+  const check=new Stripe(key,{apiVersion:"2023-10-16",httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:0,timeout:10000});
+  const [pr,portal]=await Promise.all([check.prices.retrieve(priceId),check.billingPortal.configurations.list({active:true,is_default:true,limit:1})]);
+  const tariff=pr.active&&pr.currency==="eur"&&pr.unit_amount===2990&&pr.recurring?.interval==="month"&&pr.recurring.interval_count===1&&pr.livemode===(mode==="live");
+  const cancellation=portal.data.some(x=>x.features.subscription_cancel.enabled&&x.features.subscription_cancel.mode==="at_period_end"&&x.features.invoice_history.enabled);
+  return reply(tariff&&cancellation?200:503,{ok:tariff&&cancellation,tariff,portal:cancellation,webhook_secret_present:true,enabled:enabled&&configured,live:mode==="live"});
+ }
+ if(!enabled||!configured)return reply(503,{error:"Paiement en cours de validation"});
+ const stripe=new Stripe(key,{apiVersion:"2023-10-16",httpClient:Stripe.createFetchHttpClient()});
  let cid=setting.stripe_customer_id;
  if(action==="portal"){
   if(!cid)return reply(409,{error:"Aucun abonnement lié"});
