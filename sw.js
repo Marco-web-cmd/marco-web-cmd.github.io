@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v37
+   BatiPilot — Service Worker v38
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v37';
+var CACHE_VERSION = 'batipilot-v38';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -33,6 +33,7 @@ var STATIC_ASSETS = [
   '/logiciel-peinture-renovation.html',
   '/assets/bp-public-v6.css',
   '/assets/bp-public-v6.js',
+  '/assets/bp-chantier-draft-v54.js',
   '/diagnostic-facturation-electronique.html',
   '/partenaires.html',
   '/chantier-intelligent.html',
