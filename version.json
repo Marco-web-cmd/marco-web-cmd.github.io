@@ -1,6 +1,6 @@
 {
-  "version": "5.3.1",
+  "version": "5.3.2",
   "release": "2026-12-09",
-  "service_worker": 38,
-  "scope": "Premier parcours chantier intelligent intégré; validation authentifiée complète restante"
+  "service_worker": 39,
+  "scope": "Chantier intelligent, parcours de démarrage, espace partenaire pilote et règlements comptables; recettes authentifiées restantes"
 }
