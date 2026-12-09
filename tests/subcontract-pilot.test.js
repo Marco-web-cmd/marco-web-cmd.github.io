@@ -1,0 +1,10 @@
+const test=require('node:test'),a=require('node:assert/strict'),g=require('../assets/bp-subcontract-pilot.js');
+const v={contractor:'Entreprise test',doc_type:'vigilance',responsible:'administration',due_date:'2027-01-09',reviewed:true};
+test('validated metadata',()=>a.deepEqual(g.validate(v),v));
+test('invalid date',()=>a.throws(()=>g.validate({...v,due_date:'2027-02-31'})));
+test('unknown type',()=>a.throws(()=>g.validate({...v,doc_type:'secret'})));
+test('no markup',()=>a.throws(()=>g.validate({...v,contractor:'<img>'})));
+test('past always overdue',()=>a.equal(g.status({...v,reviewed:false},'2027-01-10'),'Échéance dépassée'));
+test('due within 30 days',()=>a.equal(g.status(v,'2026-12-10'),'Échéance proche'));
+test('unchecked',()=>a.equal(g.status({...v,reviewed:false},'2026-12-10'),'À contrôler'));
+test('CSV formula safe',()=>a.ok(g.csv([{...v,contractor:'=CMD()'}],'2026-12-10').includes("'=CMD()")));
