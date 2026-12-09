@@ -1,0 +1,11 @@
+const test=require('node:test'),a=require('node:assert/strict'),g=require('../assets/bp-cad-worker.js');
+const fixture=(extra=[],header=[])=>['0','SECTION','2','HEADER','9','$INSUNITS','70','4',...header,'0','ENDSEC','0','SECTION','2','ENTITIES','0','DIMENSION','5','A1','8','COTES','70','33','42','3250','1','<>',...extra,'0','ENDSEC','0','EOF',''].join('\n');
+test('stored measurement',()=>{let x=g.extract(fixture());a.equal(x.rows[0].raw,3250);a.equal(x.unit,'mm');a.equal(x.rows[0].type,'Alignée')});
+test('custom text',()=>{let x=g.extract(fixture().replace('1\n<>','1\n3000'));a.equal(x.rows[0].custom,true);a.equal(x.rows[0].raw,3250)});
+test('angles',()=>{let x=g.extract(fixture().replace('70\n33','70\n34'));a.equal(x.rows[0].angular,true)});
+test('missing measurement',()=>a.equal(g.extract(fixture().replace('42\n3250\n','')).rows[0].raw,null));
+test('malformed fails',()=>a.throws(()=>g.extract('0\nSECTION\n2\nENTITIES')));
+test('blocks not counted as dimension',()=>a.equal(g.extract(fixture(['0','INSERT','8','BLOCK'])).blocks,1));
+test('format bounds',()=>{a.equal(g.classify({name:'plan.DWG',size:10}),'dwg');a.throws(()=>g.classify({name:'plan.dwg',size:99999999}))});
+test('no geometry-derived values',()=>a.equal(g.extract(fixture().replace('42\n3250\n','13\n0\n23\n0\n14\n3000\n24\n0\n')).rows[0].raw,null));
+test('CSV formula safe',()=>a.ok(g.csv(g.extract(fixture().replace('8\nCOTES','8\n=CMD()'))).includes("'=CMD()")));
