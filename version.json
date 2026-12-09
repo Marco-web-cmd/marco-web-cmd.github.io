@@ -1,7 +1,6 @@
 {
-  "version": "5.0",
-  "release": "2026-12-08",
-  "base": "742a3130fb52f2647b354ca3b0c55038b1504681",
-  "service_worker": 30,
-  "scope": "application Studio UI, module headers, list/card views, CRM pipeline, original brand"
+  "version": "5.1",
+  "release": "2026-12-09",
+  "service_worker": 32,
+  "scope": "BatiPilot Intégral : IA OpenAI, sécurité entreprise, offre unique et connexion Stripe"
 }
