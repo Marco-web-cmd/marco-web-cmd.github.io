@@ -1436,7 +1436,7 @@ function ctModalCommander(editId) {
     + (isEdit && ex.photo
       ? '<div style="margin-bottom:10px"><label style="font-size:13px;color:var(--text-muted)">Photo existante</label>'
         + '<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
-        + '<img src="' + ex.photo + '" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="ctViewPhotoUrl(\'' + ex.photo + '\')">'
+        + bpPhotoMarkup(ex.photo,'width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer')
         + '<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="CT._removeExistingPhoto=true;this.parentElement.parentElement.remove()">× Supprimer</button>'
         + '</div></div>'
       : '')
@@ -1479,7 +1479,7 @@ function ctModalPrelever(editId) {
     + (isEdit && ex.photo
       ? '<div style="margin-bottom:10px"><label style="font-size:13px;color:var(--text-muted)">Photo existante</label>'
         + '<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
-        + '<img src="' + ex.photo + '" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="ctViewPhotoUrl(\'' + ex.photo + '\')">'
+        + bpPhotoMarkup(ex.photo,'width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer')
         + '<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="CT._removeExistingPhoto=true;this.parentElement.parentElement.remove()">× Supprimer</button>'
         + '</div></div>'
       : '')
@@ -1571,12 +1571,10 @@ function ctViewPhotoB64(idx) {
   modal('📷 Photo', '<img src="' + b64 + '" style="width:100%;border-radius:8px;max-height:70vh;object-fit:contain">');
 }
 
-function ctViewPhotoUrl(url) {
-  if (!url) return;
-  modal('📷 Photo', '<img src="' + url + '" style="width:100%;border-radius:8px;max-height:70vh;object-fit:contain">'
-    + '<div style="margin-top:8px;text-align:center"><a href="' + url + '" target="_blank" class="btn btn-secondary btn-sm">Ouvrir ↗</a></div>');
+function ctViewPhotoUrl(value) {
+ if(!bpValidPhoto(value))return;
+ modal('📷 Photo',bpPhotoMarkup(value,'width:100%;border-radius:8px;max-height:70vh;object-fit:contain',false),'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>');
 }
-
 
 async function ctSaveCommande(editId) {
   var des   = ($('cmd-des')||{value:''}).value.trim();
@@ -1761,7 +1759,7 @@ function ctModalNote(editId) {
     + (isEdit && existing.photo
       ? '<div style="margin-bottom:10px"><label style="font-size:13px;color:var(--text-muted)">Photo existante</label>'
         + '<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
-        + '<img src="' + existing.photo + '" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer" onclick="ctViewPhotoUrl(\'' + existing.photo + '\')">'
+        + bpPhotoMarkup(existing.photo,'width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer')
         + '<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="CT._removeExistingPhoto=true;this.parentElement.parentElement.remove()">× Supprimer</button>'
         + '</div></div>'
       : '')
@@ -1926,7 +1924,7 @@ function ctBLCard(b, showActions) {
   card += '</div>';
   if (b.commentaire) card += '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">' + b.commentaire + '</div>';
   if (b.qte) card += '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">Qté: <strong>' + b.qte + ' ' + (b.unite||'u') + '</strong>' + (b.pu ? ' · PU: ' + eur(b.pu) : '') + '</div>';
-  if (b.photo) card += '<img src="' + b.photo + '" style="width:56px;height:56px;object-fit:cover;border-radius:6px;margin-top:6px;cursor:pointer" onclick="ctViewPhotoUrl(\'' + b.photo + '\')" loading="lazy">';
+  if (b.photo) card += bpPhotoMarkup(b.photo,'width:56px;height:56px;object-fit:cover;border-radius:6px;margin-top:6px;cursor:pointer');
   card += '<div style="font-size:11px;color:var(--text-muted);margin-top:4px">' + fdate(b.date||today()) + '</div>';
   card += '</div>';
 
@@ -1964,12 +1962,8 @@ async function ctDeleteBLItem(itemId) {
 }
 
 function ctViewPhoto(itemId) {
-  const item = (D.bl_items||[]).find(b => b.id === itemId);
-  if (!item || !item.photo) return;
-  modal('📷 Photo',
-    '<img src="'+item.photo+'" style="width:100%;border-radius:var(--radius-md)">',
-    '<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>'
-  );
+ const item=(D.bl_items||[]).find(b=>b.id===itemId);
+ if(item?.photo)ctViewPhotoUrl(item.photo);
 }
 
 // ── IMPRESSION BL ──────────────────────────────────────────────────
@@ -6424,37 +6418,52 @@ function renderPlanBadge() {
 // Path   : {user_id}/{bl_item_id}.jpg
 // RLS    : authenticated users peuvent lire/écrire leurs propres fichiers
 
-async function uploadPhotoToStorage(base64DataUrl, itemId) {
-  if (!base64DataUrl || !itemId) return null;
-  try {
-    // Convertir base64 → Blob
-    const [, b64] = base64DataUrl.split(',');
-    const byteChars = atob(b64);
-    const byteArr = new Uint8Array(byteChars.length);
-    for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
-    const blob = new Blob([byteArr], { type: 'image/jpeg' });
-
-    const path = USER.id + '/' + itemId + '.jpg';
-    const { error } = await SB.storage.from('photos').upload(path, blob, {
-      upsert: true, contentType: 'image/jpeg'
-    });
-    if (error) { return base64DataUrl; } // upload photo silencieux
-
-    // Retourner l'URL publique signée (1 an)
-    const { data } = SB.storage.from('photos').getPublicUrl(path);
-    return data?.publicUrl || base64DataUrl;
-  } catch(e) {
-    // upload silencieux
-    return base64DataUrl; // fallback base64 si Storage non configuré
-  }
+// Private photo references are stored, never public URLs or signed tokens.
+function bpValidPhoto(v){
+ return typeof v==='string' && v.length<=2800000 && (/^v2\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9_-]{1,100}\.jpg$/.test(v)||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v));
 }
-
-async function getPhotoUrl(photoField) {
-  if (!photoField) return null;
-  // Si c'est déjà une URL http, retourner directement
-  if (photoField.startsWith('http')) return photoField;
-  // Sinon c'est du base64, retourner tel quel (rétrocompatibilité)
-  return photoField;
+async function bpPersistPhoto(data,itemId){
+ if(!bpValidPhoto(data)||!data.startsWith('data:image/'))return null;
+ const owner=D.team?.owner_id||USER?.id;
+ if(!owner||!itemId)return null;
+ try{
+  if(!data.startsWith('data:image/jpeg;base64,'))return data;
+  const bytes=Uint8Array.from(atob(data.split(',')[1]),ch=>ch.charCodeAt(0));
+  if(bytes.length>2097152)return null;
+  const path='v2/'+owner+'/'+itemId+'.jpg';
+  if(!bpValidPhoto(path))return null;
+  const {error}=await SB.storage.from('photos').upload(path,new Blob([bytes],{type:'image/jpeg'}),{upsert:true,contentType:'image/jpeg'});
+  if(error)return data; // existing RLS-protected DB fallback
+  return path;
+ }catch{return data;}
+}
+async function uploadPhotoToStorage(data,itemId){return bpPersistPhoto(data,itemId);}
+async function getPhotoUrl(photoField){
+ if(!bpValidPhoto(photoField))return null;
+ if(photoField.startsWith('data:image/'))return photoField;
+ const owner=D.team?.owner_id||USER?.id;
+ if(!owner||!photoField.startsWith('v2/'+owner+'/'))return null;
+ const {data,error}=await SB.storage.from('photos').createSignedUrl(photoField,300);
+ if(error||!data?.signedUrl)return null;
+ const url=new URL(data.signedUrl);
+ return url.protocol==='https:'&&url.hostname==='zewyecoxpmycqdziuqzc.supabase.co'?url.href:null;
+}
+async function bpHydratePhotos(){
+ for(const img of document.querySelectorAll('img[data-bp-photo]:not([data-bp-loading])')){
+  img.dataset.bpLoading='1';
+  const uid=USER?.id;const owner=D.team?.owner_id||uid;
+  try{
+   const url=await getPhotoUrl(img.dataset.bpPhoto);
+   if(img.isConnected&&uid===USER?.id&&owner===(D.team?.owner_id||USER?.id)){
+    if(url)img.src=url;else img.alt='Photo indisponible';
+   }
+  }catch{img.alt='Photo indisponible';}
+ }
+}
+function bpPhotoMarkup(value,style,clickable=true){
+ if(!bpValidPhoto(value))return '';
+ queueMicrotask(bpHydratePhotos);
+ return '<img data-bp-photo="'+esc(value)+'" alt="Photo de chantier" style="'+style+'"'+(clickable?' onclick="ctViewPhotoUrl(this.dataset.bpPhoto)"':'')+'>';
 }
 
 // ══ ONBOARDING — Données démo ════════════════════════════════════
@@ -7594,25 +7603,7 @@ async function compressAndUploadPhoto(base64DataUrl, itemId, maxPx, qualityJpeg)
     img.src = base64DataUrl;
   });
 
-  // Upload vers Supabase Storage
-  try {
-    var parts = compressed.split(',');
-    var b64 = parts[1];
-    var byteChars = atob(b64);
-    var byteArr = new Uint8Array(byteChars.length);
-    for (var i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
-    var blob = new Blob([byteArr], { type: 'image/jpeg' });
-    var sizeKo = Math.round(blob.size / 1024);
-    
-    var path = USER.id + '/' + itemId + '.jpg';
-    var up = await SB.storage.from('photos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-    if (up.error) { return compressed; } // upload silencieux
-    var urlData = SB.storage.from('photos').getPublicUrl(path);
-    return urlData.data?.publicUrl || compressed;
-  } catch(e) {
-    // upload silencieux
-    return compressed;
-  }
+  return bpPersistPhoto(compressed,itemId);
 }
 
 // ─── 2. MODALES DE CONFIRMATION SÉCURISÉES ─────────────────────
