@@ -37,7 +37,6 @@ var STATIC_ASSETS = [
   '/partenaires.html',
   '/chantier-intelligent.html',
   '/migration.html',
-  '/index.html',
   '/sitemap.xml',
   '/manifest.webmanifest',
   '/icons/batipilot-192.png',
