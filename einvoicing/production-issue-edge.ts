@@ -27,6 +27,7 @@ Deno.serve(async(request:Request)=>{
   let input;try{input=JSON.parse(raw);}catch{return reply(400,{ok:false,error:"INVALID_JSON"});}
   const action=input?.action;invoiceId=input?.invoice_id;
   if(!["preview","submit","status"].includes(action)||!uuid(invoiceId))return reply(400,{ok:false,error:"INVALID_INPUT"});
+  if(action==="submit"&&(!user.email_confirmed_at||await rpc("bp_pa_may_write",{p_owner:owner})!==true))return reply(403,{ok:false,error:"ACTIVE_OWNER_REQUIRED"});
   stage="journal";const journal=await get("bp_einvoice_issued?select=state,provider_document_id,invoice_number,payload_sha256,updated_at,xml&owner_id=eq."+owner+"&invoice_id=eq."+invoiceId+"&limit=1");
   if(journal[0]){const {xml,...metadata}=journal[0];return reply(action==="submit"?409:200,{ok:action!=="submit",error:action==="submit"?"ALREADY_CLAIMED":undefined,existing:true,...metadata,...(action==="preview"?{xml}:{}),do_not_retry:true});}
   if(action==="status")return reply(200,{ok:true,existing:false});
