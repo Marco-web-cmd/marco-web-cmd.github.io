@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v36
+   BatiPilot — Service Worker v37
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v36';
+var CACHE_VERSION = 'batipilot-v37';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -118,7 +118,7 @@ self.addEventListener('fetch', function(e) {
 
   /* HTML: network first; cached navigation is only an offline fallback. */
   var target = new URL(url);
-  if (target.origin === self.location.origin && ['/actualisation.html','/version.json'].includes(target.pathname)) {
+  if (target.origin === self.location.origin && ['/actualisation.html','/version.json','/espace-comptable.html'].includes(target.pathname)) {
     e.respondWith(fetch(e.request,{cache:'no-store'}));
     return;
   }

@@ -1,6 +1,6 @@
 {
-  "version": "5.2.0",
+  "version": "5.3.0",
   "release": "2026-12-09",
-  "service_worker": 36,
-  "scope": "Facturation électronique : diagnostic public, partenaires, adoption et préparation chantier"
+  "service_worker": 37,
+  "scope": "Espace expert-comptable en lecture seule et préparation commerciale"
 }
