@@ -1,6 +1,6 @@
 {
-  "version": "5.1.1",
+  "version": "5.1.2",
   "release": "2026-12-09",
-  "service_worker": 33,
-  "scope": "Corrections affichage tarif et essai Intégral"
+  "service_worker": 34,
+  "scope": "Correction du tunnel Stripe et vérification de connexion SUPER PDP"
 }
