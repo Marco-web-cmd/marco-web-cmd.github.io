@@ -1,0 +1,11 @@
+const test=require('node:test'),a=require('node:assert/strict'),g=require('../assets/bp-document-read.js');
+const fixture={summary:'Plan',dimensions:[{label:'Largeur',value:'3,25',unit:'m',page:2,evidence:'3,25 m',location:'A',status:'explicit'}],works:[{description:'Peinture',quantity:18,unit:'m²',page:2,evidence:'18 m²',status:'explicit'}],warnings:[]};
+test('PDF bounded',()=>a.equal(g.validateFile({size:100,name:'p.pdf',type:'application/pdf'}),'application/pdf'));
+test('oversize rejected',()=>a.throws(()=>g.validateFile({size:5000001,type:'application/pdf'})));
+test('unsupported rejected',()=>a.throws(()=>g.validateFile({size:100,type:'text/html'})));
+test('explicit evidence preserved',()=>a.equal(g.parse(JSON.stringify(fixture)).dimensions[0].status,'explicit'));
+test('unit missing uncertain',()=>a.equal(g.parse(JSON.stringify({...fixture,dimensions:[{...fixture.dimensions[0],unit:''}]})).dimensions[0].status,'uncertain'));
+test('quantity without page rejected',()=>a.equal(g.parse(JSON.stringify({...fixture,works:[{...fixture.works[0],page:null}]})).works[0].quantity,null));
+test('uncertain quantity stays blank',()=>a.equal(g.row({...fixture.works[0],quantity:null},true),'Peinture |  | m² | '));
+test('price never invented',()=>a.equal(g.row(fixture.works[0],true),'Peinture | 18 | m² | '));
+test('invalid structured response',()=>a.throws(()=>g.parse('{"summary":"test"}')));
