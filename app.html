@@ -751,6 +751,24 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 @media(max-width:350px){.bp-v5-section-art{display:none}.bp-v5-mini-stat .bp-studio-icon{display:none}.bp-v5-view-switch button{padding:6px 9px}}
 @media(prefers-reduced-motion:reduce){.bp-v5-orbit,.bp-bar-fill{animation:none!important}.bp-terrain-grid .terrain-btn{transition:none!important}}
 </style>
+<style id="bp-progressive-ui">
+.bp-disclosure{border:1px solid var(--border);border-radius:12px;background:var(--bg-card);margin:10px 0;min-width:0;overflow:hidden}
+.bp-disclosure>summary{cursor:pointer;min-height:44px;padding:12px 14px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;list-style-position:inside}
+.bp-disclosure>summary small{display:block;font-weight:400;color:var(--text-muted);font-size:12px;margin:2px 0 0 18px}
+.bp-disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.bp-disclosure[open]>summary{border-bottom:1px solid var(--border)}
+.bp-disclosure-body{padding:12px 14px;min-width:0;overflow-wrap:anywhere}
+.bp-disclosure-body>.bp-disclosure{margin:0 0 8px}
+.bp-disclosure-body>.bp-panel{box-shadow:none;border:0;padding:0}
+.bp-wizard-title{font-size:15px;margin:18px 0 10px;font-weight:750;color:var(--text)}
+.bp-cad-row{border-bottom:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
+.bp-cad-row small{display:block;color:var(--text-muted);margin-top:3px}
+.bp-cad-row p{margin:4px 0}
+.bp-start-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card)}
+.bp-start-card p{margin:4px 0 0}
+.bp-dashboard-disclosure{margin:0}
+@media(max-width:600px){.bp-start-card{align-items:flex-start;flex-direction:column}.bp-start-card .btn{width:100%}.bp-disclosure-body{padding:10px}.bp-disclosure>summary{padding:12px}.bp-cad-row{min-width:0}}
+</style>
 </head>
 <body>
 <div id="offline-indicator"></div>
@@ -9149,8 +9167,10 @@ function bpOnboardingOpen(){
 function bpGettingStarted(){
  if(!D._loaded||D._partial||D.team?.is_member)return '';
  const steps=bpOnboardingPlan('devis'),done=steps.filter(x=>x.done).length;
- return '<section class="card" style="margin-bottom:16px"><strong>Mon parcours · '+done+'/4 étapes</strong><p class="td-muted">'+(done===4?'Les premières étapes sont réalisées. Retrouvez les ressources pour aller plus loin.':'Commencez par votre priorité : devis, chantier ou migration.')+'</p><div style="display:grid;gap:8px"><button class="btn btn-primary" onclick="bpOnboardingOpen()">Mon parcours personnalisé</button><a class="btn btn-secondary" href="/migration.html" target="_blank" rel="noopener">Guide de migration</a><a class="btn btn-secondary" href="/espace-comptable.html">Espace expert-comptable</a><a class="btn btn-secondary" href="/espace-partenaire.html">Programme partenaires</a><a class="btn btn-ghost" href="/demo.html" target="_blank" rel="noopener">Explorer la démonstration sans modifier mes données</a></div></section>';
+ if(done===4)return '';
+ return '<section class="bp-start-card"><div><strong>Premiers pas · '+done+'/4</strong><p class="td-muted">Un devis, un chantier ou un import : avancez à votre rythme.</p></div><button class="btn btn-primary" onclick="bpOnboardingOpen()">Continuer mon démarrage</button></section>';
 }
+
 
 function bpStudioIcon(name){
  const paths={home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',site:'M3 20h18M5 20V9l7-6 7 6v11M9 20v-6h6v6',wallet:'M3 6h18v14H3zM3 6l14-3v3M16 12h5v4h-5z',file:'M6 3h9l5 5v13H6zM14 3v6h6M9 13h8M9 17h8',chart:'M3 3v18h18M7 16l4-5 4 2 6-7',spark:'M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9',calendar:'M3 5h18v16H3zM7 3v4M17 3v4M3 10h18',arrow:'M5 12h14M13 6l6 6-6 6',plus:'M12 5v14M5 12h14',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',camera:'M3 7h4l2-3h6l2 3h4v13H3zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6',cart:'M3 4h2l2 11h12l2-8H6M9 20h.01M18 20h.01',note:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',users:'M3 20v-2a6 6 0 0 1 12 0v2M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2'};
@@ -9196,7 +9216,9 @@ function pgDashboardPro(){
  const priority=panel('À traiter',priorities.map(([i,n,t,p])=>'<button class="bp-priority-row" onclick="go(\''+p+'\')"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span><span>'+t+'</span><strong>'+n+'</strong>'+bpStudioIcon('arrow')+'</button>').join('')+'<button class="bp-full-link" onclick="bpV2AlertCenter()">Centre des priorités '+bpStudioIcon('arrow')+'</button>');
  const finance=panel('Facturation · 6 derniers mois','<div class="bp-fin-summary"><div><small>Total TTC net des avoirs</small><strong>'+money(total)+'</strong></div><div><small>Encaissé · tous les documents</small><strong>'+money(stats.paid/100)+'</strong></div></div><div class="bp-bar-chart" role="img" aria-label="Montants nets de facturation par mois">'+chart+'</div><p class="bp-chart-note">Selon la date des factures, hors brouillons et annulations. Barre rouge : montant net négatif.</p>','finances','Finances');
  const ai='<section class="bp-copilot-card"><div class="bp-copilot-head"><span class="bp-studio-icon">'+bpStudioIcon('spark')+'</span><div><span class="bp-overline">ASSISTANT INTELLIGENT</span><h2>Votre copilote est prêt.</h2></div></div><p>Préparez vos devis, analysez vos budgets ou retrouvez les priorités de votre entreprise.</p><div class="bp-copilot-prompts"><button onclick="bpOpenAgent(\'commercial\')">Préparer mes devis '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'chantier\')">Analyser mes chantiers '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'admin\')">Suivre mes factures '+bpStudioIcon('arrow')+'</button></div><button class="btn btn-primary" onclick="bpStudioOpenCopilot()">Ouvrir le copilote '+bpStudioIcon('spark')+'</button></section>';
- setContent('<div class="bp-studio-dashboard">'+greeting+kpis+'<div class="bp-dashboard-grid">'+finance+priority+'</div><div class="bp-dashboard-grid">'+panel('Chantiers en cours',cards||'<div class="bp-studio-empty">Aucun chantier actif. Créez votre premier chantier depuis le bouton Créer.</div>','chantiers','Voir tout')+ai+'</div><div class="bp-dashboard-grid">'+panel('Derniers devis',recent||'<div class="bp-studio-empty">Aucun devis enregistré.</div>','devis','Voir tout')+panel('Ressources', '<div class="bp-resource-links"><button onclick="go(\'planning\')">'+bpStudioIcon('calendar')+' Planning</button><button onclick="go(\'clients\')">'+bpStudioIcon('users')+' Clients et prospects</button>'+(!D.team?.is_member&&D._loaded&&!D._partial?'<button onclick="bpOpenSubcontract()">'+bpStudioIcon('note')+' Suivi sous-traitance · pilote</button>':'')+'<button onclick="installPWA()" id="pwa-install-btn">'+bpStudioIcon('home')+' Installer BatiPilot</button><a href="/demo.html" target="_blank" rel="noopener">'+bpStudioIcon('spark')+' Démonstration sans données réelles</a></div>')+'</div>'+bpGettingStarted()+'<div class="bp-version">BatiPilot Studio · interface V5</div></div>');
+ const collapsed=(title,body)=>'<details class="bp-disclosure bp-dashboard-disclosure"><summary>'+title+'</summary><div class="bp-disclosure-body">'+body+'</div></details>';
+ const resources='<div class="bp-resource-links"><button onclick="go(\'planning\')">'+bpStudioIcon('calendar')+' Planning</button><button onclick="go(\'clients\')">'+bpStudioIcon('users')+' Clients et prospects</button>'+(!D.team?.is_member&&D._loaded&&!D._partial?'<button onclick="bpOpenSubcontract()">'+bpStudioIcon('note')+' Suivi sous-traitance · pilote</button><button onclick="bpOnboardingOpen()">'+bpStudioIcon('arrow')+' Guide de démarrage</button><a href="/migration.html" target="_blank" rel="noopener">Guide de migration</a><a href="/espace-comptable.html">Espace expert-comptable</a><a href="/espace-partenaire.html">Programme partenaires</a>':'')+'<button onclick="installPWA()" id="pwa-install-btn">'+bpStudioIcon('home')+' Installer BatiPilot</button><a href="/demo.html" target="_blank" rel="noopener">Démonstration</a></div>';
+ setContent('<div class="bp-studio-dashboard">'+greeting+bpGettingStarted()+kpis+'<div class="bp-dashboard-grid">'+priority+panel('Chantiers en cours',cards||'<div class="bp-studio-empty">Aucun chantier actif. Créez votre premier chantier depuis le bouton Créer.</div>','chantiers','Voir tout')+'</div>'+ai+collapsed('Facturation · vue détaillée',finance)+collapsed('Derniers devis',panel('Derniers devis',recent||'<div class="bp-studio-empty">Aucun devis enregistré.</div>','devis','Voir tout'))+collapsed('Ressources et outils',resources)+'<div class="bp-version">BatiPilot Studio · interface V5</div></div>');
 }
 function _dashQuickLink(page, ico, label, sub) {
   return '<div onclick="go(\''+page+'\')" style="background:var(--bg-card);border:1.5px solid var(--border);border-radius:14px;padding:18px;cursor:pointer;transition:all 0.18s var(--ease-out)"'
@@ -10794,6 +10816,7 @@ function bpsPartageEcran() {
 </script>
 <script src="/assets/bp-preparation.js"></script>
 <script src="/assets/bp-document-read.js"></script>
+<script src="/assets/bp-cad-ui.js"></script>
 <script src="/assets/bp-chantier-draft-v54.js"></script>
 <script src="/assets/bp-partner-v6.js"></script>
 <script src="/assets/bp-subcontract-pilot.js"></script>
