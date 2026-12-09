@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v42
+   BatiPilot — Service Worker v43
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v42';
+var CACHE_VERSION = 'batipilot-v43';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -35,6 +35,8 @@ var STATIC_ASSETS = [
   '/assets/bp-public-v6.js',
   '/assets/bp-chantier-draft-v54.js',
   '/assets/bp-document-read.js',
+  '/assets/bp-cad-ui.js',
+  '/assets/bp-cad-worker.js',
   '/assets/bp-preparation.js',
   '/assets/bp-stock-import.js',
   '/assets/bp-subcontract-pilot.js',
