@@ -36,7 +36,7 @@ declare parts text[];
 begin
  if auth.uid() is null or p_name is null then return false;end if;
  parts:=string_to_array(p_name,'/');
- if cardinality(parts)<>3 or parts[1]<>'v2' or parts[2]!~'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or parts[3]!~'^[A-Za-z0-9_-]{1,100}\.jpg$' then return false;end if;
+ if cardinality(parts)<>3 or parts[1]<>'v2' or parts[2]!~'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' or parts[3]!~'^[A-Za-z0-9_-]{1,100}[.]jpg$' then return false;end if;
  return bp_private.shared_access(parts[2]::uuid,p_write,false);
 end $$;
 revoke all on function bp_private.photo_access(text,boolean) from public,anon;
