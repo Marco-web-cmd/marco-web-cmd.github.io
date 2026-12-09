@@ -1,6 +1,6 @@
 {
-  "version": "5.1.3",
+  "version": "5.2.0",
   "release": "2026-12-09",
-  "service_worker": 35,
-  "scope": "Maintenance autonome : attribution de campagne et navigation publique"
+  "service_worker": 36,
+  "scope": "Facturation électronique : diagnostic public, partenaires, adoption et préparation chantier"
 }
