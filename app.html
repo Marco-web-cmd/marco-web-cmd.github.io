@@ -4932,20 +4932,28 @@ function pgFinances(){
 // ── ABONNEMENT ────────────────────────────────────
 // ── BANNIÈRE PLAN GRATUIT ─────────────────────────────────────────
 function showPlanBanner(){
-  if(getPlan()!=='gratuit')return; // Ne rien afficher si abonné
-  var nb=D.chantiers.filter(function(c){return c.etat!=='Annulé'&&c.etat!=='Terminé';}).length;
-  var lim=getLimits();
-  var pctChantiers=lim.chantiers<999?Math.round(nb/lim.chantiers*100):0;
+  if(getPlan()!=='gratuit'||D.team?.is_member||D.settings.subscription_status!=='trial')return;
+  var info=getTrialInfo();
+  if(info.expired)return;
   var elId='plan-banner-global';
-  if(document.getElementById(elId))return; // déjà affiché
+  if(document.getElementById(elId))return;
   var banner=document.createElement('div');
   banner.id=elId;
-  banner.style.cssText='position:fixed;bottom:20px;right:20px;z-index:8000;width:320px;background:#1C2B4A;color:white;border-radius:14px;padding:18px 20px;box-shadow:0 8px 32px rgba(0,0,0,0.25);animation:slideInRight 0.4s ease';
-  var pctBar=pctChantiers>0?'<div style="background:rgba(255,255,255,0.15);border-radius:20px;height:5px;margin-top:8px;overflow:hidden"><div style="height:100%;border-radius:20px;background:'+(pctChantiers>=80?'#FF6B6B':'#4ECDC4')+';width:'+pctChantiers+'%"></div></div><div style="font-size:10px;opacity:0.6;margin-top:4px">'+nb+'/'+lim.chantiers+' chantiers actifs utilisés</div>':'';
-  banner.innerHTML='<button onclick="this.parentNode.remove()" style="position:absolute;top:10px;right:12px;background:none;border:none;color:rgba(255,255,255,0.5);font-size:18px;cursor:pointer">×</button>'    +'<div style="font-size:13px;font-weight:700;margin-bottom:4px">🎁 Plan Gratuit — 30 jours offerts</div>'    +'<div style="font-size:11.5px;opacity:0.8;line-height:1.6;margin-bottom:10px">Chantiers illimités, devis, facturation et plus — sans CB pour démarrer.</div>'    +pctBar    +'<div style="display:flex;gap:8px;margin-top:12px">'      +'<button onclick="go(\'abonnement\');document.getElementById(\''+elId+'\')?.remove()" style="flex:1;background:var(--accent);color:white;border:none;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer">⚡ Voir les plans</button>'      +'<button onclick="this.closest(\'#'+elId+'\')?.remove();" style="background:rgba(255,255,255,0.1);color:white;border:none;border-radius:8px;padding:8px 10px;font-size:11px;cursor:pointer">Plus tard</button>'    +'</div>';
-  document.body.appendChild(banner);
-  // Auto-disparaît après 12 secondes
-  setTimeout(function(){var el=document.getElementById(elId);if(el)el.remove();},12000);
+  banner.setAttribute('role','status');
+  banner.style.cssText='position:fixed;bottom:calc(84px + env(safe-area-inset-bottom, 0px));right:16px;z-index:8000;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:#1C2B4A;color:white;border-radius:14px;padding:18px 20px;box-shadow:0 8px 32px rgba(0,0,0,0.25);animation:slideInRight 0.4s ease';
+  var days=Math.max(0,info.days??30);
+  var title=document.createElement('div');
+  title.style.cssText='font-size:13px;font-weight:700;margin-bottom:4px;padding-right:24px';
+  title.textContent='🎁 Essai gratuit — '+days+' jour'+(days>1?'s':'')+' restant'+(days>1?'s':'');
+  var desc=document.createElement('div');
+  desc.style.cssText='font-size:12px;opacity:.85;line-height:1.6;margin-bottom:12px';
+  desc.textContent='Profitez des fonctionnalités métier pendant votre essai, sans carte bancaire. Puis 29,90 € par mois avec Intégral, sans engagement.';
+  var close=document.createElement('button');close.type='button';close.setAttribute('aria-label','Fermer');close.textContent='×';close.style.cssText='position:absolute;top:8px;right:10px;background:none;border:none;color:white;font-size:22px;cursor:pointer';close.onclick=()=>banner.remove();
+  var actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  var offer=document.createElement('button');offer.type='button';offer.style.cssText='flex:1;background:var(--accent);color:white;border:none;border-radius:8px;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer';offer.textContent='Découvrir Intégral';offer.onclick=()=>{banner.remove();go('abonnement');};
+  var later=document.createElement('button');later.type='button';later.style.cssText='background:rgba(255,255,255,.1);color:white;border:none;border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer';later.textContent='Plus tard';later.onclick=()=>banner.remove();
+  actions.append(offer,later);banner.append(close,title,desc,actions);document.body.appendChild(banner);
+  setTimeout(()=>banner.remove(),12000);
 }
 
 function pgAbonnement(){
@@ -6388,7 +6396,7 @@ function checkPlanPro(featureName) {
     + '<button class="btn" style="background:var(--accent);color:white;padding:14px" onclick="closeModal();openStripe(&quot;pro&quot;)">⚡ Intégral — 29,90 €/mois</button>'
     + '<button class="btn btn-ghost" onclick="closeModal()">Continuer sans cette fonction</button>'
     + '</div></div>';
-  modal('🔒 Fonctionnalité Pro', html, '');
+  modal('🔒 Fonctionnalité Intégral', html, '');
   return false;
 }
 
@@ -8333,12 +8341,12 @@ function renderTrialBanner() {
     existing.style.display = 'flex';
     existing.style.background = '#B91C1C';
     existing.innerHTML = '<span>⏰ Votre essai gratuit est <strong>expiré</strong> — Continuez avec BatiPilot :</span>'
-      + '<button class="btn btn-sm" style="background:white;color:#B91C1C;font-weight:700;margin-left:12px" onclick="go(\'abonnement\')">Choisir un plan →</button>';
+      + '<button class="btn btn-sm" style="background:white;color:#B91C1C;font-weight:700;margin-left:12px" onclick="go(\'abonnement\')">Découvrir Intégral →</button>';
   } else if (info.days <= 7) {
     existing.style.display = 'flex';
     existing.style.background = info.days <= 3 ? '#B91C1C' : '#C0622A';
     existing.innerHTML = '<span>🎁 Essai gratuit : <strong>' + info.days + ' jour' + (info.days>1?'s':'') + ' restant' + (info.days>1?'s':'') + '</strong> — Sans CB, sans engagement</span>'
-      + '<button class="btn btn-sm" style="background:white;color:#1C2B4A;font-weight:700;margin-left:12px" onclick="go(\'abonnement\')">Voir les plans →</button>'
+      + '<button class="btn btn-sm" style="background:white;color:#1C2B4A;font-weight:700;margin-left:12px" onclick="go(\'abonnement\')">Découvrir Intégral →</button>'
       + '<button onclick="this.parentElement.style.display=\'none\'" style="background:none;border:none;color:white;cursor:pointer;margin-left:8px;opacity:0.7;font-size:18px">×</button>';
   } else {
     existing.style.display = 'none';
