@@ -27,6 +27,7 @@ Deno.serve(async(request:Request)=>{
   let input;try{input=JSON.parse(raw);}catch{return reply(400,{ok:false,error:"INVALID_JSON"});}
   const action=input?.action??"status";
   if(!["connect","status","list","download","disconnect","directory"].includes(action))return reply(400,{ok:false,error:"INVALID_ACTION"});
+  if(action==="connect"&&(!user.email_confirmed_at||await rpc("bp_pa_may_write",{p_owner:owner})!==true))return reply(403,{ok:false,error:"ACTIVE_OWNER_REQUIRED"});
   if(action==="disconnect"){await rpc("bp_einvoice_connection_disconnect",{p_owner:owner});return reply(200,{ok:true,connected:false});}
   const saved=action==="connect"?null:await rpc("bp_einvoice_connection_load",{p_owner:owner});
   if(action!=="connect"&&!saved)return reply(200,{ok:true,connected:false});
