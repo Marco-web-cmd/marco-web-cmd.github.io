@@ -21,7 +21,7 @@ Deno.serve(async(req)=>{
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:member,error:me}=await db.from("team_members").select("id").eq("member_user_id",user.id).eq("status","active").maybeSingle();
  if(me)throw Error("membership lookup");if(member)return reply(403,{error:"Seul le titulaire de l’entreprise peut gérer son abonnement"});
- const {data:setting,error:se}=await db.from("settings").select("user_id,stripe_customer_id,stripe_subscription_id,subscription_status").eq("user_id",user.id).maybeSingle();
+ const {data:setting,error:se}=await db.from("settings").select("user_id,company,siret,stripe_customer_id,stripe_subscription_id,subscription_status").eq("user_id",user.id).maybeSingle();
  if(se||!setting)return reply(409,{error:"Terminez la configuration de votre entreprise"});
  const action=(await req.json()).action;
  const configured=["live","test"].includes(mode)&&(key.startsWith("sk_"+mode+"_")||key.startsWith("rk_"+mode+"_"))&&priceId.startsWith("price_")&&(Deno.env.get("BP_STRIPE_WEBHOOK_SECRET")||"").startsWith("whsec_");
@@ -44,10 +44,12 @@ Deno.serve(async(req)=>{
   return reply(200,{url:portal.url});
  }
  if(action!=="checkout")return reply(400,{error:"Action inconnue"});
+ const company=String(setting.company||"").trim(),siret=String(setting.siret||"").replace(/\s/g,"");
+ if(!company||!/^\d{14}$/.test(siret))return reply(422,{error:"Renseignez le nom et le SIRET de votre entreprise dans les paramètres avant de souscrire."});
  const price=await stripe.prices.retrieve(priceId);
  if(!price.active||price.currency!=="eur"||price.unit_amount!==2990||price.recurring?.interval!=="month"||price.recurring.interval_count!==1||price.livemode!==(mode==="live"))return reply(503,{error:"Tarif indisponible"});
  if(!cid){
-  const customer=await stripe.customers.create({email:user.email,metadata:{bp_owner:user.id}},{idempotencyKey:"bp-integral-customer-"+user.id});
+  const customer=await stripe.customers.create({email:user.email,name:company,metadata:{bp_owner:user.id}},{idempotencyKey:"bp-integral-customer-"+user.id});
   cid=customer.id;
   const {data:bound,error}=await db.from("settings").update({stripe_customer_id:cid}).eq("user_id",user.id).is("stripe_customer_id",null).select("stripe_customer_id").maybeSingle();
   if(error)throw Error("customer binding");
@@ -61,7 +63,21 @@ Deno.serve(async(req)=>{
  const open=await stripe.checkout.sessions.list({customer:cid,status:"open",limit:10});
  const existing=open.data.find(s=>s.client_reference_id===user.id&&s.metadata?.bp_offer==="integral"&&s.url);
  if(existing)return reply(200,{url:existing.url});
- const session=await stripe.checkout.sessions.create({mode:"subscription",customer:cid,client_reference_id:user.id,line_items:[{price:priceId,quantity:1}],metadata:{bp_owner:user.id,bp_offer:"integral"},subscription_data:{metadata:{bp_owner:user.id,bp_offer:"integral"}},success_url:"https://bati-pilot.fr/app.html?billing=success",cancel_url:"https://bati-pilot.fr/app.html?billing=cancel"},{idempotencyKey:"bp-integral-checkout-"+user.id+"-"+Math.floor(Date.now()/86400000)});
+ // Checkout version pinned separately to support the invoice footer on every subscription invoice.
+ const params=new URLSearchParams({
+ "mode":"subscription","customer":cid,"client_reference_id":user.id,
+ "line_items[0][price]":priceId,"line_items[0][quantity]":"1",
+ "metadata[bp_owner]":user.id,"metadata[bp_offer]":"integral",
+ "subscription_data[metadata][bp_owner]":user.id,"subscription_data[metadata][bp_offer]":"integral",
+ "subscription_data[invoice_settings][footer]":"TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS).",
+ "subscription_data[invoice_settings][custom_fields][0][name]":"SIRET client",
+ "subscription_data[invoice_settings][custom_fields][0][value]":siret,
+ "billing_address_collection":"required","customer_update[address]":"auto","customer_update[name]":"auto",
+ "integration_identifier":"batipilot-integral-qvprmxtk",
+ "success_url":"https://bati-pilot.fr/app.html?billing=success","cancel_url":"https://bati-pilot.fr/app.html?billing=cancel"});
+ const result=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+key,"Stripe-Version":"2026-11-18.endive","Idempotency-Key":"bp-integral-checkout-v2-"+user.id+"-"+Math.floor(Date.now()/86400000),"Content-Type":"application/x-www-form-urlencoded"},body:params,signal:AbortSignal.timeout(20000)});
+ if(!result.ok){console.error("billing checkout request rejected",result.status);return reply(503,{error:"Impossible d’ouvrir le paiement pour le moment"});}
+ const session=await result.json();if(typeof session.url!=="string"||new URL(session.url).origin!=="https://checkout.stripe.com")throw Error("checkout url");
  return reply(200,{url:session.url});
  }catch(e){console.error("billing request failed",e instanceof Error?e.name:"unknown");return reply(503,{error:"Facturation temporairement indisponible"});}
 });
