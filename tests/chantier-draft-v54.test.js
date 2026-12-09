@@ -1,0 +1,11 @@
+const test=require('node:test'),a=require('node:assert/strict'),g=require('../assets/bp-chantier-draft-v54.js');
+test('valid line',()=>a.deepEqual(g.lines('Peinture | 10 | m² | 12,50'),[{desc:'Peinture',qte:10,u:'m²',pu:12.5}]));
+test('totals',()=>a.deepEqual(g.totals(g.lines('A | 10 | m² | 12.50'),10),{ht:125,tva:12.5,ttc:137.5}));
+test('missing price',()=>a.throws(()=>g.lines('A | 10 | m² | ')));
+test('negative quantity',()=>a.throws(()=>g.lines('A | -1 | u | 1')));
+test('precision',()=>a.throws(()=>g.lines('A | 1.0001 | u | 1')));
+test('markup rejected',()=>a.throws(()=>g.lines('<img> | 1 | u | 1')));
+test('cent rounding',()=>a.equal(g.totals(g.lines('A | 0.125 | u | 0.04'),0).ht,.01));
+test('invalid VAT',()=>a.throws(()=>g.totals(g.lines('A | 1 | u | 1'),11)));
+test('cost estimate',()=>a.deepEqual(g.costs(200,300,100,10,25,14,2),{direct:600,full:660,sale:880,days:1}));
+test('margin invalid',()=>a.throws(()=>g.costs(1,2,3,10,100,1,1)));
