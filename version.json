@@ -1,6 +1,6 @@
 {
-  "version": "5.1.2",
+  "version": "5.1.3",
   "release": "2026-12-09",
-  "service_worker": 34,
-  "scope": "Correction du tunnel Stripe et vérification de connexion SUPER PDP"
+  "service_worker": 35,
+  "scope": "Maintenance autonome : attribution de campagne et navigation publique"
 }

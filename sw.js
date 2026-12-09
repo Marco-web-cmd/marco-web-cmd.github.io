@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v34
+   BatiPilot — Service Worker v35
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v34';
+var CACHE_VERSION = 'batipilot-v35';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -30,6 +30,7 @@ var STATIC_ASSETS = [
   '/assets/architecture-v4.svg',
   '/assets/bati-growth.js',
   '/rentabilite-chantier.html',
+  '/logiciel-peinture-renovation.html',
   '/manifest.webmanifest',
   '/icons/batipilot-192.png',
   '/icons/batipilot-512.png',

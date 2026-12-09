@@ -9,7 +9,7 @@
   return out.toString();
  }
  function link(path,search){
-  if(!['/','/app.html','/demo.html','/rentabilite-chantier.html'].includes(path))return path;
+  if(!['/','/app.html','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html'].includes(path))return path;
   const c=campaign(search);return path+(c?'?'+c:'');
  }
  function signupMetadata(approved,search){
@@ -34,7 +34,7 @@
  if(consent&&campaign(root.location.search)){consent.hidden=false;consent.style.display='flex';}
  for(const a of d.querySelectorAll('a[href]')){
   const raw=a.getAttribute('href');
-  if(['/','/app.html','/demo.html','/rentabilite-chantier.html'].includes(raw))a.setAttribute('href',link(raw,root.location.search));
+  if(['/','/app.html','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html'].includes(raw))a.setAttribute('href',link(raw,root.location.search));
  }
  const form=d.getElementById('bp-margin-form');
  if(!form)return;
