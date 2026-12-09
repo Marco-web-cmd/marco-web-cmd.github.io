@@ -18,7 +18,7 @@ function extract(text){
   const t=number(e.type),kind=e.kind==='ARC_DIMENSION'?8:t===null?-1:(t&15);
   const angular=kind===2||kind===5;
   const raw=number(e.measure),override=clean(e.override),suppressed=e.override===' ',custom=!!override&&override!=='<>',unknown=!(kind in types);
-  rows.push({handle:clean(e.handle,40),layer:clean(e.layer)||'0',layout:clean(e.layout)|| (e.paper==='1'?'Présentation':'Modèle'),type:types[kind]||'Type non reconnu',angular,raw,override,suppressed,custom,unknown,unit:angular?'angle : convention à vérifier':'unité du dessin à vérifier'});
+  rows.push({handle:clean(e.handle,40),layer:clean(e.layer)||'0',layout:clean(e.layout)|| (String(e.paper||'').trim()==='1'?'Présentation':'Modèle'),type:types[kind]||'Type non reconnu',angular,raw,override,suppressed,custom,unknown,unit:angular?'angle : convention à vérifier':'unité du dessin à vérifier'});
  }
  for(let i=0;i<lines.length;i+=2){
   const c=lines[i].trim(),v=lines[i+1];if(!/^\d{1,4}$/.test(c))throw Error('Code DXF invalide.');
