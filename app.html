@@ -1153,7 +1153,7 @@ async function envoyerDevisEmail(){
     });
     if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||'HTTP '+res.status);}
     if(dv&&dv.statut==='Brouillon'){
-      await SB.from('devis_docs').update({statut:'Envoy\u00e9'}).eq('id',dvId).eq('user_id',USER.id);
+      await SB.from('devis_docs').update({statut:'Envoy\u00e9'}).eq('id',dvId).eq('user_id',bpWorkspaceOwner());
       dv.statut='Envoy\u00e9';
       if(typeof pgDevis==='function')pgDevis();
     }
@@ -1622,14 +1622,14 @@ async function ctSaveCommande(editId) {
         qte: item.qte, unite: item.unite, pu: item.pu,
         fournisseur: item.fournisseur, chantier_id: item.chantier_id,
         commentaire: item.commentaire, urgent: item.urgent, photo: item.photo || null
-      }).eq('id', editId).eq('user_id', USER.id);
+      }).eq('id', editId).eq('user_id', bpWorkspaceOwner());
     } catch(e) { toast('Erreur mise à jour','error'); return; }
     closeModal(); CT.photosData = [];
     toast('Commande mise à jour !'); ctPageBL();
   } else {
     var itemId = uid();
     var newItem = {
-      id: itemId, user_id: USER.id, chantier_id: chId, type: 'commande', date: today(),
+      id: itemId, user_id: bpWorkspaceOwner(), chantier_id: chId, type: 'commande', date: today(),
       designation: des, reference: ref, qte: qte, unite: un, pu: pu,
       fournisseur: fourn, commentaire: note, urgent: urgent,
       photo: photoUrl, statut: 'Commandé', livre: false, created_by: USER.email || USER.id
@@ -1672,7 +1672,7 @@ async function ctSavePrelevement(editId) {
       var mat = (D.materiaux||[]).find(function(m){ return m.id === stockId; });
       if (mat) {
         mat.stock_actuel = Math.max(0, (+mat.stock_actuel||0) - qte);
-        try { await SB.from('materiaux').update({ stock_actuel: mat.stock_actuel }).eq('id', stockId).eq('user_id', USER.id); }
+        try { await SB.from('materiaux').update({ stock_actuel: mat.stock_actuel }).eq('id', stockId).eq('user_id', bpWorkspaceOwner()); }
         catch(e) { console.warn('stock update:', e); }
       }
     }
@@ -1695,14 +1695,14 @@ async function ctSavePrelevement(editId) {
       await SB.from('bl_items').update({
         designation: item.designation, qte: item.qte, unite: item.unite, pu: item.pu,
         chantier_id: item.chantier_id, commentaire: item.commentaire, photo: item.photo || null
-      }).eq('id', editId).eq('user_id', USER.id);
+      }).eq('id', editId).eq('user_id', bpWorkspaceOwner());
     } catch(e) { toast('Erreur mise à jour','error'); return; }
     closeModal(); CT.photosData = [];
     toast('Prélèvement mis à jour !'); ctPageBL();
   } else {
     var itemId = uid();
     var newItem = {
-      id: itemId, user_id: USER.id, chantier_id: chId, type: 'prelevement', date: today(),
+      id: itemId, user_id: bpWorkspaceOwner(), chantier_id: chId, type: 'prelevement', date: today(),
       designation: des, qte: qte, unite: un, pu: pu, commentaire: note,
       photo: photoUrl, statut: 'Prélevé', created_by: USER.email || USER.id
     };
@@ -1836,14 +1836,14 @@ async function ctSaveRdv(editId) {
       await SB.from('bl_items').update({
         designation: item.designation, date: item.date,
         chantier_id: item.chantier_id, commentaire: item.commentaire
-      }).eq('id', editId).eq('user_id', USER.id);
+      }).eq('id', editId).eq('user_id', bpWorkspaceOwner());
     } catch(e) { toast('Erreur mise à jour','error'); return; }
     closeModal();
     toast('RDV mis à jour !'); ctPageRdv();
   } else {
     var itemId = uid();
     var newItem = {
-      id: itemId, user_id: USER.id, chantier_id: chId,
+      id: itemId, user_id: bpWorkspaceOwner(), chantier_id: chId,
       type: 'rdv', date: date, designation: titre,
       commentaire: commentaire, statut: 'RDV', created_by: USER.email || USER.id
     };
@@ -1946,7 +1946,7 @@ async function ctToggleLivre(itemId) {
   const item = (D.bl_items||[]).find(b => b.id === itemId);
   if (!item) return;
   item.statut = item.statut === 'Livré' ? 'En attente' : 'Livré';
-  try { await SB.from('bl_items').update({ statut: item.statut }).eq('id', itemId).eq('user_id', USER.id); }
+  try { await SB.from('bl_items').update({ statut: item.statut }).eq('id', itemId).eq('user_id', bpWorkspaceOwner()); }
   catch(e) { toast('Erreur mise à jour livraison', 'error'); }
   toast(item.statut === 'Livré' ? '✅ Marqué livré' : 'Remis en attente');
   ctPageBL();
@@ -2236,13 +2236,13 @@ async function ctSaveDoc(editDocId) {
     try {
       await SB.from('bl_items').update({
         designation: nom, statut: type, date: date, commentaire: commentaire
-      }).eq('id', editDocId).eq('user_id', USER.id);
+      }).eq('id', editDocId).eq('user_id', bpWorkspaceOwner());
     } catch(e) { toast('Erreur mise à jour','error'); return; }
     closeModal(); toast('Document mis à jour !'); ctPageDocs();
   } else {
     var docId = uid();
     var newItem = {
-      id: docId, user_id: USER.id, chantier_id: CT.chantierId,
+      id: docId, user_id: bpWorkspaceOwner(), chantier_id: CT.chantierId,
       type: 'doc', date: date, designation: nom, statut: type,
       commentaire: commentaire, qte: 0, unite: '', urgent: false,
       created_by: USER.email || USER.id
@@ -2274,7 +2274,7 @@ async function ctDeleteDoc(docId) {
 // ══════════════════════════════════════════════════════════════════
 async function loadBLItems() {
   try {
-    const { data, error } = await SB.from('bl_items').select('*').eq('user_id', USER.id).order('created_at', { ascending: false }).limit(500);
+    const { data, error } = await SB.from('bl_items').select('*').eq('user_id', bpWorkspaceOwner()).order('created_at', { ascending: false }).limit(500);
     if (data) {
       D.bl_items = data.filter(b => b.type !== 'doc');
       D.ct_docs  = data.filter(b => b.type === 'doc').map(b => ({
@@ -2965,15 +2965,15 @@ async function loadLazyData(module) {
 
   try {
     const [mvr, ncr, blr, er, tr] = await Promise.all([
-      sq(SB.from('mouvements').select('*').eq('user_id',USER.id)
+      sq(SB.from('mouvements').select('*').eq('user_id',bpWorkspaceOwner())
          .gte('created_at', d90).order('created_at',{ascending:false}).range(0,199)),
-      sq(SB.from('notes_chantier').select('*').eq('user_id',USER.id)
+      sq(SB.from('notes_chantier').select('*').eq('user_id',bpWorkspaceOwner())
          .gte('created_at', d90).order('created_at',{ascending:false}).range(0,299)),
-      sq(SB.from('bl_items').select('*').eq('user_id',USER.id)
+      sq(SB.from('bl_items').select('*').eq('user_id',bpWorkspaceOwner())
          .order('created_at',{ascending:false}).range(0,199)),
-      sq(SB.from('employees').select('*').eq('user_id',USER.id)
+      sq(SB.from('employees').select('*').eq('user_id',bpWorkspaceOwner())
          .order('created_at',{ascending:false})),
-      sq(SB.from('time_entries').select('*').eq('user_id',USER.id)
+      sq(SB.from('time_entries').select('*').eq('user_id',bpWorkspaceOwner())
          .gte('date_travail', moisDebut).order('date_travail',{ascending:false}).range(0,499)),
     ]);
     if (!mvr.error)  D.mouvements     = mvr.data || D.mouvements;
@@ -2997,7 +2997,7 @@ function launchApp(){
   }
   hideLoader();
   // Vérification abonnement au démarrage (P0 — remplace le seul checkPaywall)
-  setTimeout(function() { checkSubscriptionStatus(false); }, 1000);
+  setTimeout(function() { checkSubscriptionStatus(new URLSearchParams(location.search).get('billing')==='success'); }, 1000);
   setTimeout(showPlanBanner, 800);
   setTimeout(cacheDataForOffline, 2000);
   showOnboardingWaouh();
@@ -3051,6 +3051,7 @@ function launchApp(){
 }
 
 async function saveSetting(){
+  if(!USER?.id||D.team?.is_member){toast('Configuration réservée au titulaire de l’entreprise.','error');return false;}
   try {
     showSync();
     if (!D.settings.trial_ends_at) {
@@ -3124,7 +3125,10 @@ async function saveSetting(){
   } catch(e) { toast('Erreur sauvegarde : '+e.message,'error'); hideSync();return false; }
 }
 
+function bpWorkspaceOwner(){return D.team?.is_member ? D.team.owner_id : USER?.id;}
+function bpCanWriteWorkspace(){return !!USER?.id&&!!bpWorkspaceOwner()&&!_readOnlyMode&&D.team?.role!=='viewer';}
 async function insert(table, row) {
+  if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return null;}
   // SÉCURITÉ : toujours forcer user_id = USER.id (défense en profondeur, RLS + JS)
   if (!USER || !USER.id) { toast('Session expirée — reconnectez-vous', 'error'); return null; }
   if (typeof _readOnlyMode !== 'undefined' && _readOnlyMode) {
@@ -3133,7 +3137,7 @@ async function insert(table, row) {
   }
   showSync();
   try {
-    const safeRow = {...row, user_id: USER.id}; // écrase tout user_id fourni en param
+    const safeRow = {...row, user_id: bpWorkspaceOwner()}; // écrase tout user_id fourni en param
     const {data, error} = await SB.from(table).insert(safeRow).select().single();
     hideSync();
     if (error) { toast('Erreur : ' + error.message, 'error'); return null; }
@@ -3141,16 +3145,18 @@ async function insert(table, row) {
   } catch(e) { hideSync(); toast('Erreur réseau : ' + e.message, 'error'); return null; }
 }
 async function del(table, id) {
+  if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return false;}
   if (!USER || !USER.id) { toast('Session expirée — reconnectez-vous', 'error'); return; }
   showSync();
   try {
     // Double guard : .eq('user_id', USER.id) en plus du RLS
-    const {error} = await SB.from(table).delete().eq('id', id).eq('user_id', USER.id);
+    const {error} = await SB.from(table).delete().eq('id', id).eq('user_id', bpWorkspaceOwner());
     hideSync();
     if (error) { toast('Erreur de suppression : ' + error.message, 'error'); }
   } catch(e) { hideSync(); toast('Erreur réseau : ' + e.message, 'error'); }
 }
 async function upsert(table, row) {
+  if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return false;}
   if (!USER || !USER.id) { toast('Session expirée — reconnectez-vous', 'error'); return false; }
   if (typeof _readOnlyMode !== 'undefined' && _readOnlyMode) {
     toast('🔒 Mode lecture seule — abonnement requis', 'error');
@@ -3158,14 +3164,14 @@ async function upsert(table, row) {
   }
   showSync();
   try {
-    const {error} = await SB.from(table).upsert({...row, user_id: USER.id});
+    const {error} = await SB.from(table).upsert({...row, user_id: bpWorkspaceOwner()});
     hideSync();
     if (error) { toast('Erreur sauvegarde : ' + error.message, 'error'); return false; }
     return true;
   } catch(e) { hideSync(); toast('Erreur réseau : '+e.message, 'error'); return false; }
 }
 
-async function recalcChantier(cid){const c=D.chantiers.find(x=>x.id===cid);if(!c)return;const mats=D.materiaux.filter(m=>m.chantier_id===cid);c.cout_mat=mats.reduce((a,m)=>a+(+m.total||0),0);c.marge=bpSiteMargin(c);try{await SB.from('chantiers').update({cout_mat:c.cout_mat,marge:c.marge}).eq('id',cid).eq('user_id',USER.id);}catch(e){toast('Erreur sync marge : '+e.message,'error');}}
+async function recalcChantier(cid){const c=D.chantiers.find(x=>x.id===cid);if(!c)return;const mats=D.materiaux.filter(m=>m.chantier_id===cid);c.cout_mat=mats.reduce((a,m)=>a+(+m.total||0),0);c.marge=bpSiteMargin(c);try{await SB.from('chantiers').update({cout_mat:c.cout_mat,marge:c.marge}).eq('id',cid).eq('user_id',bpWorkspaceOwner());}catch(e){toast('Erreur sync marge : '+e.message,'error');}}
 
 // ── ONBOARDING ────────────────────────────────────
 function obRenderMetrics(){const el=$('ob-metrics-list');if(!el)return;el.innerHTML=OB.metrics.map((m,i)=>`<div class="metric-row"><div class="form-group" style="margin:0"><label>Métrique ${i+1}</label><input placeholder="Ex: Sol m², Nb prises..." value="${m.label}" oninput="OB.metrics[${i}].label=this.value"></div><div class="form-group" style="margin:0"><label>Unité</label><input placeholder="m², h..." value="${m.unit}" oninput="OB.metrics[${i}].unit=this.value"></div><div style="align-self:flex-end;padding-bottom:2px"><button class="btn btn-ghost btn-sm" onclick="OB.metrics.splice(${i},1);obRenderMetrics()" style="color:var(--danger);padding:6px">×</button></div></div>`).join('');}
@@ -3581,7 +3587,7 @@ async function saveChantier(id){
   if(ok){
     closeModal();
     if(id){const idx=D.chantiers.findIndex(c=>c.id===id);if(idx>=0)D.chantiers[idx]={...D.chantiers[idx],...data};}
-    else{D.chantiers.unshift(data);if(!data.client_id){const created=await ensureClient(client,'','');if(created?.id){const linked=await SB.from('chantiers').update({client_id:created.id}).eq('id',data.id).eq('user_id',USER.id).select().single();if(!linked.error&&linked.data)bpMergeRow(D.chantiers,linked.data);}}}
+    else{D.chantiers.unshift(data);if(!data.client_id){const created=await ensureClient(client,'','');if(created?.id){const linked=await SB.from('chantiers').update({client_id:created.id}).eq('id',data.id).eq('user_id',bpWorkspaceOwner()).select().single();if(!linked.error&&linked.data)bpMergeRow(D.chantiers,linked.data);}}}
     toast(id ? 'Chantier mis à jour !' : 'Chantier créé !');
     pgChantiers();
   }
@@ -3717,7 +3723,7 @@ function openFicheChantier(cid){
 async function togglePaiement(fid,payee,cid){
   const f=D.factures.find(x=>x.id===fid);if(!f)return;
   f.payee=payee;
-  try { await SB.from('factures').update({payee}).eq('id',fid).eq('user_id',USER.id); }
+  try { await SB.from('factures').update({payee}).eq('id',fid).eq('user_id',bpWorkspaceOwner()); }
   catch(e) { toast('Erreur paiement: '+(e.message||''), 'error'); }
   toast(payee?'Facture marquée payée !':'Facture marquée en attente');
   openChantierDocs(cid);
@@ -3792,7 +3798,7 @@ async function bpChangeQuoteStatus(id,next){
  const d=D.devis_docs.find(x=>x.id===id);if(!d||!bpQuoteTransitions(d.statut).includes(next)||_readOnlyMode)return;
  if(next!=='Envoyé'&&!confirm('Confirmez le statut '+next+' pour '+d.numero+' ?'))return;
  const prev=d.statut;
- const r=await SB.from('devis_docs').update({statut:next}).eq('id',id).eq('user_id',USER.id).eq('statut',prev).select().single();
+ const r=await SB.from('devis_docs').update({statut:next}).eq('id',id).eq('user_id',bpWorkspaceOwner()).eq('statut',prev).select().single();
  if(r.error){toast('Le statut n’a pas été modifié. Actualisez le devis.','error');return;}
  Object.assign(d,r.data);closeModal();toast('Statut enregistré.');
  if(D.page==='devis')pgDevis();else if(D.page==='chantiers')pgChantiers();
@@ -3828,7 +3834,7 @@ async function createChantierFromDevis(dvId){
   };
   if(d.chantier_id){toast('Ce devis est déjà lié à un chantier.','error');return;}
   const saved=await insert('chantiers',data);if(!saved)return;bpMergeRow(D.chantiers,saved);
-  const linked=await SB.from('devis_docs').update({chantier_id:saved.id}).eq('id',dvId).eq('user_id',USER.id).select().single();if(linked.error||!linked.data){toast('Chantier créé, mais liaison au devis non enregistrée.','error');return;}Object.assign(d,linked.data);toast('Chantier créé et relié au devis.');
+  const linked=await SB.from('devis_docs').update({chantier_id:saved.id}).eq('id',dvId).eq('user_id',bpWorkspaceOwner()).select().single();if(linked.error||!linked.data){toast('Chantier créé, mais liaison au devis non enregistrée.','error');return;}Object.assign(d,linked.data);toast('Chantier créé et relié au devis.');
   go('chantiers');
 }
 
@@ -3923,7 +3929,7 @@ async function saveDevisEdit() {
   if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100||updates.acompte<0||updates.acompte>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
   showSync();
   try{
-    const res=await SB.from('devis_docs').update(updates).eq('id',dvId).eq('user_id',USER.id).select().single();
+    const res=await SB.from('devis_docs').update(updates).eq('id',dvId).eq('user_id',bpWorkspaceOwner()).select().single();
     if(res.error)throw res.error;
     Object.assign(dv,res.data);closeModal();
   }catch(e){toast('Enregistrement impossible. Vos saisies sont conservées.','error');return;}
@@ -4527,7 +4533,7 @@ async function applyAjust(id){
   if(type==='entree')s.qte=(+s.qte||0)+qte;
   else{if(+s.qte<qte){toast('Stock insuffisant','error');return;}s.qte=(+s.qte||0)-qte;}
   closeModal();
-  await SB.from('stocks').update({qte:s.qte}).eq('id',id).eq('user_id',USER.id);
+  await SB.from('stocks').update({qte:s.qte}).eq('id',id).eq('user_id',bpWorkspaceOwner());
   const dest=chantierDest||motif||'—';
   const mv={id:uid(),date:today(),ref:s.ref,libelle:s.libelle,type:type==='entree'?'Entrée':'Sortie',qte,chantier:dest};
   D.mouvements.unshift(mv);await insert('mouvements',mv);
@@ -4890,7 +4896,7 @@ function detailClient(id){
 function modalClient(id=null){const cl=id?D.clients.find(x=>x.id===id):null;const field=(key,label,value,type='text')=>'<div class="form-group"><label for="cl-'+key+'">'+label+'</label><input id="cl-'+key+'" type="'+type+'" value="'+esc(value||'')+'"></div>';const body='<div class="form-row form-row-2">'+field('nom','Nom / raison sociale *',cl?.nom)+field('email','Email',cl?.email,'email')+field('tel','Téléphone',cl?.tel,'tel')+field('adr','Adresse',cl?.adresse)+field('cp','Code postal',cl?.code_postal)+field('ville','Ville',cl?.ville)+field('siret','SIRET (client professionnel)',cl?.siret)+'</div><div class="form-group"><label for="cl-notes">Notes</label><textarea id="cl-notes">'+esc(cl?.notes||'')+'</textarea></div>';modal(id?'Modifier le client':'Nouveau client',body,'<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveClient(\''+esc(id||'')+'\')">Enregistrer</button>');}
 async function saveClient(id){const nom=$('cl-nom').value.trim(),siret=$('cl-siret').value.replace(/\s/g,'');if(!nom){toast('Nom obligatoire','error');return;}if(siret&&!/^\d{14}$/.test(siret)){toast('Le SIRET doit contenir 14 chiffres.','error');return;}if(!id&&!checkLimit('clients',D.clients.length))return;
 const data={id:id||uid(),nom,email:$('cl-email').value.trim(),tel:$('cl-tel').value.trim(),adresse:$('cl-adr').value.trim(),code_postal:$('cl-cp').value.trim(),ville:$('cl-ville').value.trim(),siret,notes:$('cl-notes').value.trim()};
-if(!await upsert('clients',data))return;bpMergeRow(D.clients,{...data,user_id:USER.id});closeModal();toast(id?'Client mis à jour.':'Client ajouté.');pgClients();}
+if(!await upsert('clients',data))return;bpMergeRow(D.clients,{...data,user_id:bpWorkspaceOwner()});closeModal();toast(id?'Client mis à jour.':'Client ajouté.');pgClients();}
 
 async function delClient(id){ delClientSafe(id); }
 
@@ -4960,7 +4966,7 @@ function pgAbonnement(){
     <span style="font-size:24px">🎁</span>
     <div>
       <strong style="font-size:15px">Offre de lancement — 30 jours gratuits</strong><br>
-      <span style="opacity:0.9;font-size:13px">Aucune carte bancaire requise pour démarrer. Accès complet pendant 30 jours. Résiliation sans engagement — contactez le support.</span>
+      <span style="opacity:0.9;font-size:13px">Aucune carte bancaire requise pour démarrer. Accès complet pendant 30 jours. Résiliation sans engagement depuis le portail client.</span>
       <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
         <span style="background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:20px;font-size:12px">✅ Chantiers illimités</span>
         <span style="background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:20px;font-size:12px">✅ Devis PDF</span>
@@ -5002,6 +5008,7 @@ function pgAbonnement(){
 }
 
 async function bpBilling(action) {
+  if(D.team?.is_member){toast('Le titulaire de l’entreprise gère l’abonnement.','error');return;}
   try {
     const {data,error}=await SB.auth.getSession();
     if(error||!data?.session?.access_token)throw Error('Connectez-vous pour gérer votre abonnement.');
@@ -5499,7 +5506,7 @@ async function ctSaveAvancement(val){
   const ch=D.chantiers.find(c=>c.id===CT.chantierId);
   if(!ch)return;
   ch.avancement=v;
-  await SB.from('chantiers').update({avancement:v}).eq('id',ch.id).eq('user_id',USER.id);
+  await SB.from('chantiers').update({avancement:v}).eq('id',ch.id).eq('user_id',bpWorkspaceOwner());
   toast('Avancement : '+v+'%');
 }
 
@@ -6795,7 +6802,7 @@ function pgRGPD() {
 async function updateDevisStatut(dvId, newStatut){
   const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return;
   dv.statut=newStatut;
-  await SB.from('devis_docs').update({statut:newStatut}).eq('id',dvId).eq('user_id',USER.id);
+  await SB.from('devis_docs').update({statut:newStatut}).eq('id',dvId).eq('user_id',bpWorkspaceOwner());
   toast('Devis '+dv.numero+' → '+newStatut);
 }
 
@@ -6903,7 +6910,7 @@ function bpELinesModal(invoiceId){
     if(!lines.length||lines.some(l=>!l.desc||!l.u||!Number.isFinite(l.qte)||l.qte<=0||!Number.isFinite(l.pu)||l.pu<0||Math.abs(l.pu*100-Math.round(l.pu*100))>1e-5)){status.textContent='Complétez la description, l’unité, les quantités et prix.';return;}
     const net=lines.reduce((n,l)=>n+bpCents(l.total),0),vat=Math.round(net*rate/100);if(net<=0||net+vat<bpCents(f.acompte)){status.textContent='Montant ou acompte incohérent.';return;}
     if(!confirm('Enregistrer '+eur(net/100)+' HT et '+eur((net+vat)/100)+' TTC pour ce brouillon ?'))return;
-    busy=true;save.disabled=true;try{const r=await SB.from('factures_client').update({lignes:lines,total_ht:net/100,total_tva:vat/100,total_ttc:(net+vat)/100,tva_pct:rate}).eq('id',f.id).eq('user_id',USER.id).eq('statut','Brouillon').select().single();
+    busy=true;save.disabled=true;try{const r=await SB.from('factures_client').update({lignes:lines,total_ht:net/100,total_tva:vat/100,total_ttc:(net+vat)/100,tva_pct:rate}).eq('id',f.id).eq('user_id',bpWorkspaceOwner()).eq('statut','Brouillon').select().single();
     if(r.error){status.textContent='Modification refusée : '+r.error.message;return;}const i=D.factures_client.findIndex(x=>x.id===f.id);if(i>=0)D.factures_client[i]=r.data;bpEIssueModal(f.id);}catch(e){status.textContent='Enregistrement indisponible.';}finally{busy=false;save.disabled=false;}
   };
 }
@@ -7175,7 +7182,7 @@ async function saveFactureClient() {
 
   var data = {
     id:           uid(),
-    user_id:      USER.id,
+    user_id:      bpWorkspaceOwner(),
     numero:       ($('fc-num')||{value:''}).value.trim(),
     date:         ($('fc-date')||{value:today()}).value,
     echeance:     ($('fc-echeance')||{value:''}).value || null,
@@ -7271,7 +7278,7 @@ async function updateFactureClient(fcId) {
     updates.total_tva=(bpCents(updates.total_ttc)-bpCents(updates.total_ht))/100;
   }
   showSync();
-  var res = await SB.from('factures_client').update(updates).eq('id', fcId).eq('user_id', USER.id).select().single();
+  var res = await SB.from('factures_client').update(updates).eq('id', fcId).eq('user_id', bpWorkspaceOwner()).select().single();
   hideSync();
   if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
   closeModal();
@@ -7340,7 +7347,7 @@ async function saveReglement(fcId) {
   showSync();
   var res = await SB.from('factures_client')
     .update({ reglements: reglements, statut: newStatut })
-    .eq('id', fcId).eq('user_id', USER.id)
+    .eq('id', fcId).eq('user_id', bpWorkspaceOwner())
     .select().single();
   hideSync();
 
@@ -7766,7 +7773,7 @@ function delClientSafe(id) {
     icon: '👤',
     warning: chantiers.length ? '⚠️ Ce client est associé à ' + chantiers.length + ' chantier(s).' : null,
     onConfirm: async function() {
-      const res=await SB.from('clients').delete().eq('id',id).eq('user_id',USER.id).select('id').single();if(res.error||!res.data){toast('Le client n’a pas été supprimé.','error');return;}
+      const res=await SB.from('clients').delete().eq('id',id).eq('user_id',bpWorkspaceOwner()).select('id').single();if(res.error||!res.data){toast('Le client n’a pas été supprimé.','error');return;}
       D.clients=D.clients.filter(c=>c.id!==id);
       toast('Client supprimé', 'error');
       pgClients();
@@ -7793,7 +7800,7 @@ function deleteFactureClientSafe(fcId) {
     warning: 'Cette action est irréversible. La facture sera définitivement supprimée.',
     onConfirm: async function() {
       showSync();
-      var res = await SB.from('factures_client').delete().eq('id', fcId).eq('user_id', USER.id).eq('statut','Brouillon').select('id').single();
+      var res = await SB.from('factures_client').delete().eq('id', fcId).eq('user_id', bpWorkspaceOwner()).eq('statut','Brouillon').select('id').single();
       hideSync();
       if(res.error||!res.data){toast('Suppression non effectuée.','error');return;}
       D.factures_client=D.factures_client.filter(f=>f.id!==fcId);
@@ -7979,7 +7986,7 @@ function loadOfflineQueue() {
 }
 
 async function syncOfflineQueue() {
-  if (_syncInProgress || _syncQueue.length === 0 || !_isOnline || !USER?.id) return;
+  if (_syncInProgress || _syncQueue.length === 0 || !_isOnline || !bpCanWriteWorkspace()) return;
   const syncUser=USER.id,syncOwner=D.team?.owner_id||syncUser;
   _syncInProgress = true;
   showSync();
@@ -7992,7 +7999,7 @@ async function syncOfflineQueue() {
     var action = toProcess[i];
     if(USER?.id!==syncUser||(D.team?.owner_id||syncUser)!==syncOwner)break;
     if(action.bp_user!==syncUser||action.bp_owner!==syncOwner)continue;
-    const cleanData=action.data?{...action.data}:null;if(cleanData)delete cleanData._offline;
+    const cleanData=action.data?{...action.data}:null;if(cleanData){delete cleanData._offline;cleanData.user_id=syncOwner;}
     try {
       var res;
       if (action.op === 'insert') {
@@ -8007,7 +8014,7 @@ async function syncOfflineQueue() {
             var serverCheck = await SB.from(action.table)
               .select('updated_at')
               .eq('id', action.data.id)
-              .eq('user_id', USER.id)
+              .eq('user_id', bpWorkspaceOwner())
               .maybeSingle();
             if (serverCheck.data && serverCheck.data.updated_at) {
               var serverTime  = new Date(serverCheck.data.updated_at).getTime();
@@ -8023,12 +8030,12 @@ async function syncOfflineQueue() {
         if (!conflictDetected) {
           // Forcer updated_at côté client pour les triggers DB
           var updateData = Object.assign({}, cleanData, { updated_at: new Date().toISOString() });
-          res = await SB.from(action.table).update(updateData).eq('id', action.data.id).eq('user_id', USER.id);
+          res = await SB.from(action.table).update(updateData).eq('id', action.data.id).eq('user_id', syncOwner).select('id').single();
         } else {
           res = {data:null,error:{message:'Conflit à résoudre'}}; // conserver la file tant que non résolue
         }
       } else if (action.op === 'delete') {
-        res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', USER.id);
+        res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', syncOwner).select('id').single();
       }
       if (res && !res.error) {
         succeeded.push(action.id);
@@ -8052,9 +8059,9 @@ async function syncOfflineQueue() {
             if (action.op === 'insert') {
               res = await SB.from(action.table).insert(cleanData).select().single();
             } else if (action.op === 'update') {
-              res = await SB.from(action.table).update(cleanData).eq('id', action.data.id).eq('user_id', USER.id);
+              res = await SB.from(action.table).update(cleanData).eq('id', action.data.id).eq('user_id', syncOwner).select('id').single();
             } else if (action.op === 'delete') {
-              res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', USER.id);
+              res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', syncOwner).select('id').single();
             }
             if (res && !res.error) {
               succeeded.push(action.id);
@@ -8518,8 +8525,8 @@ async function _execDelChantier(id) {
   showSync();
   D.chantiers = D.chantiers.filter(function(c){ return c.id !== id; });
   D.materiaux = D.materiaux.filter(function(m){ return m.chantier_id !== id; });
-  await SB.from('chantiers').delete().eq('id', id).eq('user_id', USER.id);
-  await SB.from('materiaux').delete().eq('chantier_id', id).eq('user_id', USER.id);
+  await SB.from('chantiers').delete().eq('id', id).eq('user_id', bpWorkspaceOwner());
+  await SB.from('materiaux').delete().eq('chantier_id', id).eq('user_id', bpWorkspaceOwner());
   hideSync(); toast('Chantier supprimé', 'error'); pgChantiers();
 }
 
@@ -8614,7 +8621,7 @@ async function logActivity(action, entityType, entityId, entityLabel, meta) {
   if (!USER) return;
   var entry = {
     id:           uid(),
-    user_id:      USER.id,
+    user_id:      bpWorkspaceOwner(),
     user_email:   USER.email || '',
     action:       action,        // 'create' | 'update' | 'delete' | 'sign' | 'invoice' | 'payment'
     entity_type:  entityType,    // 'chantier' | 'devis' | 'facture' | 'commande' | 'paiement'
@@ -8641,7 +8648,7 @@ function pgActivityLog() {
   );
   SB.from('activity_log')
     .select('*')
-    .eq('user_id', USER.id)
+    .eq('user_id', bpWorkspaceOwner())
     .order('created_at', { ascending: false })
     .limit(200)
     .then(function(r) {
@@ -8920,7 +8927,7 @@ async function checkSubscriptionStatus(fromStripeReturn) {
 
   // Si appelé depuis Stripe, recharger les settings depuis la DB
   // pour avoir le statut mis à jour par le webhook
-  if (fromStripeReturn) {
+  if (fromStripeReturn && !D.team?.is_member) {
     try {
       var fresh = await SB.from('settings')
         .select('plan,subscription_status,trial_ends_at')
@@ -8945,7 +8952,7 @@ async function checkSubscriptionStatus(fromStripeReturn) {
 
   // ── Cas 1 : abonné actif → tout débloquer ──────────────────────
   if (subStatus === 'active' && ['solo','pro','team','integral'].includes(plan)) {
-    _setReadOnlyMode(false);
+    _setReadOnlyMode(D.team?.role==='viewer');
     renderPlanBadgeV9();
     return;
   }
@@ -9039,7 +9046,7 @@ function _disableWriteButtons(disable) {
 }
 
 function checkPaywall() {
-  if (!D.settings) return;
+  if (!D.settings||D.team?.is_member) return;
   var subStatus = D.settings.subscription_status || 'trial';
   if (subStatus === 'active') return; // abonné actif → OK
   var plan = getPlan();
@@ -9062,10 +9069,10 @@ function checkPaywall() {
         + '<div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">'
           + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Toutes vos données sont conservées</div>'
           + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Reprise immédiate sans re-saisie</div>'
-          + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Résiliation sans engagement — contactez le support</div>'
+          + '<div style="display:flex;align-items:center;gap:10px;font-size:14px"><span>✅</span> Résiliation sans engagement depuis le portail client</div>'
         + '</div>'
-        + '<button class="btn btn-primary w-full" style="font-size:15px;padding:14px;margin-bottom:10px" onclick="closePaywall()">🚀 Choisir mon plan</button>'
-        + '<button onclick="doLogout()" style="background:none;border:none;color:var(--text-muted);font-size:12px;cursor:pointer;width:100%;text-align:center;padding:6px">Se déconnecter</button>'
+        + '<button class="btn btn-primary w-full" style="font-size:15px;padding:14px;margin-bottom:10px" onclick="closePaywall()">🚀 Souscrire à Intégral</button>'
+        + '<button onclick="document.getElementById(&quot;paywall-overlay&quot;).remove()" style="background:none;border:none;color:var(--text-muted);font-size:12px;cursor:pointer;width:100%;text-align:center;padding:6px">Continuer en lecture seule</button>'
       + '</div>'
     + '</div>';
     document.body.appendChild(overlay);
@@ -9260,7 +9267,7 @@ async function _doEnvoyerRelance(f, emailDest) {
     const saved=await SB.from('factures_client').update({
       derniere_relance: f.derniere_relance,
       nb_relances: f.nb_relances
-    }).eq('id', f.id).eq('user_id', USER.id);
+    }).eq('id', f.id).eq('user_id', bpWorkspaceOwner());
     hideSync();
     if(saved.error)toast('E-mail transmis mais historique de relance non enregistré.','error');else toast('✅ Relance envoyée à '+emailDest);
     pgFacturation();
@@ -9592,6 +9599,7 @@ function delJustifConfirm(idx) {
 }
 
 async function saveJustificatifs() {
+  if(!USER?.id||D.team?.is_member||_readOnlyMode){toast('Action réservée au titulaire.','error');return false;}
   try {
     await SB.from('settings').upsert({ user_id:USER.id, justificatifs:D.justificatifs||[] }, { onConflict:'user_id' });
   } catch(e) { console.warn('saveJustificatifs:', e); }
