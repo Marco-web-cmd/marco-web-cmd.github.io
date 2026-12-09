@@ -2,8 +2,8 @@
 const origin="https://bati-pilot.fr";
 const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type","Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json"};
 const reply=(status:number,body:unknown)=>new Response(JSON.stringify(body),{status,headers});
-const pages=new Set(["home","diagnostic","partners","chantier","migration","demo","pricing"]);
-const events=new Set(["page_view","diagnostic_complete","download","trial_click","partner_contact","estimate_complete","migration_preview"]);
+const pages=new Set(["home","diagnostic","partners","chantier","migration","demo","pricing","checklist"]);
+const events=new Set(["page_view","diagnostic_complete","download","trial_click","partner_contact","estimate_complete","migration_preview","checklist_export","diagnostic_click"]);
 const sources=new Set(["direct","instagram","facebook","tiktok","youtube","search","linkedin","partner","other"]);
 Deno.serve(async(req)=>{
  if(req.headers.get("origin")!==origin)return reply(403,{ok:false});
