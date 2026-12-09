@@ -3478,8 +3478,13 @@ function pgDashboard(){
 function bpOpenChantierDraft(){
   if(!window.BPChantier){toast('Actualisez BatiPilot pour charger le chantier intelligent.','error');return;}
   window.BPChantier.open({
-    allowed:bpV2CanImport,owner:()=>USER?.id,clients:()=>D.clients||[],
+    allowed:bpV2CanImport,owner:()=>USER?.id,clients:()=>D.clients||[],teams:()=>Array.isArray(D.settings?.teams)?D.settings.teams:[],
     escape:esc,notify:toast,modal:modal,close:closeModal,money:eur,
+    catalog:{
+      list:async owner=>{if(!bpV2CanImport()||USER?.id!==owner)throw Error('Accès refusé');const {data,error}=await SB.from('bp_ouvrage_catalog').select('id,label,unit,sale_price').eq('user_id',owner).order('label').limit(500);if(error)throw Error('Bibliothèque indisponible');return data||[];},
+      save:async(v,id,owner)=>{if(!bpV2CanImport()||USER?.id!==owner)throw Error('Accès refusé');const q=id?SB.from('bp_ouvrage_catalog').update({...v,updated_at:new Date().toISOString()}).eq('id',id).eq('user_id',owner):SB.from('bp_ouvrage_catalog').insert({...v,user_id:owner});const {error}=await q.select('id').single();if(error)throw Error('Enregistrement impossible (vérifiez les doublons).');},
+      remove:async(id,owner)=>{if(!bpV2CanImport()||USER?.id!==owner)throw Error('Accès refusé');const {error}=await SB.from('bp_ouvrage_catalog').delete().eq('id',id).eq('user_id',owner).select('id').single();if(error)throw Error('Suppression impossible');}
+    },
     dictate:bpVoiceInput,ai:body=>bpAIRequest({body:JSON.stringify(body)}),
     limit:k=>checkLimit(k,k==='devis'?D.devis_docs.length:D[k].length),
     create:p=>SB.rpc('bp_create_chantier_draft',{p_payload:p}),
@@ -3714,7 +3719,7 @@ function openFicheChantier(cid){
     <button class="btn btn-ghost btn-sm" onclick="togglePaiement('${f.id}',${!f.payee},'${cid}')" title="${f.payee?'Marquer impayée':'Marquer payée'}">💳</button>
   </div>`).join(''):`<div class="text-sm td-muted" style="padding:10px 0">Aucune facture · <a href="#" onclick="closeModal();modalFactureCreate('${cid}')" style="color:var(--accent)">+ Ajouter</a></div>`;
 
-  const body=kpis+infos
+  const body=kpis+infos+bpPreparationSummary(c)
     +`<div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)">📋 Devis liés (${dvs.length})</div>`
     +dvsH
     +`<div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)">🔩 Matériaux (${mats.length})</div>`
@@ -4454,6 +4459,13 @@ async function saveFacture(){
 }
 
 // ── APPRO ─────────────────────────────────────────
+function bpPreparationSummary(c){
+  const p=c?.bp_preparation;if(!p||typeof p!=='object'||!Array.isArray(p.materials))return '';
+  const n=v=>Number.isFinite(Number(v))&&Number(v)>=0?Number(v):0;
+  const items=p.materials.slice(0,50).filter(x=>x&&typeof x.desc==='string');
+  const list=items.map(x=>'<tr><td>'+esc(x.desc)+'</td><td>'+n(x.qte)+' '+esc(String(x.u||''))+'</td><td>'+eur(n(x.pu))+'</td><td>'+eur(n(x.total))+'</td></tr>').join('');
+  return '<section class="card" style="margin:12px 0;padding:16px"><div class="card-title">Préparation prévisionnelle — estimation HT</div><p class="text-sm td-muted">Ces besoins ne constituent ni un achat ni une sortie de stock. Vérifiez les quantités avant toute commande.</p><div style="display:flex;flex-wrap:wrap;gap:12px"><span>Budget matériaux : <strong>'+eur(n(c.budget_mat))+'</strong></span><span>Besoins estimés : <strong>'+eur(n(p.material_total))+'</strong></span><span>Main-d’œuvre prévue : '+eur(n(c.budget_mo_prevu))+' · '+n(c.heures_prevues)+' h</span><span>Autres coûts : '+eur(n(p.other))+'</span></div><p class="text-sm">Équipe : '+esc(String(c.equipe||'Non assigné'))+' · Période prévue : '+esc(String(c.date_debut||'—'))+' au '+esc(String(c.date_fin||'—'))+' · Frais généraux : '+n(p.overhead)+' % · Marge cible : '+n(p.target_margin)+' %</p>'+(items.length?'<div class="table-wrapper"><table><thead><tr><th>Besoin</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>'+list+'</tbody></table></div>':'<p class="td-muted">Aucun besoin détaillé.</p>')+'</section>';
+}
 function pgAppro(){
   if(!D.chantiers.length){setContent(`<div class="empty-state"><div class="empty-icon">🛒</div><div class="empty-title">Créez d\'abord un chantier</div><button class="btn btn-primary btn-sm" onclick="go('chantiers')">Créer un chantier</button></div>`);return;}
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Ajouter matériau';$('t-pri').onclick=()=>modalMat();
@@ -4465,7 +4477,7 @@ function pgAppro(){
   const budgetCls=budgetW>=100?'red':budgetW>=80?'orange':'green';
   const alerteBudget=budgetMat>0&&budgetW>=80;
   const tbody=mats.length?mats.map(m=>`<tr><td class="td-mono" style="font-size:11px">${m.ref||'—'}</td><td><strong>${m.designation}</strong><br><span class="td-muted text-sm">${m.source||'Externe'}</span></td><td class="td-mono">${m.qte} ${m.unite||''}</td><td class="td-mono">${eur(m.prix_u)}</td><td class="td-mono">${eur(m.total)}</td><td>${statB(m.statut)}</td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="editMat('${m.id}','${selId}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="deleteMat('${m.id}','${selId}')">🗑️</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Aucun matériau</div></div></td></tr>`;
-  setContent(`<div class="page-header"><div class="flex items-center gap-3"><div class="page-title">Approvisionnement</div><select id="appro-sel" onchange="pgAppro()" style="width:auto;min-width:220px;font-weight:600">${D.chantiers.map(c=>`<option value="${c.id}"${c.id===selId?' selected':''}>${c.nom} — ${c.client||''}</option>`).join('')}</select></div></div>${alerteBudget?`<div class="alert ${budgetW>=100?'alert-danger':'alert-warning'}" style="margin-bottom:16px"><span>${budgetW>=100?'🚨':'⚠️'}</span><div><strong>${budgetW>=100?'Budget matériaux DÉPASSÉ !':'Attention — Budget matériaux à '+budgetW+'%'}</strong><br>Consommé : ${eur(tot)} / Budget : ${eur(budgetMat)} — Reste : ${eur(Math.max(0,budgetMat-tot))}</div></div>`:''}<div class="kpi-grid" style="grid-template-columns:repeat(${budgetMat>0?5:4},1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Devis TTC</div><div class="kpi-value" style="font-size:18px">${eur(dv)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coût matériaux</div><div class="kpi-value" style="font-size:18px">${eur(tot)}</div></div>${budgetMat>0?`<div class="kpi-card ${budgetCls}"><div class="kpi-label">Budget mat. consommé</div><div class="kpi-value" style="font-size:18px">${budgetW}%</div><div class="kpi-sub">${eur(tot)} / ${eur(budgetMat)}</div></div>`:''}<div class="kpi-card ${mg>=0?'green':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:18px;color:${mg>=0?'var(--success)':'var(--danger)'}">${eur(mg)}</div></div><div class="kpi-card ${mr>=20?'green':mr>=10?'orange':'red'}"><div class="kpi-label">Taux marge</div><div class="kpi-value" style="font-size:24px">${mr>0?mr:0}%</div></div></div><div class="card" style="padding:0"><div class="flex items-center justify-between" style="padding:14px 20px;border-bottom:1px solid var(--border)"><div class="card-title" style="margin:0">Matériaux (${mats.length})</div><div class="flex gap-2">${mats.length?`<button class="btn btn-secondary btn-sm" onclick="printBon('${selId}')">🖨️ Bon</button><button class="btn btn-secondary btn-sm" onclick="printFiche('${selId}')">💰 Fiche</button>`:''}<button class="btn btn-primary btn-sm" onclick="modalMat('${selId}')">+ Ajouter</button></div></div><div class="table-wrapper" style="border:none"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Quantité</th><th>Prix Unit.</th><th>Total</th><th>Statut</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  setContent(`<div class="page-header"><div class="flex items-center gap-3"><div class="page-title">Approvisionnement</div><select id="appro-sel" onchange="pgAppro()" style="width:auto;min-width:220px;font-weight:600">${D.chantiers.map(c=>`<option value="${c.id}"${c.id===selId?' selected':''}>${c.nom} — ${c.client||''}</option>`).join('')}</select></div></div>${bpPreparationSummary(ch)}${alerteBudget?`<div class="alert ${budgetW>=100?'alert-danger':'alert-warning'}" style="margin-bottom:16px"><span>${budgetW>=100?'🚨':'⚠️'}</span><div><strong>${budgetW>=100?'Budget matériaux DÉPASSÉ !':'Attention — Budget matériaux à '+budgetW+'%'}</strong><br>Enregistré : ${eur(tot)} / Budget : ${eur(budgetMat)} — Reste : ${eur(Math.max(0,budgetMat-tot))}</div></div>`:''}<div class="kpi-grid" style="grid-template-columns:repeat(${budgetMat>0?5:4},1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Devis TTC</div><div class="kpi-value" style="font-size:18px">${eur(dv)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coût matériaux</div><div class="kpi-value" style="font-size:18px">${eur(tot)}</div></div>${budgetMat>0?`<div class="kpi-card ${budgetCls}"><div class="kpi-label">Budget mat. enregistré</div><div class="kpi-value" style="font-size:18px">${budgetW}%</div><div class="kpi-sub">${eur(tot)} / ${eur(budgetMat)}</div></div>`:''}<div class="kpi-card ${mg>=0?'green':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:18px;color:${mg>=0?'var(--success)':'var(--danger)'}">${eur(mg)}</div></div><div class="kpi-card ${mr>=20?'green':mr>=10?'orange':'red'}"><div class="kpi-label">Taux marge</div><div class="kpi-value" style="font-size:24px">${mr>0?mr:0}%</div></div></div><div class="card" style="padding:0"><div class="flex items-center justify-between" style="padding:14px 20px;border-bottom:1px solid var(--border)"><div class="card-title" style="margin:0">Matériaux (${mats.length})</div><div class="flex gap-2">${mats.length?`<button class="btn btn-secondary btn-sm" onclick="printBon('${selId}')">🖨️ Bon</button><button class="btn btn-secondary btn-sm" onclick="printFiche('${selId}')">💰 Fiche</button>`:''}<button class="btn btn-primary btn-sm" onclick="modalMat('${selId}')">+ Ajouter</button></div></div><div class="table-wrapper" style="border:none"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Quantité</th><th>Prix Unit.</th><th>Total</th><th>Statut</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
 }
 function modalMat(chantierId=null){
   const selId=chantierId||$('appro-sel')?.value||D.chantiers[0]?.id;
@@ -10780,6 +10792,7 @@ function bpsPartageEcran() {
     false);
 }
 </script>
+<script src="/assets/bp-preparation.js"></script>
 <script src="/assets/bp-chantier-draft-v54.js"></script>
 <script src="/assets/bp-partner-v6.js"></script>
 <script src="/assets/bp-subcontract-pilot.js"></script>
