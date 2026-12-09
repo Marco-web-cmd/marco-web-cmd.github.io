@@ -50,7 +50,7 @@ if(root&&typeof root.postMessage==='function'&&typeof root.document==='undefined
    const url=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));try{const m=await import(url);await m.default({module_or_path:wasm});bytes=m.convertDwgToDxf(bytes);}finally{URL.revokeObjectURL(url);}
   }
   if(bytes.byteLength>maxText)throw Error('Plan converti trop volumineux.');
-  const text=new TextDecoder('utf-8').decode(bytes);root.postMessage({ok:true,result:extract(text)});
+  const text=new TextDecoder('utf-8').decode(bytes);const result=extract(text);root.postMessage({ok:true,result,csv:csv(result)});
  }catch(e){root.postMessage({ok:false,error:'Lecture CAO impossible : '+clean(e?.message,220)});}};
 }
 })(typeof self==='undefined'?null:self);
