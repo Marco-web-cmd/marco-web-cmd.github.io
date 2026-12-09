@@ -832,6 +832,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
         <input type="checkbox" id="s-rgpd" style="margin-top:2px" required>
         <label for="s-rgpd">J'accepte les <a href="#cgv" onclick="event.preventDefault();event.stopPropagation();openAuthLegal('cgv')">CGV</a> et la <a href="#confidentialite" onclick="event.preventDefault();event.stopPropagation();openAuthLegal('privacy')">politique de confidentialité</a>. Données hébergées en Europe.</label>
       </div>
+      <div class="auth-consent" id="bp-partner-consent" hidden style="display:none"><input type="checkbox" id="bp-partner-optin"><label for="bp-partner-optin">Facultatif : j’accepte l’attribution de mon inscription au partenaire qui m’a recommandé BatiPilot. Aucun impact sur mes droits. Je peux retirer cette attribution dans l’espace partenaire.</label></div>
       <div class="auth-consent" id="bp-campaign-consent" hidden style="display:none"><input type="checkbox" id="bp-campaign-optin"><label for="bp-campaign-optin">Facultatif : j’accepte que le réseau et l’identifiant de la campagne qui m’a fait découvrir BatiPilot soient associés à mon inscription pour mesurer son efficacité. Aucun impact sur mon accès. Je peux demander le retrait de cette information.</label></div>
       <button class="btn btn-primary w-full" onclick="doSignup()" style="padding:12px;font-size:15px;margin-top:4px">
         🚀 Créer mon compte — 30 jours gratuits
@@ -2670,7 +2671,9 @@ async function doSignup() {
   let signupData, signupError;
   try {
     const campaign = window.BatiCampaign?.signupMetadata(document.getElementById("bp-campaign-optin")?.checked === true, window.location.search);
-    const res = await SB.auth.signUp(campaign ? { email, password: pwd, options: { data: campaign } } : { email, password: pwd });
+    const partner = window.BPReferral?.metadata(document.getElementById("bp-partner-optin")?.checked === true, window.location.search);
+    const attribution = {...(campaign||{}),...(partner||{})};
+    const res = await SB.auth.signUp(Object.keys(attribution).length ? {email,password:pwd,options:{data:attribution}} : {email,password:pwd});
     signupData = res.data; signupError = res.error;
   } catch(e) {
     hideLoader();
@@ -6164,6 +6167,10 @@ async function startApp(user) {
   if (_appLoaded) { return; } // Guard: déjà initialisé
   _appLoaded = true;
   USER = user;
+  // Optional declared partner provenance. Never blocks authentication.
+  if(user?.user_metadata?.bp_partner_optin===true&&typeof user.user_metadata.bp_partner_code==='string'){
+    void (async()=>{try{const {data}=await SB.auth.getSession();if(!data.session||data.session.user.id!==user.id)return;await fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/bp-partner',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'claim',payload:{}}),signal:AbortSignal.timeout(10000)});}catch{}})();
+  }
   try {
     const invited=sessionStorage.getItem('bp_pending_team_invite');
     if(invited){
@@ -10730,5 +10737,6 @@ function bpsPartageEcran() {
 }
 </script>
 <script src="/assets/bp-chantier-draft-v54.js"></script>
+<script src="/assets/bp-partner-v6.js"></script>
 </body>
 </html>
