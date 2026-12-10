@@ -1,6 +1,6 @@
 {
-  "version": "5.3.5",
+  "version": "5.3.6",
   "release": "2026-12-10",
-  "service_worker": 43,
-  "scope": "Lecture CAO locale DWG/DXF pilote, tests sur deux DWG de référence; chantier intelligent et tableau de bord allégés, navigation vitrine simplifiée; recette navigateur authentifiée restante"
+  "service_worker": 44,
+  "scope": "Maintenance autonome : attribution de campagne et navigation publique"
 }
