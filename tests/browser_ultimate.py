@@ -115,6 +115,25 @@ class BrowserTests(unittest.TestCase):
         page.get_by_role("button", name="Sortie chantier").click()
         expect(page.get_by_role("dialog").locator("#adj-chantier option").nth(1)).to_have_text("Mur <A> — Client & Co")
 
+    def test_job_site_fields_remain_text_in_view_and_edit(self):
+        page = self.visit()
+        page.goto(self.base + "/app.html")
+        expect(page.locator("#tab-login")).to_be_visible(timeout=5000)
+        name = 'Chantier <b>Nord</b> "A"'
+        note = 'Note <b>à vérifier</b> & mesure'
+        page.evaluate("""({name,note}) => {
+            $('auth-screen').style.display='none';
+            $('app').classList.add('visible');
+            D.settings.metrics=[];
+            D.chantiers=[{id:'sample',nom:name,client:'Client & Co',notes:note,etat:'En cours'}];
+            openFicheChantier('sample');
+        }""", {"name": name, "note": note})
+        expect(page.locator("#modal-heading")).to_have_text("📂 " + name)
+        expect(page.get_by_role("dialog").get_by_text(note, exact=True)).to_be_visible()
+        page.get_by_role("button", name="Modifier").click()
+        expect(page.locator("#m-notes")).to_have_value(note)
+        expect(page.locator("#m-nom")).to_have_value(name)
+
     def test_phone_demo_creates_quote_with_no_outbound_requests(self):
         page = self.visit(self.devices["Pixel 7 landscape"])
         outbound = []
