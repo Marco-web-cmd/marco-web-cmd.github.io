@@ -6,7 +6,7 @@ Ce lot part de `6e67e7e`. Les branches `integral-autonomie-20261209`, `facturati
 
 | Composant | Existant et résultat du lot |
 | --- | --- |
-| Site public et PWA | `index.html` et les pages de présentation conduisent à `app.html`. Les appels à l’essai ouvrent l’inscription, avec transmission des seules valeurs de campagne autorisées. Les liens de connexion gardent leur destination. Le cache PWA passe à v45. |
+| Site public et PWA | `index.html` et les pages de présentation conduisent à `app.html`. Les appels à l’essai ouvrent l’inscription, avec transmission des seules valeurs de campagne autorisées. Les liens de connexion gardent leur destination. La vitrine montre une capture WebP de la démonstration de devis, sur données fictives. Le cache PWA passe à v45. |
 | Compte et usage | Supabase Auth et les fonctions d’entreprise alimentent les pages de gestion. Le lot améliore les libellés, le focus et la fermeture clavier des modales. La recherche de stock préserve la saisie et le curseur. Les libellés, catégories et champs de mouvements sont rendus comme texte. |
 | IA et plans | `chat-proxy-v2` et `bpAIRequest` relient les assistants au contexte métier. Le lecteur de plans inclut un parseur DXF et un convertisseur DWG dans un worker. Les tests existants couvrent des mesures synthétiques. La qualité métier des quatre agents, la conversion DWG réelle, les métrés et leurs limites doivent être vérifiés sur des plans de recette autorisés. |
 | Abonnements | L’entrée de déploiement `supabase/functions/billing-integral/index.ts` reprend la source Checkout v3 consignée dans la recette. Les crédits et paiements de l’instance active n’ont pas été testés lors de ce lot. |

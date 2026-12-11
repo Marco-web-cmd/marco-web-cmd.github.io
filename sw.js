@@ -26,6 +26,7 @@ var STATIC_ASSETS = [
   '/index.html',
   '/app.html',
   '/demo.html',
+  '/assets/bp-demo-devis.webp',
   '/logo.png',
   '/assets/architecture-v4.svg',
   '/assets/bati-growth.js',
