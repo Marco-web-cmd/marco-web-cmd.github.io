@@ -26,7 +26,7 @@ Deno.serve(async(request:Request)=>{
   const raw=await request.text();if(raw.length>8192)return reply(413,{ok:false,error:"INPUT_TOO_LARGE"});
   let input;try{input=JSON.parse(raw);}catch{return reply(400,{ok:false,error:"INVALID_JSON"});}
   const action=input?.action??"status";
-  if(!["connect","status","list","download","disconnect","directory"].includes(action))return reply(400,{ok:false,error:"INVALID_ACTION"});
+  if(!["connect","status","verify","list","download","disconnect","directory"].includes(action))return reply(400,{ok:false,error:"INVALID_ACTION"});
   if(action==="connect"&&(!user.email_confirmed_at||await rpc("bp_pa_may_write",{p_owner:owner})!==true))return reply(403,{ok:false,error:"ACTIVE_OWNER_REQUIRED"});
   if(action==="disconnect"){await rpc("bp_einvoice_connection_disconnect",{p_owner:owner});return reply(200,{ok:true,connected:false});}
   const saved=action==="connect"?null:await rpc("bp_einvoice_connection_load",{p_owner:owner});
@@ -48,13 +48,15 @@ Deno.serve(async(request:Request)=>{
   stage="company";const cr=await req(BASE+"/v1.beta/companies/me",{headers});if(!cr.ok)return reply(502,{ok:false,stage,error:"COMPANY_UNAVAILABLE"});
   const info=await cr.json(),number=digits(info.number??info.siren??info.company_number),company=safeText(info.formal_name??info.name);
   if(number!==siren||!company||info.sandbox===true||info.is_sandbox===true||["sandbox","test"].includes(info.environment)||["burger queen","tricatel"].includes(company.trim().toLowerCase()))return reply(422,{ok:false,stage,error:"COMPANY_OR_ENVIRONMENT_MISMATCH"});
-  if(action==="connect"){stage="save";if(await rpc("bp_einvoice_connection_save",{p_owner:owner,p_siren:siren,p_company:company,p_client_id:id,p_client_secret:secret})!==true)return reply(502,{ok:false,stage,error:"SAVE_FAILED"});return reply(200,{ok:true,connected:true,company,siren});}
+  const productionConfirmed=info.sandbox===false||info.is_sandbox===false||info.environment==="production";
+  if(action==="verify")return reply(200,{ok:true,connected:true,company,siren,identity_verified:true,production_confirmed:productionConfirmed,environment:productionConfirmed?"production":"unconfirmed"});
+  if(action==="connect"){stage="save";if(await rpc("bp_einvoice_connection_save",{p_owner:owner,p_siren:siren,p_company:company,p_client_id:id,p_client_secret:secret})!==true)return reply(502,{ok:false,stage,error:"SAVE_FAILED"});return reply(200,{ok:true,connected:true,company,siren,identity_verified:true,production_confirmed:productionConfirmed,environment:productionConfirmed?"production":"unconfirmed"});}
   if(action==="list"){
    const direction=input.direction;if(direction!=="in"&&direction!=="out")return reply(400,{ok:false,error:"INVALID_DIRECTION"});
    stage="list";const r=await req(BASE+"/v1.beta/invoices?direction="+direction+"&limit=30&order=desc",{headers});if(!r.ok)return reply(502,{ok:false,stage,error:"LIST_FAILED",upstream_status:r.status});
    const v=await r.json();if(!Array.isArray(v?.data))return reply(502,{ok:false,stage,error:"LIST_SCHEMA_UNKNOWN"});
    const list=v.data.filter((x:any)=>validId(x.id)&&x.direction===direction).map((x:any)=>({id:String(x.id),direction,created_at:safeText(x.created_at),external_id:safeText(x.external_id),status:safeText(x.events?.at?.(-1)?.status_code)??safeText(x.events?.at?.(-1)?.status_text)??null}));
-   return reply(200,{ok:true,connected:true,company,siren,direction,items:list,returned:list.length,has_more:v.has_after===true||v.has_before===true});
+   return reply(200,{ok:true,connected:true,company,siren,direction,identity_verified:true,production_confirmed:productionConfirmed,items:list,returned:list.length,has_more:v.has_after===true||v.has_before===true});
   }
   if(action==="download"){
    if(!validId(input.invoice_id))return reply(400,{ok:false,error:"INVALID_INVOICE_ID"});

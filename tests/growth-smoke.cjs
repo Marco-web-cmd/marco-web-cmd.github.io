@@ -7,6 +7,8 @@ assert.equal(campaign(q+'&email=private@example.test'),q.slice(1));
 assert.equal(campaign(q.replace('instagram','arbitrary')),'');
 assert.equal(campaign(q.replace('episode_2','email@example.test')),'');
 assert.equal(link('/app.html',q),'/app.html'+q);
+assert.equal(link('/app.html?intent=signup',q),'/app.html?intent=signup&'+q.slice(1));
+assert.equal(link('/app.html?intent=signup','?utm_source=bad'),'/app.html?intent=signup');
 assert.equal(link('https://example.test',q),'https://example.test');
 let x=calculate({sale:5000,materials:2200,labor:1700,other:300,fixed:250});
 assert.equal(x.cost,420000);assert.equal(x.contribution,80000);assert.equal(x.margin,16);assert.equal(x.estimated,55000);assert.equal(x.estimatedMargin,11);

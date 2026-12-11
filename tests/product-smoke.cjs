@@ -25,7 +25,11 @@ function runTests(app,landing,demo,sw){
  check("mobile billing direct",app.includes("const map = {dashboard:0, chantiers:1, devis:2, facturation:3}"));
  const demoOpener=app.match(/(?:async )?function loadDemoData\(\)\s*\{[^}]*\}/)?.[0]||"";
  check("demo opener no writes",demoOpener.includes("/demo.html")&&!demoOpener.includes(".insert("));
- check("landing prices unchanged",["39","69","99"].every(n=>landing.includes(n+"€")||landing.includes(n+" €")||landing.includes(">"+n+"<")));
+ const pricing=landing.match(/<section id="pricing"[\s\S]*?<\/section>/)?.[0]||"";
+ check("single Intégral price", (pricing.match(/class="price"/g)||[]).length===1
+   && /class="price">29,90 € <small>\/ mois<\/small>/.test(pricing));
+ check("trial without card",pricing.includes("30 jours gratuits sans carte bancaire"));
+ check("trial opens signup",pricing.includes('href="/app.html?intent=signup"'));
  class E{constructor(tag){this.tagName=tag;this.children=[];this.textContent="";this.attrs={};}append(...a){this.children.push(...a)}replaceChildren(){this.children=[]}setAttribute(k,v){this.attrs[k]=v}}
  const dom=Object.fromEntries(["view","feedback","nav","reset"].map(k=>[k,new E("div")]));
  const document={getElementById:k=>dom[k],createElement:k=>new E(k)};

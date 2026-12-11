@@ -5,7 +5,7 @@ async function runRegression(html){
   const ok=(v,n)=>{if(!v)throw Error(n);passed.push(n)};
   const scripts=[...s.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map(x=>x[1]).filter(x=>x.trim());
   scripts.forEach(x=>new Function(x));ok(scripts.length===2,"Syntaxe des deux scripts");
-  ok((s.match(/bpAIRequest\(\{/g)||[]).length===6&&!s.includes("api.anthropic.com")&&!s.includes("BPS_API_KEY"),"Six appels IA via proxy");
+  ok((s.match(/bpAIRequest\(\{/g)||[]).length===7&&!s.includes("api.anthropic.com")&&!s.includes("BPS_API_KEY"),"Sept appels IA via proxy");
   const single=name=>{const m=s.match(new RegExp("^function "+name+"\\([^\\n]*","m"));if(!m)throw Error("Missing "+name);return m[0]};
   const multi=name=>{const m=s.match(new RegExp("^(?:async )?function "+name+"\\([^\\n]*[\\s\\S]*?^\\}","m"));if(!m)throw Error("Missing "+name);return m[0]};
   const D={settings:{trade:"Peinture",tva:20},chantiers:[{id:"s1",devis:1200,devis_ht:1000,cout_mat:400,cout_mo:100,etat:"En cours",date_fin:"2026-11-01",budget_mat:450}],devis_docs:[{id:"q1",chantier_id:"s1",numero:"DEV-001",statut:"Envoyé",total_ht:1000,total_ttc:1200}],factures_client:[{statut:"Envoyée",total_ttc:100,echeance:"2026-11-20",reglements:[{montant:99}]}],stocks:[{qte:2,seuil:3}],materiaux:[{statut:"À commander"}],clients:[],page:"devis"};
