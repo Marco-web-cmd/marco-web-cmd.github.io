@@ -2,6 +2,7 @@
 
 import os
 import threading
+import time
 import unittest
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -134,18 +135,26 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#m-notes")).to_have_value(note)
         expect(page.locator("#m-nom")).to_have_value(name)
 
-    def test_phone_demo_creates_quote_with_no_outbound_requests(self):
-        page = self.visit(self.devices["Pixel 7 landscape"])
+    def test_instagram_bio_to_demo_quote_and_trial(self):
+        page = self.visit(self.devices["Pixel 7"])
         outbound = []
         page.on("request", lambda r: outbound.append(r.url) if not r.url.startswith(self.base) else None)
-        page.goto(self.base + "/demo.html")
-        page.get_by_role("button", name="Devis", exact=True).click()
+        tags = CAMPAIGN.replace("episode_2", "episode_900000001")
+        start = time.monotonic()
+        page.goto(self.base + "/?" + tags)
+        page.get_by_role("link", name="Ouvrir la démonstration", exact=True).click()
+        url = urlsplit(page.url)
+        self.assertEqual((url.query, url.fragment), (tags, "devis"))
         form = page.locator("#view form")
         form.locator("input").nth(0).fill("Devis recette BTP")
         form.locator("input").nth(1).fill("1234")
         form.get_by_role("button").click()
         expect(page.get_by_text("Devis recette BTP", exact=True)).to_be_visible()
+        self.assertLess(time.monotonic() - start, 300.0)
         self.assertEqual(outbound, [])
+        page.get_by_role("link", name="Essayer BatiPilot", exact=True).click()
+        self.assertEqual(urlsplit(page.url).query, "intent=signup&" + tags)
+        expect(page.locator("#tab-signup")).to_be_visible(timeout=5000)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 /* First-party campaign navigation and a local-only margin calculator. No network calls, cookies, or storage. */
 (function(root){
  'use strict';
- const navigation=new Set(['/','/app.html','/app.html?intent=signup','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html']);
+ const navigation=new Set(['/','/app.html','/app.html?intent=signup','/demo.html','/demo.html#devis','/rentabilite-chantier.html','/logiciel-peinture-renovation.html']);
  const allowed=new Set(['instagram','tiktok','youtube','facebook']);
  function campaign(search){
   const q=new URLSearchParams(search),out=new URLSearchParams(),keys=['utm_source','utm_medium','utm_campaign','utm_content'];
@@ -13,7 +13,9 @@
  function link(path,search){
   if(!navigation.has(path))return path;
   const c=campaign(search);
-  return c ? path+(path.includes('?')?'&':'?')+c : path;
+  if(!c)return path;
+  const [entry,fragment]=path.split('#');
+  return entry+(entry.includes('?')?'&':'?')+c+(fragment?'#'+fragment:'');
  }
  function signupMetadata(approved,search){
   if(approved!==true)return null;
