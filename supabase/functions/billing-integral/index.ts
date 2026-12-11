@@ -63,21 +63,20 @@ Deno.serve(async(req)=>{
  const open=await stripe.checkout.sessions.list({customer:cid,status:"open",limit:10});
  const existing=open.data.find(s=>s.client_reference_id===user.id&&s.metadata?.bp_offer==="integral"&&s.url);
  if(existing)return reply(200,{url:existing.url});
- // Checkout version pinned separately to support the invoice footer on every subscription invoice.
- const params=new URLSearchParams({
- "mode":"subscription","customer":cid,"client_reference_id":user.id,
- "line_items[0][price]":priceId,"line_items[0][quantity]":"1",
- "metadata[bp_owner]":user.id,"metadata[bp_offer]":"integral",
- "subscription_data[metadata][bp_owner]":user.id,"subscription_data[metadata][bp_offer]":"integral",
- "subscription_data[invoice_settings][footer]":"TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS).",
- "subscription_data[invoice_settings][custom_fields][0][name]":"SIRET client",
- "subscription_data[invoice_settings][custom_fields][0][value]":siret,
- "billing_address_collection":"required","customer_update[address]":"auto","customer_update[name]":"auto",
- "integration_identifier":"batipilot-integral-qvprmxtk",
- "success_url":"https://bati-pilot.fr/app.html?billing=success","cancel_url":"https://bati-pilot.fr/app.html?billing=cancel"});
- const result=await fetch("https://api.stripe.com/v1/checkout/sessions",{method:"POST",headers:{Authorization:"Bearer "+key,"Stripe-Version":"2026-11-18.endive","Idempotency-Key":"bp-integral-checkout-v2-"+user.id+"-"+Math.floor(Date.now()/86400000),"Content-Type":"application/x-www-form-urlencoded"},body:params,signal:AbortSignal.timeout(20000)});
- if(!result.ok){console.error("billing checkout request rejected",result.status);return reply(503,{error:"Impossible d’ouvrir le paiement pour le moment"});}
- const session=await result.json();if(typeof session.url!=="string"||new URL(session.url).origin!=="https://checkout.stripe.com")throw Error("checkout url");
+ // Apply invoice defaults to the verified Stripe customer, before Checkout.
+ await stripe.customers.update(cid,{name:company,invoice_settings:{
+  footer:"TVA non applicable, art. L. 223 et s. du code des impositions sur les biens et services (CIBS).",
+  custom_fields:[{name:"SIRET client",value:siret}]
+ }});
+ const session=await stripe.checkout.sessions.create({
+  mode:"subscription",customer:cid,client_reference_id:user.id,
+  line_items:[{price:priceId,quantity:1}],
+  metadata:{bp_owner:user.id,bp_offer:"integral"},
+  subscription_data:{metadata:{bp_owner:user.id,bp_offer:"integral"}},
+  billing_address_collection:"required",customer_update:{address:"auto",name:"auto"},
+  success_url:"https://bati-pilot.fr/app.html?billing=success",cancel_url:"https://bati-pilot.fr/app.html?billing=cancel"
+ },{idempotencyKey:"bp-integral-checkout-v3-"+user.id+"-"+Math.floor(Date.now()/86400000)});
+ if(typeof session.url!=="string"||new URL(session.url).origin!=="https://checkout.stripe.com")throw Error("checkout url");
  return reply(200,{url:session.url});
  }catch(e){console.error("billing request failed",e instanceof Error?e.name:"unknown");return reply(503,{error:"Facturation temporairement indisponible"});}
 });

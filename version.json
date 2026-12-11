@@ -1,6 +1,6 @@
 {
-  "version": "5.3.6",
-  "release": "2026-12-10",
-  "service_worker": 44,
-  "scope": "Maintenance autonome : attribution de campagne et navigation publique"
+  "version": "5.3.7",
+  "release": "2026-12-11",
+  "service_worker": 45,
+  "scope": "Parcours d’essai, stock et accessibilité des modales"
 }

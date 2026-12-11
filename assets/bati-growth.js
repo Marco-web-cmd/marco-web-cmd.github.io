@@ -1,6 +1,7 @@
 /* First-party campaign navigation and a local-only margin calculator. No network calls, cookies, or storage. */
 (function(root){
  'use strict';
+ const navigation=new Set(['/','/app.html','/app.html?intent=signup','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html']);
  const allowed=new Set(['instagram','tiktok','youtube','facebook']);
  function campaign(search){
   const q=new URLSearchParams(search),out=new URLSearchParams(),keys=['utm_source','utm_medium','utm_campaign','utm_content'];
@@ -10,8 +11,9 @@
   return out.toString();
 }
  function link(path,search){
-  if(!['/','/app.html','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html'].includes(path))return path;
-  const c=campaign(search);return path+(c?'?'+c:'');
+  if(!navigation.has(path))return path;
+  const c=campaign(search);
+  return c ? path+(path.includes('?')?'&':'?')+c : path;
  }
  function signupMetadata(approved,search){
   if(approved!==true)return null;
@@ -35,7 +37,7 @@
  if(consent&&campaign(root.location.search)){consent.hidden=false;consent.style.display='flex';}
  for(const a of d.querySelectorAll('a[href]')){
   const raw=a.getAttribute('href');
-  if(['/','/app.html','/demo.html','/rentabilite-chantier.html','/logiciel-peinture-renovation.html'].includes(raw))a.setAttribute('href',link(raw,root.location.search));
+  if(navigation.has(raw))a.setAttribute('href',link(raw,root.location.search));
  }
  const form=d.getElementById('bp-margin-form');
  if(!form)return;
