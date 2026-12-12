@@ -138,7 +138,10 @@ class BrowserTests(unittest.TestCase):
     def test_editorial_guide_preserves_attribution_to_the_quote_demo(self):
         page = self.visit(self.devices["iPhone 13"])
         try:
-            page.goto(self.base + "/conseils.html?" + CAMPAIGN + "#devis-perimetre")
+            page.goto(self.base + "/?" + CAMPAIGN)
+            page.get_by_role("link", name="Fiches pratiques").click()
+            self.assertEqual(urlsplit(page.url).path, "/conseils.html")
+            self.assertEqual(parse_qs(urlsplit(page.url).query), parse_qs(CAMPAIGN))
             article = page.locator("#devis-perimetre")
             expect(article.get_by_role("heading")).to_contain_text("périmètre net")
             download = article.get_by_role("link", name="Télécharger la fiche")
