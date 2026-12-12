@@ -1,6 +1,6 @@
 {
-  "version": "5.3.8",
-  "release": "2026-12-11",
-  "service_worker": 46,
-  "scope": "De la démonstration de devis à l’inscription"
+  "version": "5.3.9",
+  "release": "2026-12-12",
+  "service_worker": 47,
+  "scope": "Fiches pratiques et parcours depuis Instagram"
 }

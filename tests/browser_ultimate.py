@@ -135,6 +135,28 @@ class BrowserTests(unittest.TestCase):
         expect(page.locator("#m-notes")).to_have_value(note)
         expect(page.locator("#m-nom")).to_have_value(name)
 
+    def test_editorial_guide_preserves_attribution_to_the_quote_demo(self):
+        page = self.visit(self.devices["iPhone 13"])
+        try:
+            page.goto(self.base + "/?" + CAMPAIGN)
+            page.get_by_role("link", name="Fiches pratiques").click()
+            self.assertEqual(urlsplit(page.url).path, "/conseils.html")
+            self.assertEqual(parse_qs(urlsplit(page.url).query), parse_qs(CAMPAIGN))
+            article = page.locator("#devis-perimetre")
+            expect(article.get_by_role("heading")).to_contain_text("périmètre net")
+            download = article.get_by_role("link", name="Télécharger la fiche")
+            expected = self.base + "/assets/conseils/devis-perimetre.jpg"
+            image = page.request.get(expected)
+            self.assertTrue(image.ok)
+            self.assertEqual(image.body()[:2], b"\xff\xd8")
+            expect(download).to_have_attribute("href", "/assets/conseils/devis-perimetre.jpg")
+            article.get_by_role("link", name="Essayer le devis de démonstration").click()
+            parsed = urlsplit(page.url)
+            self.assertEqual((parsed.path, parsed.fragment), ("/demo.html", "devis"))
+            self.assertEqual(parse_qs(parsed.query), parse_qs(CAMPAIGN))
+        finally:
+            page.close()
+
     def test_instagram_bio_to_demo_quote_and_trial(self):
         page = self.visit(self.devices["Pixel 7"])
         outbound = []
