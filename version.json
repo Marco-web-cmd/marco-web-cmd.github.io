@@ -1,6 +1,6 @@
 {
-  "version": "5.3.7",
+  "version": "5.3.8",
   "release": "2026-12-11",
-  "service_worker": 45,
-  "scope": "Parcours d’essai, stock et accessibilité des modales"
+  "service_worker": 46,
+  "scope": "De la démonstration de devis à l’inscription"
 }

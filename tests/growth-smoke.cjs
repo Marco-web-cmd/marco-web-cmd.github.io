@@ -7,6 +7,7 @@ assert.equal(campaign(q+'&email=private@example.test'),q.slice(1));
 assert.equal(campaign(q.replace('instagram','arbitrary')),'');
 assert.equal(campaign(q.replace('episode_2','email@example.test')),'');
 assert.equal(link('/app.html',q),'/app.html'+q);
+assert.equal(link('/demo.html#devis',q),'/demo.html'+q+'#devis');
 assert.equal(link('/app.html?intent=signup',q),'/app.html?intent=signup&'+q.slice(1));
 assert.equal(link('/app.html?intent=signup','?utm_source=bad'),'/app.html?intent=signup');
 assert.equal(link('https://example.test',q),'https://example.test');

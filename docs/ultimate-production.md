@@ -45,3 +45,9 @@ Les clés Stripe Test, les comptes Supabase de recette et les autorisations PA r
 Les deux binaires utilisés par le worker correspondent aux tailles et aux SHA-256 épinglés dans le dépôt. Le verrou Rust de `dwgdxf 2.1.0` pointe sur `acadrust 0.5.5`. L’archive de cette version, contrôlée contre le SHA-256 du verrou, déclare MPL 2.0, malgré la mention MIT dans la notice générique du convertisseur. L’interface indique désormais la licence de chaque composant et donne accès à son code source.
 
 Le WASM épinglé a converti localement le plan public de test `dimassoc-perpendicular.dwg` (AC1027). L’extracteur BatiPilot a lu un objet de cotation linéaire de 77,52 mm bruts. Ce résultat porte sur un fichier témoin. Il faut confirmer l’échelle et le style de cote avant de réutiliser une valeur dans un métré ou un devis. Le test ne valide aucune lecture native de toutes les variantes DWG ou analyse exhaustive des pièces. [Convertisseur](https://github.com/ducflair/dwgdxf/tree/v2.1.0) · [Dépendance exacte](https://crates.io/crates/acadrust/0.5.5)
+
+## V4 · Parcours Instagram et premier devis de démonstration
+
+Le test part de l’accueil avec la cohorte réservée au lien de profil, ouvre directement l’onglet Devis, crée un devis fictif et vérifie l’accès au formulaire d’inscription. Les paramètres de campagne sont conservés sans transmettre de données personnelles à la démo. L’attribution d’une inscription exige toujours le consentement prévu dans le formulaire. Le délai de moins de cinq minutes est vérifié sur l’exercice de démonstration en Chromium mobile. L’inscription réelle et le premier devis authentifié restent à chronométrer dans le projet Supabase de recette.
+
+Lien unique à vérifier dans le profil BatiPilot. [Page d’accueil attribuable à Instagram](https://bati-pilot.fr/?utm_source=instagram&utm_medium=organic_social&utm_campaign=bati_maestro&utm_content=episode_900000001)
