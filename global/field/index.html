@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light">
+  <title>BatiPilot Field · Pilot</title>
+  <link rel="stylesheet" href="field.css">
+  <script defer src="../../assets/bp-hourly-cost.js?field=1"></script>
+  <script defer src="locale.js"></script>
+  <script defer src="field.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="container top-row">
+      <span class="brand">BatiPilot <span>Field</span></span>
+      <label class="lang" for="language"><span data-i18n="language">Limba interfeței</span>
+        <select id="language"><option value="ro" lang="ro">Română</option><option value="pl" lang="pl">Polski</option><option value="pt" lang="pt">Português</option></select>
+      </label>
+    </div>
+  </header>
+  <main class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow" data-i18n="pilot">Pilot operațional · BatiPilot Global</p>
+      <h1 id="page-title" data-i18n="title">Estimarea lucrărilor</h1>
+      <p data-i18n="summary">Calculează costul și tariful orar și estimează suprafața unei zone.</p>
+    </section>
+    <details class="settings">
+      <summary data-i18n="projectSettings">Setările firmei și ale proiectului</summary>
+      <div class="fields config">
+        <label><span data-i18n="company">Țara firmei</span><select id="company"></select></label>
+        <label><span data-i18n="site">Țara șantierului</span><select id="site"></select></label>
+        <label><span data-i18n="projectCurrency">Moneda proiectului</span><select id="currency"></select></label>
+        <label><span data-i18n="timezone">Fusul orar al șantierului</span><select id="timezone"></select></label>
+      </div>
+      <p class="note" data-i18n="currencyNote">Selectarea monedei schimbă afișarea, fără conversie valutară.</p>
+      <p class="note" data-i18n="billingOff">Abonamentele și plățile nu sunt disponibile în acest pilot.</p>
+      <p class="note"><time id="site-time"></time></p>
+    </details>
+    <div class="workspace">
+      <section class="card" aria-labelledby="cost-title">
+        <h2 id="cost-title" data-i18n="costTitle">Costul și tariful orar</h2>
+        <form id="hourly" method="dialog" novalidate>
+          <div class="fields">
+            <label><span data-i18n="pay">Costul lunar al forței de muncă</span><input name="pay" type="number" min="0" max="10000000" step="0.01" value="1200" required></label>
+            <label><span data-i18n="fixed">Cheltuieli fixe lunare</span><input name="fixed" type="number" min="0" max="10000000" step="0.01" value="400" required></label>
+            <label><span data-i18n="other">Alte costuri lunare</span><input name="other" type="number" min="0" max="10000000" step="0.01" value="200" required></label>
+            <label><span data-i18n="hours">Ore facturabile pe lună</span><input name="hours" type="number" min="1" max="744" step="any" value="100" required></label>
+            <label><span data-i18n="margin">Marja dorită din preț (%)</span><input name="margin" type="number" min="0" max="99.9" step="0.1" value="20" required></label>
+          </div>
+          <div class="result" aria-live="polite" aria-atomic="true">
+            <div><p data-i18n="costLabel">Cost complet pe oră</p><output id="cost">—</output></div>
+            <div><p data-i18n="rateLabel">Tarif orar estimat</p><output id="rate">—</output></div>
+            <p id="cost-error" class="error"></p>
+          </div>
+          <button type="submit" data-i18n="calculate">Calculează</button>
+          <p class="note" data-i18n="costNote">Estimare bazată pe datele introduse. Valorile inițiale sunt demonstrative.</p>
+        </form>
+      </section>
+      <section class="card surface" aria-labelledby="surface-title">
+        <h2 id="surface-title" data-i18n="areaTitle">Suprafață dreptunghiulară</h2>
+        <form id="measure" method="dialog" novalidate>
+          <div class="fields">
+            <label><span data-i18n="length">Lungime (m)</span><input name="length" type="number" min="0.01" max="100000" step="0.01" value="5" required></label>
+            <label><span data-i18n="width">Lățime (m)</span><input name="width" type="number" min="0.01" max="100000" step="0.01" value="4" required></label>
+          </div>
+          <div class="result" aria-live="polite" aria-atomic="true">
+            <div><p data-i18n="areaLabel">Suprafață estimată</p><output id="area">—</output></div>
+            <p id="area-error" class="error"></p>
+          </div>
+          <button type="submit" data-i18n="calculate">Calculează</button>
+        </form>
+      </section>
+    </div>
+    <footer><p data-i18n="privacy">Calculele se fac în browser. Valorile nu sunt trimise și nu sunt salvate.</p></footer>
+  </main>
+</body>
+</html>

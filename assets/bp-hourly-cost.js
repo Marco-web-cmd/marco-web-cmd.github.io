@@ -9,6 +9,7 @@ function calculate(v){
  return {cost,rate:cost/(1-v.margin/100)};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={calculate};
+if(root.document)root.BatiPilotHourlyCost=Object.freeze({calculate});
 if(!root.document)return;
 const d=root.document,f=d.getElementById('bp-hourly');if(!f)return;
 const currency=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(n);
