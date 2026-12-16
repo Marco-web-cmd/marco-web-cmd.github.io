@@ -1,5 +1,5 @@
-import Stripe from "https://esm.sh/stripe@13.3.0?target=deno";
-import {createClient} from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import Stripe from "npm:stripe@14.25.0";
+import {createClient} from "npm:@supabase/supabase-js@2.49.1";
 const url=Deno.env.get("SUPABASE_URL")||"",anon=Deno.env.get("SUPABASE_ANON_KEY")||"",service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const key=Deno.env.get("BP_STRIPE_SECRET_KEY")||"",priceId=Deno.env.get("BP_STRIPE_INTEGRAL_PRICE_ID")||"",mode=Deno.env.get("BP_STRIPE_MODE")||"";
 const enabled=Deno.env.get("BP_BILLING_ENABLED")==="1"&&["live","test"].includes(mode)&&(key.startsWith("sk_"+mode+"_")||key.startsWith("rk_"+mode+"_"))&&priceId.startsWith("price_");

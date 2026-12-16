@@ -33,6 +33,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/deno" --ignore-scripts --no-fund --no-audit @deno/linux-x64-glibc@2.9.9
           git ls-files -z '*.ts' | xargs -0 "$RUNNER_TEMP/deno/node_modules/@deno/linux-x64-glibc/deno" check --lock=tests/deno.lock --frozen --no-config
+          "$RUNNER_TEMP/deno/node_modules/@deno/linux-x64-glibc/deno" test --no-config --lock=tests/deno.lock --frozen --cached-only tests/webhook.deno.mjs
       - name: Rôles, calculs et migrations sur base temporaire
         run: |
           npm ci --prefix tests/database --ignore-scripts --no-audit --no-fund

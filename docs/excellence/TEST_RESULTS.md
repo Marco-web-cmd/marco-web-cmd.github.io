@@ -63,3 +63,4 @@ Sur PostgreSQL 17.12 Debian, exécution locale réussie de la répétition de re
 - Les scripts inverses retirent la fonction et l’index. Les quantités, le prix du bon et les factures sont conservés après retour et réapplication.
 
 Ces essais complètent les 22 cas PGlite. Aucun export réel, objet Storage, jeton Auth ou service Supabase hébergé dans ce banc.
+- Paiement · tests/webhook.deno.mjs lance les deux points d’entrée de facturation avec Deno et le vrai vérificateur de signature Stripe sur des messages fictifs. Démarrage, rejet sans signature, corps modifié, signature expirée, mode incompatible, acceptation d’un événement catalogue et traitement sans attribution de droits d’une session impayée. Zéro appel réseau. Reproduction après le typage avec `deno test --no-config --lock=tests/deno.lock --frozen --cached-only tests/webhook.deno.mjs`. Aucun paiement réel vérifié.

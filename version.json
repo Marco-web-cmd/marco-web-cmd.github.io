@@ -1,5 +1,5 @@
 {
-  "version": "5.4.0-rc.1",
+  "version": "5.4.0",
   "release": "2026-12-16",
   "service_worker": 48,
   "scope": "Fiabilité des devis et règlements, plans et métrés, parcours mobiles"
