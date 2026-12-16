@@ -50,7 +50,8 @@ Deno.serve(async(request:Request)=>{
    buyer:{kind:"business",country:"FR",routingId:input.buyer_routing,routingScheme:"0225",vatNumber:input.buyer_vat},
    lineTax:input.line_tax.map((x:any)=>({unitCode:x?.unitCode,vatCategory:reverse?"AE":"S",vatRate:x?.vatRate}))};
   const generated=mapBatiPilotInvoice({invoice:{...f,statut:"Envoyée"},settings:s,client:b,snapshot});
-  if(!generated.ok)return reply(422,{ok:false,error:"PREFLIGHT_FAILED",issues:generated.issues});
+  if(!generated.ok||!("xml" in generated)||typeof generated.xml!=="string"||!generated.xml.trim())
+   return reply(422,{ok:false,error:"PREFLIGHT_FAILED",issues:generated.issues});
   const xml=generated.xml;hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(xml)))).map(x=>x.toString(16).padStart(2,"0")).join("");
   if(action==="preview")return reply(200,{ok:true,xml,payload_sha256:hash,number:f.numero,total_gross:f.total_ttc,validation:"LOCAL_ONLY"});
   if(input.confirm!=="EMIT_PRODUCTION_AND_ACCEPT_PROVIDER_FEES"||input.payload_sha256!==hash)return reply(409,{ok:false,error:"PREVIEW_AND_EXPLICIT_CONFIRMATION_REQUIRED"});

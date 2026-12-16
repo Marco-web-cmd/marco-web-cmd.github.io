@@ -52,7 +52,11 @@ root.BPDocumentRead=Object.freeze({
    for(const w of j.warnings)append(output,'p','À vérifier : '+w);
    if(chosen.length){
     const btn=append(output,'button','Ajouter les prestations cochées au brouillon');btn.type='button';btn.className='btn btn-primary';
-    btn.onclick=()=>{if(!current()||busy||isBusy())return;const selected=chosen.filter(a=>a.check.checked);if(!selected.length){status.textContent='Sélectionnez les prestations vérifiées.';return;}if(!root.confirm('Confirmez avoir contrôlé les lignes et les quantités écrites dans le document. Les prix restent à renseigner.'))return;const old=el('lines').value.trim(),added=selected.map(a=>row(a.x,true));if(old.split(/\r?\n/).filter(Boolean).length+added.length>50){status.textContent='Le brouillon est limité à 50 prestations.';return;}el('lines').value=[old,...added].filter(Boolean).join('\n');invalidate();for(const a of selected){a.check.checked=false;a.check.disabled=true;}status.textContent='Prestations ajoutées. Complétez les prix et les quantités manquantes.';};
+    btn.onclick=()=>{if(!current()||busy||isBusy())return;const selected=chosen.filter(a=>a.check.checked);if(!selected.length){status.textContent='Sélectionnez les prestations vérifiées.';return;}if(!root.confirm('Confirmez avoir contrôlé les lignes et les quantités écrites dans le document. Les prix restent à renseigner.'))return;if(ctx.apply){
+      ctx.apply(selected.map(({x})=>({desc:x.description,u:x.unit,qte:x.quantity,pu:null})));
+      return;
+    }
+    const old=el('lines').value.trim(),added=selected.map(a=>row(a.x,true));if(old.split(/\r?\n/).filter(Boolean).length+added.length>50){status.textContent='Le brouillon est limité à 50 prestations.';return;}el('lines').value=[old,...added].filter(Boolean).join('\n');invalidate();for(const a of selected){a.check.checked=false;a.check.disabled=true;}status.textContent='Prestations ajoutées. Complétez les prix et les quantités manquantes.';};
    }
   }
   run.onclick=async()=>{if(busy||isBusy()||!current())return;const v=version;try{

@@ -1,0 +1,2 @@
+# Upstream UMD bundle. Preserve its bytes and the digest verified by tools/check-release.cjs.
+assets/vendor/supabase-2.120.1.js -text -diff

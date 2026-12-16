@@ -1,5 +1,5 @@
 /* ============================================================
-   BatiPilot — Service Worker v47
+   BatiPilot — Service Worker v48
    ============================================================
    DÉPLOIEMENT : Ce fichier doit être placé à la RACINE du repo,
    dans le même dossier que index.html (ou batipilot_v12.html).
@@ -16,7 +16,7 @@
 /* ── Version du cache ──────────────────────────────────────── */
 /* ⚠️  Incrémentez CACHE_VERSION à chaque déploiement pour
        forcer le rechargement chez tous les utilisateurs.      */
-var CACHE_VERSION = 'batipilot-v47';
+var CACHE_VERSION = 'batipilot-v48';
 var CACHE_NAME    = CACHE_VERSION;
 
 /* ── Assets à précacher à l'installation ──────────────────── */
@@ -25,6 +25,7 @@ var STATIC_ASSETS = [
   '/',
   '/index.html',
   '/app.html',
+  '/assets/vendor/supabase-2.120.1.js',
   '/demo.html',
   '/assets/bp-demo-devis.webp',
   '/logo.png',
@@ -37,6 +38,8 @@ var STATIC_ASSETS = [
   '/assets/bp-chantier-draft-v54.js',
   '/assets/bp-document-read.js',
   '/assets/bp-cad-ui.js',
+  '/assets/bp-takeoff.js',
+  '/assets/bp-ubl-view.js',
   '/assets/bp-cad-worker.js',
   '/assets/bp-preparation.js',
   '/assets/bp-stock-import.js',
@@ -72,10 +75,10 @@ self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE_NAME)
       .then(function(cache) {
-        return cache.addAll(STATIC_ASSETS.map(function(path) { return new Request(path, {cache:'reload'}); })).catch(function(err) {
-          /* Silencieux : asset manquant ne bloque pas l'install */
-          console.warn('[SW] Précache partiel :', err);
-        });
+        // Une erreur bloquante conserve le worker précédent et son cache complet.
+        return cache.addAll(STATIC_ASSETS.map(function(path) {
+          return new Request(path, {cache:'reload'});
+        }));
       })
       .then(function() {
         /* Activer immédiatement sans attendre la fermeture des onglets */
@@ -105,13 +108,7 @@ self.addEventListener('activate', function(e) {
   );
 });
 
-/* ── FETCH : Stale-While-Revalidate ───────────────────────── */
-/*
-   Stratégie :
-   1. Répondre immédiatement avec le cache (si dispo) → 0 latence perçue
-   2. Mettre à jour le cache en arrière-plan via le réseau
-   3. Si réseau KO ET pas de cache → erreur réseau (l'app gère via IndexedDB)
-*/
+/* ── FETCH ───────────────────────────────────────────────── */
 self.addEventListener('fetch', function(e) {
   var url = e.request.url;
 
@@ -134,14 +131,15 @@ self.addEventListener('fetch', function(e) {
     return;
   }
   // Campaign-tagged navigations must not create persistent query-string cache entries.
-  if (target.origin === self.location.origin && target.searchParams.has('utm_campaign')) {
+  if (target.origin !== self.location.origin) return;
+  if (target.search && e.request.mode !== 'navigate') {
     e.respondWith(fetch(e.request,{cache:'no-store'}));
     return;
   }
   if (target.origin === self.location.origin && (e.request.mode === 'navigate' || /\.html$/.test(target.pathname))) {
     e.respondWith(caches.open(CACHE_NAME).then(function(cache) {
       return fetch(e.request, {cache:'no-store'}).then(function(response) {
-        if (response.ok && response.type === 'basic') {
+        if (!target.search && response.ok && response.type === 'basic') {
           return cache.put(e.request, response.clone()).catch(function(){}).then(function(){return response;});
         }
         return response;
@@ -161,38 +159,13 @@ self.addEventListener('fetch', function(e) {
     return;
   }
 
-  /* 4. Stale-While-Revalidate */
-  e.respondWith(
-    caches.open(CACHE_NAME).then(function(cache) {
-      return cache.match(e.request).then(function(cached) {
-
-        var networkFetch = fetch(e.request)
-          .then(function(response) {
-            /* Mettre en cache uniquement les réponses 200 */
-            if (response && response.status === 200) {
-              cache.put(e.request, response.clone());
-            }
-            return response;
-          })
-          .catch(function() {
-            /* Réseau KO : retourner le cache ou laisser l'erreur remonter */
-            if (cached) return cached;
-            /* Retourner une page offline basique si rien en cache */
-            return new Response(
-              '<html><body style="font-family:sans-serif;text-align:center;padding:40px">'
-              + '<h2>📶 Hors ligne</h2>'
-              + '<p>L\'application BatiPilot est en cours de chargement…</p>'
-              + '<p>Vos données locales sont disponibles — reconnectez-vous pour synchroniser.</p>'
-              + '</body></html>',
-              { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-            );
-          });
-
-        /* Retourner le cache immédiatement, réseau en background */
-        return cached || networkFetch;
-      });
-    })
-  );
+  /* Les ressources versionnées sont remplacées ensemble lors de l’installation. */
+  if (STATIC_ASSETS.indexOf(target.pathname) < 0) return;
+  e.respondWith(caches.open(CACHE_NAME).then(function(cache) {
+    return cache.match(e.request).then(function(cached) {
+      return cached || fetch(e.request);
+    });
+  }));
 });
 
 /* ── MESSAGE : contrôle depuis l'application principale ───── */

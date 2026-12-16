@@ -9,3 +9,17 @@ test("no line taxes rejected",()=>assert.ok((()=>{const f=fixture();f.snapshot.l
 test("draft rejected",()=>assert.ok((()=>{const f=fixture();f.invoice.statut="Brouillon";return !mapBatiPilotInvoice(f).ok;})()));
 test("paid invoice rejected",()=>assert.ok((()=>{const f=fixture();f.invoice.reglements=[{montant:100}];return !mapBatiPilotInvoice(f).ok;})()));
 test("wrong amounts rejected",()=>assert.ok((()=>{const f=fixture();f.invoice.total_ttc=121;return !mapBatiPilotInvoice(f).ok;})()));
+test('reject inconsistent customer identity even with a matching snapshot',()=>{
+ const f=fixture();f.invoice.client_id='different';
+ assert.deepEqual(mapBatiPilotInvoice(f).issues,['EXPLICIT_LINK_REQUIRED']);
+});
+test('reject cancelled and already paid documents even without payments',()=>{
+ for(const statut of ['Annulée','Payée','Partiellement payée',null]){
+  const f=fixture();f.invoice.statut=statut;
+  assert.equal(mapBatiPilotInvoice(f).ok,false);
+ }
+});
+test('reject a structured rate that disagrees with the printed rate',()=>{
+ const f=fixture();f.invoice.tva_pct=10;
+ assert.deepEqual(mapBatiPilotInvoice(f).issues,['PRINTED_VAT_RATE_MISMATCH']);
+});

@@ -1,0 +1,75 @@
+name: Qualification BatiPilot
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scripts, fichiers publics et tests locaux
+        run: |
+          node tools/check-release.cjs
+          node --test --test-isolation=none tests/*.test.js einvoicing/*.test.mjs
+          for script in tests/*.cjs; do node "$script"; done
+      - name: Types des fonctions Edge
+        run: |
+          npm install --prefix "$RUNNER_TEMP/deno" --ignore-scripts --no-fund --no-audit @deno/linux-x64-glibc@2.9.9
+          git ls-files -z '*.ts' | xargs -0 "$RUNNER_TEMP/deno/node_modules/@deno/linux-x64-glibc/deno" check --lock=tests/deno.lock --frozen --no-config
+          "$RUNNER_TEMP/deno/node_modules/@deno/linux-x64-glibc/deno" test --no-config --lock=tests/deno.lock --frozen --cached-only tests/webhook.deno.mjs
+      - name: Rôles, calculs et migrations sur base temporaire
+        run: |
+          npm ci --prefix tests/database --ignore-scripts --no-audit --no-fund
+          npm --prefix tests/database test
+      - name: Validation UBL 2.1
+        run: |
+          python -m pip install lxml==6.1.1 playwright==1.62.0 pypdf==6.21.4
+          curl --retry 2 -fsSL https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.zip -o "$RUNNER_TEMP/ubl.zip"
+          python tests/validate_ubl.py "$RUNNER_TEMP/ubl.zip"
+      - name: Recette locale et captures
+        run: |
+          python -m playwright install --with-deps chromium firefox webkit
+          BP_TEST_PDF=test-results/pdf python -B tests/browser_ultimate.py -v
+          BP_ENGINES=chromium,firefox,webkit python -B tests/viewports.py test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-recette
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+  restoration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Préparer PostgreSQL 17 et Python
+        run: |
+          docker build -t bp-restore - <<'DOCKER'
+          FROM postgres:17-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends python3-minimal
+          USER postgres
+          DOCKER
+      - name: Restaurer, tester les accès concurrents et revenir en arrière sans réseau
+        run: |
+          docker run --rm --network none --volume "$GITHUB_WORKSPACE:/src:ro" \
+            --entrypoint python3 bp-restore -B /src/tests/database/restore.py

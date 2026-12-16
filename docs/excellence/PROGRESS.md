@@ -1,0 +1,39 @@
+# Journal de livraison
+- 16 décembre 2026 · Phase zéro. Clone propre de main 94e4d18, branche dédiée. Inventaire public et métadonnées Supabase en lecture seule. Pas de modification distante. Première passe de tests dans TEST_RESULTS. Finances prioritaires.
+- c66a8b0 · initialisation de la mémoire.
+- Lot finances · app.html, tests/finance.test.js et smoke-test.cjs. Alignement des lignes au centime et de la TVA avec le calcul numérique de la RPC. Acompte appliqué au solde, au statut, à la relance, à l’imprimé et au CSV. Garde de version sur les règlements, verrou de double clic et conservation des saisies. Texte des pièces encodé à l’impression.
+- aad8eef · correctifs financiers locaux.
+- Lot base · tests/database et supabase/excellence. Banc temporaire A/B et matrice dans AUTORISATIONS.md. Index candidat en attente de recette avant toute mise en service.
+- 44558c2 · banc SQL et index réversible candidat.
+- Lot devis et métrés · correction FIN5, PLAN1. La lecture PDF/image du devis réutilise BPDocumentRead, consentement et choix des prestations sans prix proposé. Le lecteur CAO et le métré local restent dans le formulaire. Le calcul du coût direct et de la vente HT est facultatif. Ne pas confondre les points manuels calibrés avec des cotes certifiées.
+- 0d6ab6f · correctifs de devis et métré publiés sur la branche dédiée.
+- Candidat 5.4.0-rc.1, SW 48 · contrôles du formulaire mobile, navigation clavier et libellés, visibilité de l’inscription, aide sans dépendance au décodage Cloudflare. Mise en cache locale du SDK Supabase 2.120.1 strictement identique au code UMD précédemment reçu sur le CDN. Licence MIT jointe. Précache atomique pour conserver le worker précédent en cas d’échec et limiter les entrées aux ressources prévues.
+- 61d2da6 · parcours mobile et PWA.
+- Auth · restauration de session avec reprise sur erreur, traitement explicite du retour de récupération, purge de l’espace à la déconnexion, gardes de session sur les réponses tardives et nouvelle tentative quand le rôle est indéterminé.
+- 144cfbd · corrections de session et pagination.
+- Facturation électronique · contrôle documentaire, précontrôle des liens client, statut, TVA imprimée, précision des quantités, validation de structure XSD. Voir FACTURATION.md.
+- c5f8f02 · UBL, sources officielles et contrôles métier.
+- Copilote · bilan manuel sans requête, synthèse automatique, contexte par métier, signal de droits limités, six messages conservés, rejet des réponses périmées, temporisation et repli local. Le candidat Edge chat-proxy-v2 signale une enveloppe basse avant épuisement. Aucun déploiement Edge.
+- Intégration continue · qualification.yml et tools/check-release.cjs. Workflow en lecture seule sur PR et main. Contrôles de scripts, motifs de secrets, version SDK, cache, tests isolés, schéma UBL et navigateurs. Vérifier le statut GitHub après publication.
+- 81522a9 · assistants et proxy candidat. 8e33607 · CI. [PR en brouillon nº 12](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/pull/12) sur main, [première qualification réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49753327746).
+- 16 décembre, reprise au commit 8e33607. Corrections des notes, bons, photos, documents, rendez-vous, avancement, contrôle des retours serveur et budget dans app.html. Quatre parcours ajoutés dans tests/browser_ultimate.py. Nouvelle comparaison au schéma actif en lecture seule. Voir TERRAIN2, STOCK1 et SITE1 avant publication.
+- 8d047b9 · écrans terrain et approvisionnement.
+- Lot SQL terrain et stock · app.html, supabase/excellence/20261216_field.sql, rollback_field.sql et tests/database. Protection des chantiers avec historique, colonnes facultatives, mouvement atomique et débit sur choix explicite. Le client exige la RPC pour le mouvement. Ne pas déployer le client avant la migration. Matrice navigateur élargie à dix vues.
+- 953ea56 · migration terrain et mouvement de stock. [CI réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49825154014). Aucun déploiement.
+- Lot mobile · le copilote rejoint l’en-tête du mode terrain. Retour et sélection du chantier utilisables au clavier. Nouveau devis avec paramètres de date repliés et récupération après actualisation. Suppression du générateur de worker obsolète et des surcharges hors ligne jamais installées. L’ancienne file reste lisible.
+- c2af669 · reprise du devis et terrain mobile.
+- Lot FIN6 · app.html, tests/browser_ultimate.py et tests/finance.test.js. Contrôle du TTC inverse et de la version des pièces à l’édition. Échéance verrouillée sur une pièce émise. Réponses de création de facture et de règlement écartées après changement de session.
+- 2556833 · concurrence des brouillons et contrôle de TVA. [Qualification réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49826913726).
+- Lot imprimés · aperçu B2B issu du XML, contrôle de l’empreinte et de la ventilation, sécurisation du formulaire et tests de sortie PDF. Les trois PDF fictifs ont été ouverts et relus. Aucune transmission.
+- 7ddec30 · aperçu UBL et imprimés.
+- Lot chantier · app.html, tests/ux-contract.test.js, tests/browser_ultimate.py. Rétablissement des deux impressions manquantes, contrôle de la présence des fonctions de formulaire et mesure comparative dans tests/interaction.py.
+- c3b7f8c · impressions de chantier, contrôle des boutons et banc de comparaison. [CI réussie sur 7ddec30](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49828089235). Nouvelle matrice de 270 vues sur les trois moteurs.
+- Métrés · `assets/bp-takeoff.js`, tests navigateur et géométrie. Fichier JSON local pour reprendre une pièce, ses prix et son tracé sur la même image. Affichage de la sensibilité de la surface à une variation de la longueur d’étalonnage.
+- c6fa1cd · reprise du métré. 26 tests Chromium, 270 contrôles de largeur et banc de performance rejoués.
+- Qualification Deno 2.9.9 · quatre entrées de facturation électronique et deux copies de la souscription corrigées. Ajout du typage à la CI, verrouillage des deux imports distants directs, contrôle des aperçus B2C et du XML avant requête. Seules les annotations TypeScript changent sur les deux copies de souscription.
+- 9eab9cb · qualification Deno et encaissements B2C. 157 tests Node et 22 tests SQL. La vérification des 15 fichiers TypeScript passe localement et dans le workflow GitHub.
+- Dossier de reprise · REPRISE.md, NEXT_ACTIONS.md, preuves fictives, résultats chronométrés et état des six parcours. Branche de travail publiée via la PR nº 12 en brouillon. Vérifier la dernière exécution à partir du SHA de la PR. Aucun changement de main, des fonctions actives, des données de production ou du prix.
+- [Qualification GitHub réussie sur 9eab9cb](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49831025908). Les étapes Deno, SQL, XML, Playwright et conservation de l’artefact ont réussi.
+- aa21bbc · [CI réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49850683906), dossier de preuves livré. Reprise avec tests/database/restore.py et qualification.yml. Restauration réelle de données fictives et conflits à deux connexions PostgreSQL 17.12 vérifiés localement. Les réserves sur le service hébergé demeurent.
+- 939608f · [qualification complète et restauration PostgreSQL réussies](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49854830984).
+- Préparation de la livraison directe 5.4.0, cache 48. Les quatre fichiers de référence servis correspondent à 94e4d18. Sauvegarde Git vérifiée hors dépôt et rapprochement des sources actives de cinq fonctions avec la référence. Vérification des types, contraintes et droits des tables visées. Aucun doublon de numéro détecté. L’état réel de publication doit être confirmé dans le journal de livraison.

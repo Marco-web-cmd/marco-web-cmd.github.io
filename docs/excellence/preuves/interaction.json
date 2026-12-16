@@ -1,0 +1,667 @@
+[
+  {
+    "version": "avant",
+    "width": 320,
+    "repetition": 0,
+    "home": {
+      "screen": "accueil",
+      "lcp": 296,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1536,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      56,
+      56,
+      56
+    ],
+    "elapsed": 0.14
+  },
+  {
+    "version": "avant",
+    "width": 390,
+    "repetition": 0,
+    "home": {
+      "screen": "accueil",
+      "lcp": 392,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1528,
+      "cls": 0.0005546215873926392,
+      "bytes": 1180534
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      48,
+      48,
+      48
+    ],
+    "elapsed": 0.129
+  },
+  {
+    "version": "avant",
+    "width": 1440,
+    "repetition": 0,
+    "home": {
+      "screen": "accueil",
+      "lcp": 636,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1544,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      80,
+      80,
+      80
+    ],
+    "elapsed": 0.131
+  },
+  {
+    "version": "apres",
+    "width": 320,
+    "repetition": 0,
+    "home": {
+      "screen": "accueil",
+      "lcp": 304,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 128,
+      "cls": 0,
+      "bytes": 1191148
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      56,
+      56,
+      56
+    ],
+    "elapsed": 0.165
+  },
+  {
+    "version": "apres",
+    "width": 390,
+    "repetition": 0,
+    "home": {
+      "screen": "accueil",
+      "lcp": 344,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 148,
+      "cls": 0,
+      "bytes": 1191148
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      48,
+      48,
+      48
+    ],
+    "elapsed": 0.117
+  },
+  {
+    "version": "apres",
+    "width": 1440,
+    "repetition": 0,
+    "home": {
+      "screen": "accueil",
+      "lcp": 340,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 156,
+      "cls": 0,
+      "bytes": 1198844
+    },
+    "events": [
+      32,
+      32,
+      32,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      88,
+      88,
+      88
+    ],
+    "elapsed": 0.191
+  },
+  {
+    "version": "apres",
+    "width": 320,
+    "repetition": 1,
+    "home": {
+      "screen": "accueil",
+      "lcp": 380,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 140,
+      "cls": 0,
+      "bytes": 1191148
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "elapsed": 0.148
+  },
+  {
+    "version": "apres",
+    "width": 390,
+    "repetition": 1,
+    "home": {
+      "screen": "accueil",
+      "lcp": 296,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 144,
+      "cls": 0,
+      "bytes": 1191148
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "elapsed": 0.135
+  },
+  {
+    "version": "apres",
+    "width": 1440,
+    "repetition": 1,
+    "home": {
+      "screen": "accueil",
+      "lcp": 488,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 168,
+      "cls": 0,
+      "bytes": 1198844
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      32,
+      32,
+      32,
+      16,
+      16,
+      16
+    ],
+    "elapsed": 0.195
+  },
+  {
+    "version": "avant",
+    "width": 320,
+    "repetition": 1,
+    "home": {
+      "screen": "accueil",
+      "lcp": 308,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1584,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "elapsed": 0.155
+  },
+  {
+    "version": "avant",
+    "width": 390,
+    "repetition": 1,
+    "home": {
+      "screen": "accueil",
+      "lcp": 316,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1612,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      88,
+      88,
+      88
+    ],
+    "elapsed": 0.115
+  },
+  {
+    "version": "avant",
+    "width": 1440,
+    "repetition": 1,
+    "home": {
+      "screen": "accueil",
+      "lcp": 424,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1528,
+      "cls": 8.803975776724591e-05,
+      "bytes": 1180534
+    },
+    "events": [
+      40,
+      32,
+      32,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      24,
+      24,
+      24,
+      16,
+      16,
+      16,
+      64,
+      64,
+      64
+    ],
+    "elapsed": 0.146
+  },
+  {
+    "version": "avant",
+    "width": 320,
+    "repetition": 2,
+    "home": {
+      "screen": "accueil",
+      "lcp": 396,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1508,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      48,
+      48,
+      48
+    ],
+    "elapsed": 0.112
+  },
+  {
+    "version": "avant",
+    "width": 390,
+    "repetition": 2,
+    "home": {
+      "screen": "accueil",
+      "lcp": 296,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1512,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      48,
+      48,
+      48
+    ],
+    "elapsed": 0.118
+  },
+  {
+    "version": "avant",
+    "width": 1440,
+    "repetition": 2,
+    "home": {
+      "screen": "accueil",
+      "lcp": 428,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 1536,
+      "cls": 0,
+      "bytes": 1180534
+    },
+    "events": [
+      24,
+      24,
+      24,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      72,
+      72,
+      72
+    ],
+    "elapsed": 0.112
+  },
+  {
+    "version": "apres",
+    "width": 320,
+    "repetition": 2,
+    "home": {
+      "screen": "accueil",
+      "lcp": 312,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 148,
+      "cls": 0,
+      "bytes": 1191148
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "elapsed": 0.115
+  },
+  {
+    "version": "apres",
+    "width": 390,
+    "repetition": 2,
+    "home": {
+      "screen": "accueil",
+      "lcp": 336,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 128,
+      "cls": 0,
+      "bytes": 1191148
+    },
+    "events": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      48,
+      48,
+      48
+    ],
+    "elapsed": 0.132
+  },
+  {
+    "version": "apres",
+    "width": 1440,
+    "repetition": 2,
+    "home": {
+      "screen": "accueil",
+      "lcp": 580,
+      "cls": 0,
+      "bytes": 708980
+    },
+    "signup": {
+      "screen": "inscription",
+      "lcp": 228,
+      "cls": 0,
+      "bytes": 1198844
+    },
+    "events": [
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      16,
+      16,
+      40,
+      40,
+      40,
+      40,
+      40,
+      40
+    ],
+    "elapsed": 0.269
+  }
+]
