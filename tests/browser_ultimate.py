@@ -108,6 +108,146 @@ class BrowserTests(unittest.TestCase):
         }""")
         return page
 
+    def open_site(self):
+        page=self.open_quote()
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        self.addCleanup(self.assertEqual,errors,[])
+        page.evaluate("""() => {
+          closeModal();_appLoaded=true;D.page='planning';
+          D.chantiers=[{id:'site',nom:'Rénovation test',etat:'En cours',client:'Client test',
+             date_debut:today(),date_fin:today(),equipe:'Équipe A',avancement:25,metrics:[],
+             devis:120,devis_ht:100,budget_mat:100,cout_mat:0,cout_mo:20}];
+          USER.id='00000000-0000-4000-8000-000000000001';
+          D.materiaux=[];D.bl_items=[];D.stocks=[{id:'stock',libelle:'Enduit',qte:8,prix_achat:9,unite:'kg'}];
+          window.rejectTable='';window.writes=[];window.rejectDelete=false;
+          SB.from=table=>({
+            insert(row){this.row=row;this.op='insert';return this;},
+            delete(){this.op='delete';return this;},
+            update(patch){this.patch=patch;this.op='update';return this;},
+            eq(k,v){if(k==='id')this.id=v;return this;},
+            is(){return this;},select(){return this;},single(){return this.maybeSingle();},
+            async maybeSingle(){
+              writes.push([table,this.op]);await new Promise(r=>setTimeout(r,10));
+              if(table===rejectTable)return {error:{message:'Refus de test'}};
+              if(this.op==='delete'&&rejectDelete)return {data:null};
+              const current=D[table].find(x=>x.id===this.id);
+              return {data:this.row||{...current,...this.patch}};
+            }
+          });
+          pgPlanning();switchMode('conducteur');
+        }""")
+        return page
+
+    def test_field_order_budget_and_delivery(self):
+        page=self.open_site()
+        page.evaluate("ctModalCommander()")
+        for field,value in [('des','Enduit'),('qte','1'),('pu','100.01')]:
+            page.locator('#cmd-'+field).fill(value)
+        submit=page.locator('.modal-footer .btn-primary')
+        submit.click()
+        expect(page.locator('#bp-budget-check')).to_contain_text('dépassement')
+        self.assertEqual(page.evaluate('writes.length'),0)
+        page.locator('#bp-budget-check input').check()
+        page.locator('#cmd-pu').fill('101')
+        submit.click()
+        expect(page.locator('#bp-budget-check input')).not_to_be_checked()
+        page.locator('#bp-budget-check input').check()
+        page.evaluate("rejectTable='bl_items'")
+        submit.click()
+        expect(submit).to_be_enabled()
+        expect(page.locator('#cmd-des')).to_have_value('Enduit')
+        self.assertEqual(page.evaluate('D.bl_items.length'),0)
+        page.evaluate("rejectTable='';Promise.all([ctSaveCommande(),ctSaveCommande()])")
+        self.assertEqual(page.evaluate('writes.length'),2)
+        self.assertEqual(page.evaluate('D.bl_items.length'),1)
+        page.evaluate("rejectTable='bl_items';ctToggleLivre(D.bl_items[0].id)")
+        self.assertFalse(page.evaluate("D.bl_items[0].livre"))
+        page.evaluate("rejectTable='';ctToggleLivre(D.bl_items[0].id)")
+        self.assertTrue(page.evaluate("D.bl_items[0].livre"))
+        expect(page.locator('#ct-content [title="Marquer non livré"]')).to_be_visible()
+
+    def test_field_note_photo_and_progress(self):
+        page=self.open_site()
+        page.evaluate("ctModalNote()")
+        page.locator('#ct-note-cat').select_option(label='Réserve')
+        page.locator('#ct-note').fill('Finition <sol>')
+        page.locator('#ct-photo-note').set_input_files({'name':'test.png','mimeType':'image/png','buffer':b'invalid'})
+        page.wait_for_function("!$('ct-photo-note').dataset.reading")
+        self.assertEqual(page.evaluate("CT.photosData.length"),0)
+        page.locator('#ct-photo-note').set_input_files(str(ROOT/'logo.png'))
+        page.locator('#ct-photos-note img').click()
+        expect(page.locator('#ct-note')).to_have_value('Finition <sol>')
+        page.evaluate("rejectTable='bl_items';ctSaveNote()")
+        self.assertEqual(page.evaluate('D.bl_items.length'),0)
+        expect(page.locator('#ct-photos-note img')).to_be_visible()
+        page.evaluate("rejectTable=''")
+        page.locator('.modal-footer .btn-primary').click()
+        expect(page.locator('#ct-content')).to_contain_text('[Réserve] Finition <sol>')
+        self.assertTrue(page.evaluate("D.bl_items[0].photo.startsWith('data:image/jpeg')"))
+        page.evaluate("ctModalNote(D.bl_items[0].id)")
+        expect(page.locator('#ct-note-cat')).to_have_value('Réserve')
+        page.locator('#ct-note').fill('Terminé')
+        page.evaluate('ctSaveNote(D.bl_items[0].id)')
+        self.assertEqual(page.evaluate('D.bl_items.length'),1)
+        page.evaluate("ctGo('terrain');rejectTable='chantiers';ctSaveAvancement(75)")
+        expect(page.locator('#ct-av-slider')).to_have_value('25')
+        page.evaluate("rejectTable='';ctSaveAvancement(75)")
+        expect(page.locator('#ct-av-val')).to_have_text('75%')
+
+    def test_field_appointment_document_and_withdrawal(self):
+        page=self.open_site()
+        page.evaluate('ctModalRdv()')
+        page.locator('#rdv-titre').fill('Réception')
+        page.locator('#rdv-lieu').fill('Bureau')
+        page.locator('#rdv-notes').fill('Travaux | réserves')
+        page.evaluate('ctSaveRdv()')
+        page.evaluate('ctModalRdv(D.bl_items[0].id)')
+        expect(page.locator('#rdv-lieu')).to_have_value('Bureau')
+        expect(page.locator('#rdv-notes')).to_have_value('Travaux | réserves')
+        page.evaluate('closeModal();ctModalAddDoc()')
+        page.locator('#ct-doc-nom').fill('Plan <salon>')
+        page.locator('#ct-doc-url').fill('https://example.test/plan.pdf')
+        page.evaluate("rejectTable='bl_items';ctSaveDoc()")
+        expect(page.locator('#ct-doc-nom')).to_have_value('Plan <salon>')
+        page.evaluate("rejectTable='';ctSaveDoc()")
+        expect(page.locator('#ct-content')).to_contain_text('Plan <salon>')
+        page.evaluate("ctModalPrelever()")
+        page.locator('#prel-stock').select_option('stock')
+        expect(page.locator('#prel-des')).to_have_value('Enduit')
+        page.locator('#prel-qte').fill('2')
+        page.evaluate('ctSavePrelevement()')
+        self.assertEqual(page.evaluate('D.bl_items[0].type'),'prelevement')
+        self.assertEqual(page.evaluate('D.stocks[0].qte'),8)
+
+    def test_material_rounding_margin_and_failed_delete(self):
+        page=self.open_site()
+        page.go_back()
+        page.evaluate("D.page='appro';pgAppro();modalMat('site')")
+        page.locator('#mat-des').fill('Enduit')
+        page.locator('#mat-qte').fill('1.5')
+        page.locator('#mat-pu').fill('60.01')
+        expect(page.locator('#mat-tot')).to_have_value('90.02')
+        page.evaluate("saveMat()")
+        page.locator('#bp-budget-check input').check()
+        page.evaluate("rejectTable='materiaux';saveMat()")
+        self.assertEqual(page.evaluate('D.materiaux.length'),0)
+        expect(page.locator('#mat-des')).to_have_value('Enduit')
+        page.evaluate("rejectTable='';Promise.all([saveMat(),saveMat()])")
+        self.assertEqual(page.evaluate('D.materiaux.length'),1)
+        self.assertEqual(page.evaluate('D.chantiers[0].marge'),-10.02)
+        expect(page.locator('#content')).to_contain_text('-10%')
+        page.evaluate("editMat(D.materiaux[0].id,'site')")
+        page.locator('#em-pu').fill('10')
+        page.evaluate("rejectTable='materiaux';saveMat(D.materiaux[0].id)")
+        self.assertEqual(page.evaluate('D.materiaux[0].total'),90.02)
+        page.evaluate("rejectTable='';saveMat(D.materiaux[0].id)")
+        self.assertEqual(page.evaluate('D.chantiers[0].marge'),65)
+        page.evaluate("rejectDelete=true;_execDeleteMat(D.materiaux[0].id,'site')")
+        self.assertEqual(page.evaluate('D.materiaux.length'),1)
+        page.evaluate("rejectDelete=false;_execDeleteMat(D.materiaux[0].id,'site')")
+        self.assertEqual(page.evaluate('D.chantiers[0].marge'),80)
+
     def test_planning_terrain_back(self):
         page=self.open_quote()
         errors=[]

@@ -1391,7 +1391,7 @@ function ctPageTerrain() {
       + '</div>'
       + '<input type="range" class="avancement-slider" min="0" max="100" value="'+av+'"'
         + ' style="width:100%" oninput="document.getElementById(\'ct-av-val\').textContent=this.value+\'%\'"'
-        + ' onchange="ctSaveAvancement(this.value)">'
+        + ' aria-label="Avancement du chantier" id="ct-av-slider" onchange="ctSaveAvancement(this.value)">'
       + (ch.reste_a_faire ? '<div style="font-size:12px;color:var(--warning);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">'+esc(ch.reste_a_faire)+'</div>' : '')
     + '</div>';
   }
@@ -1410,7 +1410,7 @@ function ctPageTerrain() {
     + '<span class="terrain-btn-ico">' + bpStudioIcon('box') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Prélever au dépôt</div>'
-      + '<div class="terrain-btn-sub">Sortir du stock pour ce chantier</div>'
+      + '<div class="terrain-btn-sub">Préparer un bon de prélèvement</div>'
     + '</div>'
   + '</button>';
 
@@ -1455,7 +1455,7 @@ function ctModalCommander(editId) {
   var isEdit = !!existing;
 
   var chOpts = (D.chantiers||[]).map(function(c){
-    return '<option value="' + c.id + '"' + (c.id === CT.chantierId?' selected':'') + '>' + c.nom + '</option>';
+    return '<option value="' + c.id + '"' + (c.id===(existing?.chantier_id||CT.chantierId)?' selected':'') + '>' + esc(c.nom) + '</option>';
   }).join('');
 
   var ex = existing || {};
@@ -1470,17 +1470,17 @@ function ctModalCommander(editId) {
   var exChId = ex.chantier_id || CT.chantierId;
 
   var body = '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Désignation *</label><input id="cmd-des" placeholder="Parpaings, ciment..." value="' + exDes + '"></div>'
-    + '<div class="form-group"><label>Réf. fournisseur</label><input id="cmd-ref" placeholder="SKU ou code" value="' + exRef + '"></div>'
+    + '<div class="form-group"><label>Désignation *</label><input id="cmd-des" placeholder="Parpaings, ciment..." value="' + esc(exDes) + '"></div>'
+    + '<div class="form-group"><label>Réf. fournisseur</label><input id="cmd-ref" placeholder="SKU ou code" value="' + esc(exRef) + '"></div>'
     + '</div>'
     + '<div class="form-row form-row-3">'
     + '<div class="form-group"><label>Qté *</label><input id="cmd-qte" type="number" min="0.01" step="any" placeholder="10" value="' + exQte + '"></div>'
     + '<div class="form-group"><label>Unité</label><select id="cmd-un"><option' + (exUn==='u'?' selected':'') + '>u</option><option' + (exUn==='m'?' selected':'') + '>m</option><option' + (exUn==='m²'?' selected':'') + '>m²</option><option' + (exUn==='m³'?' selected':'') + '>m³</option><option' + (exUn==='kg'?' selected':'') + '>kg</option><option' + (exUn==='t'?' selected':'') + '>t</option><option' + (exUn==='L'?' selected':'') + '>L</option></select></div>'
     + '<div class="form-group"><label>PU HT (€)</label><input id="cmd-pu" type="number" min="0" step="any" placeholder="0" value="' + exPU + '"></div>'
     + '</div>'
-    + '<div class="form-group"><label>Fournisseur</label><input id="cmd-fourn" placeholder="Leroy Merlin, Point P..." value="' + exFourn + '"></div>'
+    + '<div class="form-group"><label>Fournisseur</label><input id="cmd-fourn" placeholder="Leroy Merlin, Point P..." value="' + esc(exFourn) + '"></div>'
     + '<div class="form-group"><label>Chantier</label><select id="cmd-ch">' + chOpts + '</select></div>'
-    + '<div class="form-group"><label>Note</label><textarea id="cmd-note" placeholder="Précisions..." style="min-height:50px">' + exNote + '</textarea></div>'
+    + '<div class="form-group"><label>Note</label><textarea id="cmd-note" placeholder="Précisions..." style="min-height:50px">' + esc(exNote) + '</textarea></div>'
     + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">'
     + '<input type="checkbox" id="cmd-urgent"' + (exUrg?' checked':'') + ' style="width:18px;height:18px">'
     + '<label for="cmd-urgent" style="font-size:14px;cursor:pointer;margin:0">🔴 Urgent</label>'
@@ -1508,18 +1508,17 @@ function ctModalPrelever(editId) {
   var isEdit = !!existing;
   var ex = existing || {};
 
-  var stockOpts = '<option value="">-- Choisir --</option>'
-    + (D.materiaux||[]).filter(function(m){ return (+m.stock_actuel||0) > 0; }).map(function(m){
-      return '<option value="' + m.id + '">' + m.designation + ' (stock: ' + (+m.stock_actuel||0) + ' ' + (m.unite||'u') + ')</option>';
-    }).join('');
+  var stockOpts = '<option value="">Choisir un article</option>'
+    + (D.stocks||[]).filter(m=>+m.qte>0).map(m=>
+      '<option value="'+esc(m.id)+'">'+esc(m.libelle)+' ('+bpNumber(m.qte)+' '+esc(m.unite||'u')+')</option>').join('');
 
-  var body = '<div class="form-group"><label>Depuis le stock (optionnel)</label>'
-    + '<select id="prel-stock" onchange="ctFillFromStock(this.value)">' + stockOpts + '</select></div>'
+  var body = '<div class="form-group"><label>Recopier une référence du dépôt (facultatif)</label>'
+    + '<select id="prel-stock" onchange="ctFillFromStock(this.value)">' + stockOpts + '</select><p class="td-muted">Ce bon terrain ne débite pas le dépôt. Enregistrez la sortie dans Stocks.</p></div>'
     + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Désignation *</label><input id="prel-des" placeholder="Ciment, ferrailles..." value="' + (ex.designation||'') + '"></div>'
+    + '<div class="form-group"><label>Désignation *</label><input id="prel-des" placeholder="Ciment, ferrailles..." value="' + esc((ex.designation||'')) + '"></div>'
     + '<div class="form-group"><label>Chantier dest.</label><select id="prel-ch">'
     + (D.chantiers||[]).map(function(c){
-        return '<option value="' + c.id + '"' + (c.id===(ex.chantier_id||CT.chantierId)?' selected':'') + '>' + c.nom + '</option>';
+        return '<option value="' + c.id + '"' + (c.id===(ex.chantier_id||CT.chantierId)?' selected':'') + '>' + esc(c.nom) + '</option>';
       }).join('')
     + '</select></div></div>'
     + '<div class="form-row form-row-3">'
@@ -1527,7 +1526,7 @@ function ctModalPrelever(editId) {
     + '<div class="form-group"><label>Unité</label><select id="prel-un"><option' + ((ex.unite||'u')==='u'?' selected':'') + '>u</option><option' + ((ex.unite||'u')==='m'?' selected':'') + '>m</option><option' + ((ex.unite||'u')==='m²'?' selected':'') + '>m²</option><option' + ((ex.unite||'u')==='m³'?' selected':'') + '>m³</option><option' + ((ex.unite||'u')==='kg'?' selected':'') + '>kg</option><option' + ((ex.unite||'u')==='t'?' selected':'') + '>t</option><option' + ((ex.unite||'u')==='L'?' selected':'') + '>L</option></select></div>'
     + '<div class="form-group"><label>PU HT (€)</label><input id="prel-pu" type="number" min="0" step="any" placeholder="0" value="' + (ex.pu||'') + '"></div>'
     + '</div>'
-    + '<div class="form-group"><label>Note</label><textarea id="prel-note" placeholder="Précisions..." style="min-height:50px">' + (ex.commentaire||'') + '</textarea></div>'
+    + '<div class="form-group"><label>Note</label><textarea id="prel-note" placeholder="Précisions..." style="min-height:50px">' + esc((ex.commentaire||'')) + '</textarea></div>'
     + (isEdit && ex.photo
       ? '<div style="margin-bottom:10px"><label style="font-size:13px;color:var(--text-muted)">Photo existante</label>'
         + '<div style="display:flex;align-items:center;gap:8px;margin-top:4px">'
@@ -1548,18 +1547,35 @@ function ctFillFromStock(stockId) {
   if (!stockId) return;
   const s = D.stocks.find(x => x.id === stockId);
   if (!s) return;
-  const desig = $('ct-desig'); if (desig) desig.value = s.libelle;
-  const unite = $('ct-unite'); if (unite) unite.value = s.unite || '';
+  $('prel-des').value=s.libelle;
+  $('prel-pu').value=s.prix_achat??'';
+  const unit=$('prel-un'),name=s.unite||'u';
+  if(!Array.from(unit.options).some(o=>o.value===name))unit.add(new Option(name,name));
+  unit.value=name;
 }
 
 function ctCapturePhoto(input, containerId) {
   containerId = containerId || 'ct-photos-preview';
   if (!input.files || !input.files[0]) return;
   var file = input.files[0];
+  const revision=bpSessionRevision;
+  const current=()=>input.isConnected&&revision===bpSessionRevision&&$('modal-overlay').classList.contains('open');
+  const fail=()=>{
+    delete input.dataset.reading;input.value='';
+    if(current())toast('Photo illisible. Choisissez un JPEG, PNG ou WebP de 12 Mo maximum.','error');
+  };
+  if(input.dataset.reading)return;
+  if(CT.photosData?.length){input.value='';toast('Retirez la photo avant de la remplacer.','error');return;}
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>12*1024*1024)return fail();
+  input.dataset.reading='1';
   var reader = new FileReader();
+  reader.onerror=reader.onabort=fail;
   reader.onload = function(e) {
     var img = new Image();
+    img.onerror=fail;
     img.onload = function() {
+      if(!current())return;
+      delete input.dataset.reading;
       var MAX = 1024;
       var canvas = document.createElement('canvas');
       var ratio = Math.min(MAX/img.width, MAX/img.height, 1);
@@ -1606,11 +1622,11 @@ function ctPhotoWidget(inputId, previewId) {
   inputId   = inputId   || 'ct-photo-input';
   previewId = previewId || 'ct-photos-preview';
   return '<div class="form-group" style="margin-top:4px">'
-    + '<label style="font-size:13px;color:var(--text-muted);margin-bottom:6px;display:block">📷 Photos (optionnel)</label>'
+    + '<label style="font-size:13px;color:var(--text-muted);margin-bottom:6px;display:block">📷 Une photo (facultatif)</label>'
     + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
     + '<label for="' + inputId + '" class="photo-capture-btn" style="margin:0;padding:8px 14px;font-size:13px;white-space:nowrap">'
     + '<span>📷</span> Ajouter photo</label>'
-    + '<input type="file" id="' + inputId + '" accept="image/*" capture="environment" style="display:none" '
+    + '<input type="file" id="' + inputId + '" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none" '
     + 'onchange="ctCapturePhoto(this,\'' + previewId + '\')">'
     + '</div>'
     + '<div id="' + previewId + '" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px"></div>'
@@ -1620,7 +1636,10 @@ function ctPhotoWidget(inputId, previewId) {
 function ctViewPhotoB64(idx) {
   var b64 = (CT.photosData||[])[idx];
   if (!b64) return;
-  modal('📷 Photo', '<img src="' + b64 + '" style="width:100%;border-radius:8px;max-height:70vh;object-fit:contain">');
+  const img=$('modal-body').querySelector('[id^="cmd-photos"] img,[id^="prel-photos"] img,#ct-photos-note img');
+  if(!img)return;
+  const large=img.style.width==='64px';
+  Object.assign(img.style,{width:large?'100%':'64px',height:large?'auto':'64px',maxHeight:'55vh',objectFit:'contain'});
 }
 
 function ctViewPhotoUrl(value) {
@@ -1628,151 +1647,94 @@ function ctViewPhotoUrl(value) {
  modal('📷 Photo',bpPhotoMarkup(value,'width:100%;border-radius:8px;max-height:70vh;object-fit:contain',false),'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>');
 }
 
-async function ctSaveCommande(editId) {
-  var des   = ($('cmd-des')||{value:''}).value.trim();
-  if (!des) { toast('Désignation requise','error'); return; }
-  var ref   = ($('cmd-ref')||{value:''}).value.trim();
-  var qte   = parseFloat(($('cmd-qte')||{value:0}).value) || 0;
-  var un    = ($('cmd-un')||{value:'u'}).value;
-  var pu    = parseFloat(($('cmd-pu')||{value:0}).value) || 0;
-  var fourn = ($('cmd-fourn')||{value:''}).value.trim();
-  var chId  = ($('cmd-ch')||{value:CT.chantierId}).value || CT.chantierId;
-  var note  = ($('cmd-note')||{value:''}).value.trim();
-  var urgent= ($('cmd-urgent')||{}).checked || false;
-  var isEdit = !!(editId && editId !== '');
-
-  if (!qte || qte <= 0) { toast('Quantité invalide','error'); return; }
-
-  var photoUrl = null;
-  var newPhotos = (CT.photosData || []).filter(Boolean);
-  if (isEdit) {
-    var existing = (D.bl_items||[]).find(function(b){ return b.id === editId; });
-    if (existing) photoUrl = CT._removeExistingPhoto ? null : (existing.photo || null);
-  } else {
-    // Vérif budget seulement à la création
-    var ch = D.chantiers.find(function(c){ return c.id === chId; });
-    if (ch && ch.budget_mat) ctCheckBudgetAlert(chId, pu * qte);
-  }
-  if (newPhotos.length > 0) {
-    var uploaded = await uploadPhotoToStorage(newPhotos[0], editId || uid());
-    photoUrl = uploaded || newPhotos[0];
-  }
-  CT._removeExistingPhoto = false;
-
-  if (isEdit) {
-    var item = (D.bl_items||[]).find(function(b){ return b.id === editId; });
-    if (!item) { toast('Commande introuvable','error'); return; }
-    Object.assign(item, {
-      designation: des, reference: ref, qte: qte, unite: un,
-      pu: pu, fournisseur: fourn, chantier_id: chId,
-      commentaire: note, urgent: urgent,
-      photo: photoUrl !== undefined ? photoUrl : item.photo
-    });
-    try {
-      await SB.from('bl_items').update({
-        designation: item.designation, reference: item.reference,
-        qte: item.qte, unite: item.unite, pu: item.pu,
-        fournisseur: item.fournisseur, chantier_id: item.chantier_id,
-        commentaire: item.commentaire, urgent: item.urgent, photo: item.photo || null
-      }).eq('id', editId).eq('user_id', bpWorkspaceOwner());
-    } catch(e) { toast('Erreur mise à jour','error'); return; }
-    closeModal(); CT.photosData = [];
-    toast('Commande mise à jour !'); ctPageBL();
-  } else {
-    var itemId = uid();
-    var newItem = {
-      id: itemId, user_id: bpWorkspaceOwner(), chantier_id: chId, type: 'commande', date: today(),
-      designation: des, reference: ref, qte: qte, unite: un, pu: pu,
-      fournisseur: fourn, commentaire: note, urgent: urgent,
-      photo: photoUrl, statut: 'Commandé', livre: false, created_by: USER.email || USER.id
-    };
-    if (!D.bl_items) D.bl_items = [];
-    D.bl_items.unshift(newItem);
-    var saved = await insert('bl_items', {
-      id: newItem.id, chantier_id: newItem.chantier_id, type: newItem.type,
-      date: newItem.date, designation: newItem.designation, reference: newItem.reference,
-      qte: newItem.qte, unite: newItem.unite, pu: newItem.pu, fournisseur: newItem.fournisseur,
-      commentaire: newItem.commentaire, urgent: newItem.urgent, photo: newItem.photo,
-      statut: newItem.statut, livre: newItem.livre, created_by: newItem.created_by
-    });
-    if (saved) D.bl_items[0] = saved;
-    closeModal(); CT.photosData = [];
-    toast('Commande enregistrée !'); ctGo('terrain');
+// Le formulaire reste ouvert tant que le serveur n'a pas confirmé la ligne.
+const bpFieldPending=new Set();
+async function bpUpdateRow(table,id,patch,expected={}){
+  if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return null;}
+  const revision=bpSessionRevision,owner=bpWorkspaceOwner();
+  try{
+    let query=SB.from(table).update(patch).eq('id',id).eq('user_id',owner);
+    for(const [key,value] of Object.entries(expected)){
+      query=value==null?query.is(key,null):query.eq(key,value);
+    }
+    const result=await query.select().maybeSingle();
+    if(revision!==bpSessionRevision||owner!==bpWorkspaceOwner())return null;
+    if(result.error||!result.data||result.data.id!==id)throw Error();
+    return result.data;
+  }catch{
+    if(revision===bpSessionRevision)toast('Modification non confirmée. Actualisez les données avant de réessayer.','error');
+    return null;
   }
 }
-
-async function ctSavePrelevement(editId) {
-  var des  = ($('prel-des')||{value:''}).value.trim();
-  if (!des) { toast('Désignation requise','error'); return; }
-  var qte  = parseFloat(($('prel-qte')||{value:0}).value) || 0;
-  if (!qte || qte <= 0) { toast('Quantité invalide','error'); return; }
-  var un   = ($('prel-un')||{value:'u'}).value;
-  var pu   = parseFloat(($('prel-pu')||{value:0}).value) || 0;
-  var chId = ($('prel-ch')||{value:CT.chantierId}).value || CT.chantierId;
-  var note = ($('prel-note')||{value:''}).value.trim();
-  var stockId = ($('prel-stock')||{value:''}).value;
-  var isEdit = !!(editId && editId !== '');
-
-  var photoUrl = null;
-  var newPhotos = (CT.photosData || []).filter(Boolean);
-  if (isEdit) {
-    var existing = (D.bl_items||[]).find(function(b){ return b.id === editId; });
-    if (existing) photoUrl = CT._removeExistingPhoto ? null : (existing.photo || null);
-  } else {
-    // Déduire du stock seulement à la création
-    if (stockId) {
-      var mat = (D.materiaux||[]).find(function(m){ return m.id === stockId; });
-      if (mat) {
-        mat.stock_actuel = Math.max(0, (+mat.stock_actuel||0) - qte);
-        try { await SB.from('materiaux').update({ stock_actuel: mat.stock_actuel }).eq('id', stockId).eq('user_id', bpWorkspaceOwner()); }
-        catch(e) { console.warn('stock update:', e); }
+async function bpSaveField(type,editId,patch,inputId,defaults={},photo=true){
+  const field=$(inputId),old=editId?D.bl_items?.find(b=>b.id===editId&&b.type===type):null;
+  if(!field||bpFieldPending.has(field))return;
+  if(!bpCanWriteWorkspace()||(editId&&!old)){toast('Élément indisponible ou modification non autorisée.','error');return;}
+  const site=patch.chantier_id||old?.chantier_id||CT.chantierId;
+  if(!D.chantiers.some(c=>c.id===site)){toast('Sélectionnez un chantier.','error');return;}
+  const revision=bpSessionRevision,owner=bpWorkspaceOwner();
+  const current=()=>revision===bpSessionRevision&&owner===bpWorkspaceOwner();
+  if(photo&&$('modal-body').querySelector('[data-reading]')){toast('Préparation de la photo en cours.','error');return;}
+  bpFieldPending.add(field);
+  const submit=$('modal-body').querySelector('.modal-footer .btn-primary');
+  if(submit)submit.disabled=true;
+  try{
+    if(photo){
+      if(CT._removeExistingPhoto)patch.photo=null;
+      if(CT.photosData?.[0]){
+        // Une nouvelle clé préserve la photo précédente en cas d'échec de la ligne.
+        patch.photo=await bpPersistPhoto(CT.photosData[0],uid());
+        if(!current())return;
+        if(!patch.photo){toast('Impossible de joindre cette photo.','error');return;}
       }
     }
-  }
-  if (newPhotos.length > 0) {
-    var uploaded = await uploadPhotoToStorage(newPhotos[0], editId || uid());
-    photoUrl = uploaded || newPhotos[0];
-  }
-  CT._removeExistingPhoto = false;
-
-  if (isEdit) {
-    var item = (D.bl_items||[]).find(function(b){ return b.id === editId; });
-    if (!item) { toast('Prélèvement introuvable','error'); return; }
-    Object.assign(item, {
-      designation: des, qte: qte, unite: un, pu: pu,
-      chantier_id: chId, commentaire: note,
-      photo: photoUrl !== undefined ? photoUrl : item.photo
-    });
-    try {
-      await SB.from('bl_items').update({
-        designation: item.designation, qte: item.qte, unite: item.unite, pu: item.pu,
-        chantier_id: item.chantier_id, commentaire: item.commentaire, photo: item.photo || null
-      }).eq('id', editId).eq('user_id', bpWorkspaceOwner());
-    } catch(e) { toast('Erreur mise à jour','error'); return; }
-    closeModal(); CT.photosData = [];
-    toast('Prélèvement mis à jour !'); ctPageBL();
-  } else {
-    var itemId = uid();
-    var newItem = {
-      id: itemId, user_id: bpWorkspaceOwner(), chantier_id: chId, type: 'prelevement', date: today(),
-      designation: des, qte: qte, unite: un, pu: pu, commentaire: note,
-      photo: photoUrl, statut: 'Prélevé', created_by: USER.email || USER.id
-    };
-    if (!D.bl_items) D.bl_items = [];
-    D.bl_items.unshift(newItem);
-    var saved = await insert('bl_items', {
-      id: newItem.id, chantier_id: newItem.chantier_id, type: newItem.type,
-      date: newItem.date, designation: newItem.designation, qte: newItem.qte,
-      unite: newItem.unite, pu: newItem.pu, commentaire: newItem.commentaire,
-      photo: newItem.photo, statut: newItem.statut, created_by: newItem.created_by
-    });
-    if (saved) D.bl_items[0] = saved;
-    closeModal(); CT.photosData = [];
-    toast('Prélèvement enregistré !'); ctGo('terrain');
+    if(!current())return;
+    const saved=editId?await bpUpdateRow('bl_items',editId,patch,{type}):
+      await insert('bl_items',{id:field.dataset.recordId ||= uid(),type,chantier_id:site,
+        date:today(),created_by:USER.email||USER.id,...defaults,...patch});
+    if(!saved||!current())return;
+    bpMergeRow(D.bl_items ||= [],saved);
+    if(!field.isConnected)return;
+    if(photo){CT.photosData=[];CT._removeExistingPhoto=false;}
+    closeModal();
+    if(!saved._offline)toast('Enregistrement confirmé.');
+    if(document.body.classList.contains('ct-mode')){
+      CT.chantierId=site;
+      ctGo(({note:'notes',doc:'docs',rdv:'rdv',commande:'bl',prelevement:'bl'})[type]);
+    }
+  }finally{
+    bpFieldPending.delete(field);
+    if(submit)submit.disabled=false;
   }
 }
+function ctSaveNote(editId){
+  const text=$('ct-note').value.trim();
+  if(!text){toast('Saisissez une observation.','error');return;}
+  return bpSaveField('note',editId,{designation:'['+$('ct-note-cat').value+'] '+text,
+    urgent:$('ct-urgent').checked},'ct-note',{statut:'Note',qte:0,unite:''});
+}
+function bpSupplyLine(prefix){
+  const designation=$(prefix+'-des').value.trim(),qte=Number($(prefix+'-qte').value);
+  const price=$(prefix+'-pu'),pu=Number(price.value);
+  const chantier_id=$(prefix+'-ch').value;
+  if(!designation||!D.chantiers.some(c=>c.id===chantier_id)||!Number.isFinite(qte)||qte<=0||
+     price.validity.badInput||!Number.isFinite(pu)||pu<0||!Number.isSafeInteger(bpProductCents(qte,pu))){
+    toast('Vérifiez le chantier, la désignation, la quantité et le prix.','error');return null;
+  }
+  return {designation,chantier_id,qte,pu,unite:$(prefix+'-un').value,commentaire:$(prefix+'-note').value.trim()};
+}
+function ctSaveCommande(editId){
+  const line=bpSupplyLine('cmd');
+  if(!line||!bpBudgetConfirmed(line.chantier_id,bpProductCents(line.qte,line.pu),'commande',editId))return;
+  return bpSaveField('commande',editId,{...line,reference:$('cmd-ref').value.trim(),
+    fournisseur:$('cmd-fourn').value.trim(),urgent:$('cmd-urgent').checked},'cmd-des',{statut:'Commandé',livre:false});
+}
+function ctSavePrelevement(editId){
+  const line=bpSupplyLine('prel');
+  if(!line)return;
+  return bpSaveField('prelevement',editId,line,'prel-des',{statut:'Prélevé'});
+}
 
-// ══════════════════════════════════════════════════════════════════
 // MODAL NOTES
 // ══════════════════════════════════════════════════════════════════
 function ctModalNote(editId) {
@@ -1834,26 +1796,27 @@ function ctModalRdv(editId) {
   var exDate = ex.date || today();
   var exHeure = '', exLieu = '', exParts = '', exNotes = '';
   if (isEdit && ex.commentaire) {
-    var parts = ex.commentaire.split(' | ');
-    exHeure = (parts[0]||'').replace('⏰ ','');
-    exLieu  = (parts[1]||'').replace('📍 ','');
-    exParts = (parts[2]||'').replace('👥 ','');
-    exNotes = (parts[3]||'').replace('📝 ','');
+    for(const part of ex.commentaire.split(/ \| (?=⏰ |📍 |👥 |📝 )/)){
+      if(part.startsWith('⏰ '))exHeure=part.slice('⏰ '.length);
+      else if(part.startsWith('📍 '))exLieu=part.slice('📍 '.length);
+      else if(part.startsWith('👥 '))exParts=part.slice('👥 '.length);
+      else exNotes=part.replace(/^📝 /,'');
+    }
   }
 
   var chOpts = (D.chantiers||[]).map(function(c){
-    return '<option value="' + c.id + '"' + (c.id===(ex.chantier_id||CT.chantierId)?' selected':'') + '>' + c.nom + '</option>';
+    return '<option value="' + c.id + '"' + (c.id===(ex.chantier_id||CT.chantierId)?' selected':'') + '>' + esc(c.nom) + '</option>';
   }).join('');
 
-  var body = '<div class="form-group"><label>Titre *</label><input id="rdv-titre" placeholder="Réunion de chantier, visite architecte..." value="' + exTitre + '"></div>'
+  var body = '<div class="form-group"><label>Titre *</label><input id="rdv-titre" placeholder="Réunion de chantier, visite architecte..." value="' + esc(exTitre) + '"></div>'
     + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Date *</label><input id="rdv-date" type="date" value="' + exDate + '"></div>'
-    + '<div class="form-group"><label>Heure</label><input id="rdv-heure" type="time" value="' + exHeure + '"></div>'
+    + '<div class="form-group"><label>Date *</label><input id="rdv-date" type="date" value="' + esc(exDate) + '"></div>'
+    + '<div class="form-group"><label>Heure</label><input id="rdv-heure" type="time" value="' + esc(exHeure) + '"></div>'
     + '</div>'
-    + '<div class="form-group"><label>Lieu</label><input id="rdv-lieu" placeholder="Sur site, bureau, salle de réunion..." value="' + exLieu + '"></div>'
+    + '<div class="form-group"><label>Lieu</label><input id="rdv-lieu" placeholder="Sur site, bureau, salle de réunion..." value="' + esc(exLieu) + '"></div>'
     + '<div class="form-group"><label>Chantier</label><select id="rdv-ch">' + chOpts + '</select></div>'
-    + '<div class="form-group"><label>Participants</label><input id="rdv-parts" placeholder="Architecte, client, MO..." value="' + exParts + '"></div>'
-    + '<div class="form-group"><label>Notes</label><textarea id="rdv-notes" placeholder="Ordre du jour, points à aborder..." style="min-height:60px">' + exNotes + '</textarea></div>';
+    + '<div class="form-group"><label>Participants</label><input id="rdv-parts" placeholder="Architecte, client, MO..." value="' + esc(exParts) + '"></div>'
+    + '<div class="form-group"><label>Notes</label><textarea id="rdv-notes" placeholder="Ordre du jour, points à aborder..." style="min-height:60px">' + esc(exNotes) + '</textarea></div>';
 
   modal(isEdit ? '✏️ Modifier le RDV' : '📅 Planifier un RDV', body,
     '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
@@ -1880,40 +1843,10 @@ async function ctSaveRdv(editId) {
     notes ? '📝 ' + notes : ''
   ].filter(Boolean).join(' | ');
 
-  if (isEdit) {
-    var item = (D.bl_items||[]).find(function(b){ return b.id === editId; });
-    if (!item) { toast('RDV introuvable','error'); return; }
-    Object.assign(item, { designation: titre, date: date, chantier_id: chId, commentaire: commentaire });
-    try {
-      await SB.from('bl_items').update({
-        designation: item.designation, date: item.date,
-        chantier_id: item.chantier_id, commentaire: item.commentaire
-      }).eq('id', editId).eq('user_id', bpWorkspaceOwner());
-    } catch(e) { toast('Erreur mise à jour','error'); return; }
-    closeModal();
-    toast('RDV mis à jour !'); ctPageRdv();
-  } else {
-    var itemId = uid();
-    var newItem = {
-      id: itemId, user_id: bpWorkspaceOwner(), chantier_id: chId,
-      type: 'rdv', date: date, designation: titre,
-      commentaire: commentaire, statut: 'RDV', created_by: USER.email || USER.id
-    };
-    if (!D.bl_items) D.bl_items = [];
-    D.bl_items.unshift(newItem);
-    var saved = await insert('bl_items', {
-      id: newItem.id, chantier_id: newItem.chantier_id, type: newItem.type,
-      date: newItem.date, designation: newItem.designation,
-      commentaire: newItem.commentaire, statut: newItem.statut,
-      created_by: newItem.created_by
-    });
-    if (saved) D.bl_items[0] = saved;
-    closeModal();
-    toast('RDV créé !'); ctGo('terrain');
-  }
+  if(!$('rdv-date').value){toast('Date obligatoire.','error');return;}
+  return bpSaveField('rdv',editId,{designation:titre,date,chantier_id:chId,commentaire},'rdv-titre',{statut:'RDV'},false);
 }
 
-// ══════════════════════════════════════════════════════════════════
 // PAGE BL — Bons de livraison fournisseurs
 // ══════════════════════════════════════════════════════════════════
 function ctPageBL() {
@@ -1971,11 +1904,11 @@ function ctBLCard(b, showActions) {
   card += '<div style="flex:1;min-width:0">';
   card += '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">';
   card += '<span style="font-size:18px">' + icon + '</span>';
-  card += '<span style="font-weight:700;font-size:14px">' + (b.designation||'—') + '</span>';
+  card += '<span style="font-weight:700;font-size:14px">' + esc((b.designation||'—')) + '</span>';
   if (b.urgent) card += '<span class="badge badge-red" style="font-size:10px">🔴 URGENT</span>';
   card += '</div>';
-  if (b.commentaire) card += '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">' + b.commentaire + '</div>';
-  if (b.qte) card += '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">Qté: <strong>' + b.qte + ' ' + (b.unite||'u') + '</strong>' + (b.pu ? ' · PU: ' + eur(b.pu) : '') + '</div>';
+  if (b.commentaire) card += '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">' + esc(b.commentaire) + '</div>';
+  if (b.qte) card += '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">Qté: <strong>' + b.qte + ' ' + esc((b.unite||'u')) + '</strong>' + (b.pu ? ' · PU: ' + eur(b.pu) : '') + '</div>';
   if (b.photo) card += bpPhotoMarkup(b.photo,'width:56px;height:56px;object-fit:cover;border-radius:6px;margin-top:6px;cursor:pointer');
   card += '<div style="font-size:11px;color:var(--text-muted);margin-top:4px">' + fdate(b.date||today()) + '</div>';
   card += '</div>';
@@ -1995,23 +1928,19 @@ function ctBLCard(b, showActions) {
 }
 
 async function ctToggleLivre(itemId) {
-  const item = (D.bl_items||[]).find(b => b.id === itemId);
-  if (!item) return;
-  item.statut = item.statut === 'Livré' ? 'En attente' : 'Livré';
-  try { await SB.from('bl_items').update({ statut: item.statut }).eq('id', itemId).eq('user_id', bpWorkspaceOwner()); }
-  catch(e) { toast('Erreur mise à jour livraison', 'error'); }
-  toast(item.statut === 'Livré' ? '✅ Marqué livré' : 'Remis en attente');
-  ctPageBL();
+  const item=D.bl_items?.find(b=>b.id===itemId&&b.type==='commande');
+  if(!item||bpFieldPending.has(itemId))return;
+  const livre=!(item.livre||item.statut==='Livré');
+  bpFieldPending.add(itemId);
+  try{
+    const saved=await bpUpdateRow('bl_items',itemId,{livre,statut:livre?'Livré':'En attente'},{statut:item.statut});
+    if(!saved)return;
+    bpMergeRow(D.bl_items,saved);
+    toast(livre?'Livraison confirmée':'Remis en attente');
+    if(CT.page==='bl')ctPageBL();
+  }finally{bpFieldPending.delete(itemId);}
 }
-
-async function ctDeleteBLItem(itemId) {
-  ctDeleteBLItemSafe(itemId); return;
-  // below kept for safety
-  D.bl_items = (D.bl_items||[]).filter(b => b.id !== itemId);
-  await del('bl_items', itemId);
-  toast('Supprimé', 'error');
-  ctPageBL();
-}
+function ctDeleteBLItem(itemId){ctDeleteBLItemSafe(itemId);}
 
 function ctViewPhoto(itemId) {
  const item=(D.bl_items||[]).find(b=>b.id===itemId);
@@ -2201,17 +2130,17 @@ function ctPageDocs() {
       var notes = '';
       if (d.commentaire) {
         var um = d.commentaire.match(/^URL:(.+?)(\n|$)/);
-        if (um) url = um[1];
+        if (um) {try{const link=new URL(um[1]);if(link.protocol==='https:')url=link.href;}catch{}}
         notes = d.commentaire.replace(/^URL:[^\n]*\n?/,'').trim();
       }
       return '<div class="ct-card" style="margin-bottom:10px">'
         + '<div style="display:flex;align-items:flex-start;gap:10px">'
           + '<div style="font-size:24px;flex-shrink:0">' + icon + '</div>'
           + '<div style="flex:1;min-width:0">'
-            + '<div style="font-weight:700;font-size:14px">' + (d.designation||'—') + '</div>'
-            + '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">' + (d.statut||'') + (d.date ? ' · ' + d.date : '') + '</div>'
-            + (url ? '<a href="' + url + '" target="_blank" style="font-size:12px;color:var(--accent);display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🔗 ' + url + '</a>' : '')
-            + (notes ? '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;font-style:italic">' + notes + '</div>' : '')
+            + '<div style="font-weight:700;font-size:14px">' + esc((d.designation||'—')) + '</div>'
+            + '<div style="font-size:12px;color:var(--text-muted);margin-top:2px">' + esc((d.statut||'')) + (d.date ? ' · ' + d.date : '') + '</div>'
+            + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:var(--accent);display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🔗 ' + esc(url) + '</a>' : '')
+            + (notes ? '<div style="font-size:12px;color:var(--text-muted);margin-top:4px;font-style:italic">' + esc(notes) + '</div>' : '')
           + '</div>'
           + '<div style="display:flex;gap:4px;flex-shrink:0">'
             + '<button class="btn btn-ghost btn-sm" onclick="ctModalAddDoc(\'' + d.id + '\')" title="Modifier">✏️</button>'
@@ -2255,13 +2184,13 @@ function ctModalAddDoc(editDocId) {
       + '<div class="form-group"><label>Type</label><select id="ct-doc-type" style="font-size:14px">'
         + docTypes.map(function(t){ return '<option' + (t===exType?' selected':'') + '>' + t + '</option>'; }).join('')
       + '</select></div>'
-      + '<div class="form-group"><label>Date</label><input id="ct-doc-date" type="date" value="' + exDate + '"></div>'
+      + '<div class="form-group"><label>Date</label><input id="ct-doc-date" type="date" value="' + esc(exDate) + '"></div>'
     + '</div>'
     + '<div class="form-group"><label>Lien URL (Google Drive, Dropbox...)</label>'
     + '<input id="ct-doc-url" type="url" placeholder="https://..." style="font-size:14px" value="' + exUrl.replace(/"/g,'&quot;') + '">'
     + '</div>'
     + '<div class="form-group"><label>Notes</label>'
-    + '<textarea id="ct-doc-notes" placeholder="..." style="min-height:50px">' + exNotes + '</textarea>'
+    + '<textarea id="ct-doc-notes" placeholder="..." style="min-height:50px">' + esc(exNotes) + '</textarea>'
     + '</div>';
 
   modal(isEdit ? '✏️ Modifier le document' : '📎 Ajouter un document', body,
@@ -2279,49 +2208,17 @@ async function ctSaveDoc(editDocId) {
   var url  = ($('ct-doc-url')||{value:''}).value.trim();
   var notes= ($('ct-doc-notes')||{value:''}).value.trim();
   var commentaire = (url ? 'URL:' + url : '') + (notes ? '\n' + notes : '');
-  var isEdit = !!(editDocId && editDocId !== '');
-
-  if (isEdit) {
-    var item = (D.bl_items||[]).find(function(d){ return d.id === editDocId; });
-    if (!item) { toast('Document introuvable','error'); return; }
-    Object.assign(item, { designation: nom, statut: type, date: date, commentaire: commentaire });
-    try {
-      await SB.from('bl_items').update({
-        designation: nom, statut: type, date: date, commentaire: commentaire
-      }).eq('id', editDocId).eq('user_id', bpWorkspaceOwner());
-    } catch(e) { toast('Erreur mise à jour','error'); return; }
-    closeModal(); toast('Document mis à jour !'); ctPageDocs();
-  } else {
-    var docId = uid();
-    var newItem = {
-      id: docId, user_id: bpWorkspaceOwner(), chantier_id: CT.chantierId,
-      type: 'doc', date: date, designation: nom, statut: type,
-      commentaire: commentaire, qte: 0, unite: '', urgent: false,
-      created_by: USER.email || USER.id
-    };
-    if (!D.bl_items) D.bl_items = [];
-    D.bl_items.unshift(newItem);
-    var saved = await insert('bl_items', {
-      id: newItem.id, chantier_id: newItem.chantier_id, type: newItem.type,
-      date: newItem.date, designation: newItem.designation, statut: newItem.statut,
-      commentaire: newItem.commentaire, qte: newItem.qte, unite: newItem.unite,
-      urgent: newItem.urgent, created_by: newItem.created_by
-    });
-    if (saved) D.bl_items[0] = saved;
-    closeModal(); toast('Document ajouté !'); ctPageDocs();
+  if(!date){toast('Date obligatoire.','error');return;}
+  if(url){
+    try{if(new URL(url).protocol!=='https:')throw Error();}
+    catch{toast('Indiquez un lien HTTPS valide.','error');return;}
   }
+  return bpSaveField('doc',editDocId,{designation:nom,statut:type,date,commentaire},'ct-doc-nom',
+    {qte:0,unite:'',urgent:false},false);
 }
 
-async function ctDeleteDoc(docId) {
-  ctDeleteDocSafe(docId); return;
-  // below kept for safety
-  D.ct_docs = (D.ct_docs||[]).filter(d => d.id !== docId);
-  await del('bl_items', docId);
-  toast('Supprimé', 'error');
-  ctPageDocs();
-}
+function ctDeleteDoc(docId){ctDeleteDocSafe(docId);}
 
-// ══════════════════════════════════════════════════════════════════
 // CHARGEMENT DES BL ITEMS AU BOOT
 // ══════════════════════════════════════════════════════════════════
 async function loadBLItems() {
@@ -3052,6 +2949,7 @@ async function loadAll(){
     if(!fr.error)D.factures=fr.data||[];
     if(!fclr.error)D.factures_client=fclr.data||[];
     if(!str.error)D.stocks=str.data||[];
+    D._materialsUnavailable=!!mr.error;
     if(!mr.error)D.materiaux=mr.data||[];
     if(!cpr.error)D.conducteur_pins=cpr.data||[];
     if(!docr.error)D.ct_docs=docr.data||[];
@@ -3284,16 +3182,19 @@ async function insert(table, row) {
     return data;
   } catch(e) { hideSync(); toast('Erreur réseau : ' + e.message, 'error'); return null; }
 }
-async function del(table, id) {
+async function del(table,id){
   if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return false;}
-  if (!USER || !USER.id) { toast('Session expirée — reconnectez-vous', 'error'); return; }
+  const revision=bpSessionRevision,owner=bpWorkspaceOwner();
   showSync();
-  try {
-    // Double guard : .eq('user_id', USER.id) en plus du RLS
-    const {error} = await SB.from(table).delete().eq('id', id).eq('user_id', bpWorkspaceOwner());
-    hideSync();
-    if (error) { toast('Erreur de suppression : ' + error.message, 'error'); }
-  } catch(e) { hideSync(); toast('Erreur réseau : ' + e.message, 'error'); }
+  try{
+    const {data,error}=await SB.from(table).delete().eq('id',id).eq('user_id',owner).select('id').maybeSingle();
+    if(revision!==bpSessionRevision||owner!==bpWorkspaceOwner())return false;
+    if(error||data?.id!==id)throw Error();
+    return true;
+  }catch{
+    if(revision===bpSessionRevision)toast('Suppression non confirmée. Actualisez les données.','error');
+    return false;
+  }finally{hideSync();}
 }
 async function upsert(table, row) {
   if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return false;}
@@ -3311,7 +3212,20 @@ async function upsert(table, row) {
   } catch(e) { hideSync(); toast('Erreur réseau : '+e.message, 'error'); return false; }
 }
 
-async function recalcChantier(cid){const c=D.chantiers.find(x=>x.id===cid);if(!c)return;const mats=D.materiaux.filter(m=>m.chantier_id===cid);c.cout_mat=mats.reduce((a,m)=>a+(+m.total||0),0);c.marge=bpSiteMargin(c);try{await SB.from('chantiers').update({cout_mat:c.cout_mat,marge:c.marge}).eq('id',cid).eq('user_id',bpWorkspaceOwner());}catch(e){toast('Erreur sync marge : '+e.message,'error');}}
+async function recalcChantier(cid){
+  if(D._materialsUnavailable){toast('Matériaux incomplets. Actualisez le chantier.','error');return false;}
+  const site=D.chantiers.find(c=>c.id===cid);
+  if(!site||!_isOnline)return false;
+  const cout_mat=bpMaterialCents(cid)/100;
+  const marge=bpSiteMargin({...site,cout_mat});
+  const result=await bpUpdateRow('chantiers',cid,{cout_mat,marge},{cout_mat:site.cout_mat});
+  if(!result){
+    if(D.chantiers.includes(site))toast('Matériau traité. Synchronisation de la marge non confirmée. Actualisez le chantier.','error');
+    return false;
+  }
+  bpMergeRow(D.chantiers,result);
+  return true;
+}
 
 // ── ONBOARDING ────────────────────────────────────
 function obRenderMetrics(){const el=$('ob-metrics-list');if(!el)return;el.innerHTML=OB.metrics.map((m,i)=>`<div class="metric-row"><div class="form-group" style="margin:0"><label>Métrique ${i+1}</label><input placeholder="Ex: Sol m², Nb prises..." value="${m.label}" oninput="OB.metrics[${i}].label=this.value"></div><div class="form-group" style="margin:0"><label>Unité</label><input placeholder="m², h..." value="${m.unit}" oninput="OB.metrics[${i}].unit=this.value"></div><div style="align-self:flex-end;padding-bottom:2px"><button class="btn btn-ghost btn-sm" onclick="OB.metrics.splice(${i},1);obRenderMetrics()" style="color:var(--danger);padding:6px">×</button></div></div>`).join('');}
@@ -3770,9 +3684,9 @@ async function delChantier(id){
     icon: '🏗️',
     warning: warnMats || 'Cette action est irréversible.',
     onConfirm: async function() {
+      if(!await del('chantiers', id))return;
       D.chantiers = D.chantiers.filter(function(c){ return c.id !== id; });
       D.materiaux = D.materiaux.filter(function(m){ return m.chantier_id !== id; });
-      await del('chantiers', id);
       toast('Chantier supprimé','error');
       pgChantiers();
     }
@@ -4422,44 +4336,84 @@ function pgAppro(){
   $('t-pri').style.display='inline-flex';$('t-pri').textContent='+ Ajouter matériau';$('t-pri').onclick=()=>modalMat();
   const selId=$('appro-sel')?.value||D.chantiers[0].id;
   const ch=D.chantiers.find(c=>c.id===selId),mats=D.materiaux.filter(m=>m.chantier_id===selId);
-  const tot=mats.reduce((a,m)=>a+(+m.total||0),0),dv=+ch?.devis||0,mg=dv-tot,mr=dv>0?Math.round(mg/dv*100):0;
+  const tot=bpMaterialCents(selId)/100,dv=bpSiteBase(ch),mg=bpSiteMargin({...ch,cout_mat:tot});
+  const mr=dv>0?Math.round(mg/dv*100):null;
   const budgetMat=+ch?.budget_mat||0;
-  const budgetW=budgetMat>0?Math.min(100,Math.round(tot/budgetMat*100)):0;
-  const budgetCls=budgetW>=100?'red':budgetW>=80?'orange':'green';
+  const budgetW=budgetMat>0?Math.floor(tot/budgetMat*100):0;
+  const budgetCls=tot>budgetMat?'red':budgetW>=80?'orange':'green';
   const alerteBudget=budgetMat>0&&budgetW>=80;
-  const tbody=mats.length?mats.map(m=>`<tr><td class="td-mono" style="font-size:11px">${esc(m.ref||'—')}</td><td><strong>${esc(m.designation)}</strong><br><span class="td-muted text-sm">${m.source||'Externe'}</span></td><td class="td-mono">${bpNumber(m.qte)} ${esc(m.unite)}</td><td class="td-mono">${eur(m.prix_u)}</td><td class="td-mono">${eur(m.total)}</td><td>${statB(m.statut)}</td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="editMat('${m.id}','${selId}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="deleteMat('${m.id}','${selId}')">🗑️</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Aucun matériau</div></div></td></tr>`;
-  setContent(`<div class="page-header"><div class="flex items-center gap-3"><div class="page-title">Approvisionnement</div><select id="appro-sel" onchange="pgAppro()" style="width:auto;min-width:220px;font-weight:600">${D.chantiers.map(c=>`<option value="${esc(c.id)}"${c.id===selId?' selected':''}>${esc(c.nom)} — ${esc(c.client)}</option>`).join('')}</select></div></div>${bpPreparationSummary(ch)}${alerteBudget?`<div class="alert ${budgetW>=100?'alert-danger':'alert-warning'}" style="margin-bottom:16px"><span>${budgetW>=100?'🚨':'⚠️'}</span><div><strong>${budgetW>=100?'Budget matériaux DÉPASSÉ !':'Attention — Budget matériaux à '+budgetW+'%'}</strong><br>Enregistré : ${eur(tot)} / Budget : ${eur(budgetMat)} — Reste : ${eur(Math.max(0,budgetMat-tot))}</div></div>`:''}<div class="kpi-grid" style="grid-template-columns:repeat(${budgetMat>0?5:4},1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Devis TTC</div><div class="kpi-value" style="font-size:18px">${eur(dv)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coût matériaux</div><div class="kpi-value" style="font-size:18px">${eur(tot)}</div></div>${budgetMat>0?`<div class="kpi-card ${budgetCls}"><div class="kpi-label">Budget mat. enregistré</div><div class="kpi-value" style="font-size:18px">${budgetW}%</div><div class="kpi-sub">${eur(tot)} / ${eur(budgetMat)}</div></div>`:''}<div class="kpi-card ${mg>=0?'green':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:18px;color:${mg>=0?'var(--success)':'var(--danger)'}">${eur(mg)}</div></div><div class="kpi-card ${mr>=20?'green':mr>=10?'orange':'red'}"><div class="kpi-label">Taux marge</div><div class="kpi-value" style="font-size:24px">${mr>0?mr:0}%</div></div></div><div class="card" style="padding:0"><div class="flex items-center justify-between" style="padding:14px 20px;border-bottom:1px solid var(--border)"><div class="card-title" style="margin:0">Matériaux (${mats.length})</div><div class="flex gap-2">${mats.length?`<button class="btn btn-secondary btn-sm" onclick="printBon('${selId}')">🖨️ Bon</button><button class="btn btn-secondary btn-sm" onclick="printFiche('${selId}')">💰 Fiche</button>`:''}<button class="btn btn-primary btn-sm" onclick="modalMat('${selId}')">+ Ajouter</button></div></div><div class="table-wrapper" style="border:none"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Quantité</th><th>Prix Unit.</th><th>Total</th><th>Statut</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
+  const tbody=mats.length?mats.map(m=>`<tr><td class="td-mono" style="font-size:11px">${esc(m.ref||'—')}</td><td><strong>${esc(m.designation)}</strong><br><span class="td-muted text-sm">${esc(m.source||'Externe')}</span></td><td class="td-mono">${bpNumber(m.qte)} ${esc(m.unite)}</td><td class="td-mono">${eur(m.prix_u)}</td><td class="td-mono">${eur(m.total)}</td><td>${statB(m.statut)}</td><td><button class="btn btn-ghost btn-icon btn-sm" onclick="editMat('${m.id}','${selId}')">✏️</button><button class="btn btn-ghost btn-icon btn-sm" onclick="deleteMat('${m.id}','${selId}')">🗑️</button></td></tr>`).join(''):`<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Aucun matériau</div></div></td></tr>`;
+  setContent(`<div class="page-header"><div class="flex items-center gap-3"><div class="page-title">Approvisionnement</div><select id="appro-sel" onchange="pgAppro()" style="width:auto;min-width:220px;font-weight:600">${D.chantiers.map(c=>`<option value="${esc(c.id)}"${c.id===selId?' selected':''}>${esc(c.nom)} — ${esc(c.client)}</option>`).join('')}</select></div></div>${bpPreparationSummary(ch)}${bpMarginNotice()}${alerteBudget?`<div class="alert ${budgetW>=100?'alert-danger':'alert-warning'}" style="margin-bottom:16px"><span>${budgetW>=100?'🚨':'⚠️'}</span><div><strong>${tot>budgetMat?'Budget matériaux DÉPASSÉ !':'Attention — Budget matériaux à '+budgetW+'%'}</strong><br>Enregistré : ${eur(tot)} / Budget : ${eur(budgetMat)} — Reste : ${eur(Math.max(0,budgetMat-tot))}</div></div>`:''}<div class="kpi-grid" style="grid-template-columns:repeat(${budgetMat>0?5:4},1fr);margin-bottom:20px"><div class="kpi-card"><div class="kpi-label">Devis ${bpSiteHT(ch)===null?'TTC à confirmer':'HT'}</div><div class="kpi-value" style="font-size:18px">${eur(dv)}</div></div><div class="kpi-card orange"><div class="kpi-label">Coût matériaux</div><div class="kpi-value" style="font-size:18px">${eur(tot)}</div></div>${budgetMat>0?`<div class="kpi-card ${budgetCls}"><div class="kpi-label">Budget mat. enregistré</div><div class="kpi-value" style="font-size:18px">${budgetW}%</div><div class="kpi-sub">${eur(tot)} / ${eur(budgetMat)}</div></div>`:''}<div class="kpi-card ${mg>=0?'green':'red'}"><div class="kpi-label">Marge estimée</div><div class="kpi-value" style="font-size:18px;color:${mg>=0?'var(--success)':'var(--danger)'}">${eur(mg)}</div></div><div class="kpi-card ${mr>=20?'green':mr>=10?'orange':'red'}"><div class="kpi-label">Taux de marque estimé</div><div class="kpi-value" style="font-size:24px">${mr===null?'—':mr+'%'}</div></div></div><div class="card" style="padding:0"><div class="flex items-center justify-between" style="padding:14px 20px;border-bottom:1px solid var(--border)"><div class="card-title" style="margin:0">Matériaux (${mats.length})</div><div class="flex gap-2">${mats.length?`<button class="btn btn-secondary btn-sm" onclick="printBon('${selId}')">🖨️ Bon</button><button class="btn btn-secondary btn-sm" onclick="printFiche('${selId}')">💰 Fiche</button>`:''}<button class="btn btn-primary btn-sm" onclick="modalMat('${selId}')">+ Ajouter</button></div></div><div class="table-wrapper" style="border:none"><table><thead><tr><th>Réf.</th><th>Désignation</th><th>Quantité</th><th>Prix Unit.</th><th>Total</th><th>Statut</th><th></th></tr></thead><tbody>${tbody}</tbody></table></div></div>`);
 }
 function modalMat(chantierId=null){
   const selId=chantierId||$('appro-sel')?.value||D.chantiers[0]?.id;
   const body=`<div class="form-group"><label>Chantier</label><select id="mat-ch">${D.chantiers.map(c=>`<option value="${esc(c.id)}"${c.id===selId?' selected':''}>${esc(c.nom)}</option>`).join('')}</select></div><div class="form-row form-row-2"><div class="form-group"><label>Référence</label><input id="mat-ref" placeholder="REF-001"></div><div class="form-group"><label>Désignation *</label><input id="mat-des" list="st-list" placeholder="Ex: Peinture blanche 15L"><datalist id="st-list">${D.stocks.map(s=>`<option value="${esc(s.libelle)}" data-ref="${esc(s.ref)}" data-pu="${bpNumber(s.prix_achat)}" data-u="${esc(s.unite)}">`).join('')}</datalist></div></div><div class="form-row form-row-4"><div class="form-group"><label>Quantité</label><input id="mat-qte" type="number" min="0" step="0.01" value="1" oninput="calcMat()"></div><div class="form-group"><label>Unité</label><input id="mat-u" placeholder="m², L..."></div><div class="form-group"><label>Prix HT</label><input id="mat-pu" type="number" min="0" step="0.01" value="0" oninput="calcMat()"></div><div class="form-group"><label>Total HT</label><input id="mat-tot" type="number" readonly style="background:var(--bg);font-weight:700;color:var(--accent)"></div></div><div class="form-row form-row-2"><div class="form-group"><label>Source</label><select id="mat-src"><option>Achat externe</option><option>Stock dépôt</option><option>Déjà en possession</option></select></div><div class="form-group"><label>Statut</label><select id="mat-stat"><option>À commander</option><option>Commandé</option><option>Livré</option><option>Utilisé</option></select></div></div>`;
-  modal('Ajouter un matériau',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveMatWithBudgetCheck()">➕ Ajouter</button>`);
+  modal('Ajouter un matériau',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveMat()">➕ Ajouter</button>`);
   $('mat-des').addEventListener('input',function(){const opts=document.querySelectorAll('#st-list option');for(let o of opts){if(o.value===this.value){$('mat-ref').value=o.dataset.ref||'';$('mat-pu').value=o.dataset.pu||0;$('mat-u').value=o.dataset.u||'';calcMat();}}});
 }
-function calcMat(){const q=+$('mat-qte')?.value||0,p=+$('mat-pu')?.value||0,t=$('mat-tot');if(t)t.value=(q*p).toFixed(2);}
-async function saveMat(){
-  const des=$('mat-des').value.trim();
-  if(!des){toast('Désignation obligatoire','error');return;}
-  const cid=$('mat-ch').value,qte=+$('mat-qte').value||0,pu=+$('mat-pu').value||0;
-  const mat={id:uid(),chantier_id:cid,ref:$('mat-ref').value.trim(),designation:des,qte,prix_u:pu,total:qte*pu,unite:$('mat-u').value.trim(),source:$('mat-src').value,statut:$('mat-stat').value};
-  const saved=await insert('materiaux',mat);if(!saved)return;
-  closeModal();D.materiaux.unshift(saved);
-  await recalcChantier(cid);
-  // Alerte budget matériaux
-  const ch=D.chantiers.find(c=>c.id===cid);
-  if(ch&&+ch.budget_mat>0){
-    const tot=D.materiaux.filter(m=>m.chantier_id===cid).reduce((a,m)=>a+(+m.total||0),0);
-    const pct=Math.round(tot/+ch.budget_mat*100);
-    if(pct>=100)toast(`🚨 Budget matériaux DÉPASSÉ ! (${pct}% — ${eur(tot)} / ${eur(ch.budget_mat)})`,'error');
-    else if(pct>=80)toast(`⚠️ Budget matériaux à ${pct}% — Reste ${eur(+ch.budget_mat-tot)}`,'error');
-    else toast('Matériau ajouté !');
-  } else {
-    toast('Matériau ajouté !');
-  }
-  pgAppro();
+function calcMat(prefix='mat'){
+  const total=bpProductCents($(prefix+'-qte').value,$(prefix+'-pu').value);
+  $(prefix+'-tot').value=Number.isSafeInteger(total)?(total/100).toFixed(2):'';
 }
-function editMat(mid,cid){const m=D.materiaux.find(x=>x.id===mid);if(!m)return;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Désignation</label><input id="em-des" value="${m.designation}"></div><div class="form-group"><label>Quantité</label><input id="em-qte" type="number" value="${m.qte}" oninput="document.getElementById('em-tot').value=(+this.value*+document.getElementById('em-pu').value).toFixed(2)"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Prix unit.</label><input id="em-pu" type="number" value="${m.prix_u}" oninput="document.getElementById('em-tot').value=(+this.value*+document.getElementById('em-qte').value).toFixed(2)"></div><div class="form-group"><label>Total</label><input id="em-tot" value="${m.total}" readonly style="background:var(--bg);font-weight:700"></div><div class="form-group"><label>Statut</label><select id="em-stat"><option>À commander</option><option>Commandé</option><option>Livré</option><option>Utilisé</option></select></div></div>`;modal('Modifier',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="updateMat('${mid}','${cid}')">💾 Enregistrer</button>`);$('em-stat').value=m.statut;}
-async function updateMat(mid,cid){const m=D.materiaux.find(x=>x.id===mid);if(!m)return;m.designation=$('em-des').value.trim();m.qte=+$('em-qte').value||0;m.prix_u=+$('em-pu').value||0;m.total=m.qte*m.prix_u;m.statut=$('em-stat').value;closeModal();await upsert('materiaux',m);await recalcChantier(cid);toast('Mis à jour !');pgAppro();}
+function bpMaterialCents(cid,ignore){
+  return D.materiaux.filter(m=>m.chantier_id===cid&&m.id!==ignore).reduce((a,m)=>a+bpCents(m.total),0);
+}
+// Les commandes terrain non livrées sont une projection, distincte du coût imputé.
+function bpBudgetConfirmed(cid,cents,kind,editId){
+  if(D._materialsUnavailable){toast('Budget indisponible. Actualisez le chantier.','error');return false;}
+  const budget=bpCents(D.chantiers.find(c=>c.id===cid)?.budget_mat);
+  const old=$('bp-budget-check');
+  if(!(budget>0)){old?.remove();return true;}
+  const orders=kind==='commande'?(D.bl_items||[]).filter(b=>b.chantier_id===cid&&b.id!==editId&&
+    b.type==='commande'&&!b.livre&&!['Livré','Annulée'].includes(b.statut))
+    .reduce((a,b)=>a+bpProductCents(b.qte,b.pu),0):0;
+  const total=bpMaterialCents(cid,kind==='mat'?editId:null)+orders+cents;
+  if(total*5<budget*4){old?.remove();return true;}
+  const key=JSON.stringify([cid,kind,editId||null,cents,budget,total]);
+  if(old?.dataset.key===key&&old.querySelector('input').checked)return true;
+  old?.remove();
+  const label=document.createElement('label'),check=document.createElement('input');
+  label.id='bp-budget-check';label.dataset.key=key;
+  label.className='alert '+(total>budget?'alert-danger':'alert-warning');
+  check.type='checkbox';check.style.cssText='width:24px;height:24px;flex-shrink:0';
+  label.append(check,document.createTextNode('Je confirme le montant prévisionnel de '+eur(total/100)+
+    ' sur '+eur(budget/100)+(total>budget?' (dépassement de '+eur((total-budget)/100)+')':'')+
+    (kind==='commande'?'. Inclut les commandes non livrées chargées.':'.')));
+  const foot=$('modal-body').querySelector('.modal-footer');
+  foot.before(label);
+  check.focus();label.scrollIntoView({block:'center'});
+  return false;
+}
+async function saveMat(mid=null){
+  const prefix=mid?'em':'mat',field=$(prefix+'-des');
+  if(!field||bpFieldPending.has(field))return;
+  const existing=mid?D.materiaux.find(m=>m.id===mid):null;
+  if(mid&&!existing)return;
+  const cid=existing?.chantier_id??$('mat-ch')?.value;
+  const designation=field.value.trim(),qte=Number($(prefix+'-qte').value);
+  const price=$(prefix+'-pu'),prix_u=Number(price.value),cents=bpProductCents(qte,prix_u);
+  if(!designation||!D.chantiers.some(c=>c.id===cid)||!price.value||!Number.isFinite(prix_u)||prix_u<0||
+     !Number.isFinite(qte)||qte<=0||!Number.isSafeInteger(cents)){
+    toast('Vérifiez le chantier, la désignation, la quantité et le prix.','error');return;
+  }
+  if(!bpBudgetConfirmed(cid,cents,'mat',mid))return;
+  const patch={designation,qte,prix_u,total:cents/100,statut:$(prefix+'-stat').value};
+  const revision=bpSessionRevision,owner=bpWorkspaceOwner();
+  bpFieldPending.add(field);
+  try{
+    const saved=mid?await bpUpdateRow('materiaux',mid,patch,{chantier_id:cid}):
+      await insert('materiaux',{...patch,id:field.dataset.recordId ||= uid(),chantier_id:cid,
+        ref:$('mat-ref').value.trim(),unite:$('mat-u').value.trim(),source:$('mat-src').value});
+    if(!saved||revision!==bpSessionRevision||owner!==bpWorkspaceOwner())return;
+    bpMergeRow(D.materiaux,saved);
+    if(field.isConnected)closeModal();
+    const synced=!saved._offline&&await recalcChantier(cid);
+    if(revision!==bpSessionRevision||owner!==bpWorkspaceOwner())return;
+    if(synced)toast('Matériau enregistré.');
+    if(D.page==='appro'||$('appro-sel'))pgAppro();
+  }finally{bpFieldPending.delete(field);}
+}
+function editMat(mid,cid){const m=D.materiaux.find(x=>x.id===mid);if(!m)return;const body=`<div class="form-row form-row-2"><div class="form-group"><label>Désignation</label><input id="em-des" value="${esc(m.designation)}"></div><div class="form-group"><label>Quantité</label><input id="em-qte" type="number" value="${m.qte}" oninput="calcMat('em')"></div></div><div class="form-row form-row-3"><div class="form-group"><label>Prix unit.</label><input id="em-pu" type="number" value="${m.prix_u}" oninput="calcMat('em')"></div><div class="form-group"><label>Total</label><input id="em-tot" value="${m.total}" readonly style="background:var(--bg);font-weight:700"></div><div class="form-group"><label>Statut</label><select id="em-stat"><option>À commander</option><option>Commandé</option><option>Livré</option><option>Utilisé</option></select></div></div>`;modal('Modifier',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" onclick="saveMat('${mid}')">💾 Enregistrer</button>`);$('em-stat').value=m.statut;}
 async function deleteMat(mid,cid){
   const m=D.materiaux.find(x=>x.id===mid);if(!m)return;
   if(m.statut==='Utilisé'){
@@ -5514,12 +5468,16 @@ function buildDevisHTML(dvId){
 
 // ── CONDUCTEUR : SAVE AVANCEMENT ──────────────────────────────────
 async function ctSaveAvancement(val){
-  const v=+val||0;
-  const ch=D.chantiers.find(c=>c.id===CT.chantierId);
-  if(!ch)return;
-  ch.avancement=v;
-  await SB.from('chantiers').update({avancement:v}).eq('id',ch.id).eq('user_id',bpWorkspaceOwner());
-  toast('Avancement : '+v+'%');
+  const v=Number(val),ch=D.chantiers.find(c=>c.id===CT.chantierId),slider=$('ct-av-slider');
+  if(!ch||!slider||slider.disabled||!Number.isInteger(v)||v<0||v>100)return;
+  slider.disabled=true;
+  const saved=await bpUpdateRow('chantiers',ch.id,{avancement:v},{avancement:ch.avancement});
+  if(saved){bpMergeRow(D.chantiers,saved);toast('Avancement enregistré à '+v+' %');}
+  if(slider.isConnected&&ch.id===CT.chantierId){
+    slider.disabled=false;
+    slider.value=String(saved?.avancement??ch.avancement??0);
+    $('ct-av-val').textContent=slider.value+'%';
+  }
 }
 
 // ── CONDUCTEUR : PAGE PLANNING ──────────────────────────────────────
@@ -5955,8 +5913,8 @@ async function delEmployee(id) {
     icon: '👷',
     warning: 'Cette action est irréversible.',
     onConfirm: async function() {
+      if(!await del('employees', id))return;
       D.employees = (D.employees||[]).filter(function(x){ return x.id !== id; });
-      await del('employees', id);
       toast('Employé supprimé','error');
       pgSalaires();
     }
@@ -6073,8 +6031,8 @@ async function delPointage(id, chantierId) {
     label: (emp ? emp.full_name : 'Employé') + (entry ? ' — ' + entry.hours + 'h' : ''),
     icon: '⏱️',
     onConfirm: async function() {
+      if(!await del('time_entries', id))return;
       D.time_entries = (D.time_entries||[]).filter(function(t){ return t.id !== id; });
-      await del('time_entries', id);
       // Recalcul MO local
       if (chantierId) {
         var ch = D.chantiers.find(function(c){ return c.id===chantierId; });
@@ -7634,7 +7592,7 @@ function confirmDelete(opts) {
   var btnColor = danger ? '#B91C1C' : 'var(--accent)';
   var body = '<div class="alert alert-' + (danger?'danger':'warning') + '" style="margin-bottom:12px">'
     + '<span>' + icon + '</span>'
-    + '<div><strong>' + (opts.label || 'Cet élément') + '</strong>'
+    + '<div><strong>' + esc(opts.label || 'Cet élément') + '</strong>'
     + (opts.warning ? '<br><span style="font-size:13px">' + opts.warning + '</span>' : '')
     + '</div></div>'
     + '<p style="font-size:13px;color:var(--text-muted);margin:0">Cette action est <strong>irréversible</strong>.</p>';
@@ -7654,8 +7612,8 @@ function ctDeleteBLItemSafe(itemId) {
     icon: '🛒',
     warning: item && item.statut === 'Livré' ? '⚠️ Cette commande est marquée Livré' : null,
     onConfirm: async function() {
+      if(!await del('bl_items', itemId))return;
       D.bl_items = (D.bl_items||[]).filter(function(b){ return b.id !== itemId; });
-      await del('bl_items', itemId);
       toast('Commande supprimée', 'error');
       ctPageBL();
     }
@@ -7670,8 +7628,8 @@ function ctDeleteNoteSafe(itemId, type) {
     label: item ? (item.designation || type) : type,
     icon: {note:'📝',commande:'🛒',prelevement:'📦',rdv:'📅',doc:'📎'}[type] || '📄',
     onConfirm: async function() {
+      if(!await del('bl_items', itemId))return;
       D.bl_items = (D.bl_items||[]).filter(function(b){ return b.id !== itemId; });
-      await del('bl_items', itemId);
       closeModal();
       toast('Supprimé','error');
       // Retourner à la bonne page
@@ -7689,8 +7647,8 @@ function ctDeleteDocSafe(docId) {
     label: doc ? (doc.designation || 'Document') : 'Document',
     icon: '📎',
     onConfirm: async function() {
+      if(!await del('bl_items', docId))return;
       D.bl_items = (D.bl_items||[]).filter(function(d){ return d.id !== docId; });
-      await del('bl_items', docId);
       toast('Document supprimé','error'); ctPageDocs();
     }
   });
@@ -7712,8 +7670,8 @@ function delDevisSafe(dvId) {
     icon: '📋',
     warning: 'Le chantier associé ne sera pas supprimé.',
     onConfirm: async function() {
+      if(!await del('devis_docs', dvId))return;
       D.devis_docs = D.devis_docs.filter(function(x){ return x.id !== dvId; });
-      await del('devis_docs', dvId);
       logActivity('delete', 'devis', dvId, dv.numero || dv.ref_chantier || '', {});
       toast('Devis supprimé', 'error');
       pgDevis();
@@ -7729,7 +7687,7 @@ function deleteMateriau(mid, cid) {
   if (blocked) {
     modal('⚠️ Matériau ' + mat.statut.toLowerCase(),
       '<div class="alert alert-warning"><span>⚠️</span><div>'
-      + '<strong>' + mat.designation + '</strong> est déjà ' + mat.statut.toLowerCase() + '.'
+      + '<strong>' + esc(mat.designation) + '</strong> est déjà ' + mat.statut.toLowerCase() + '.'
       + '<br>Supprimer ce matériau va fausser le calcul de marge. Confirmer ?'
       + '</div></div>',
       '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
@@ -7747,10 +7705,9 @@ function deleteMateriau(mid, cid) {
 }
 
 async function _execDeleteMat(mid, cid) {
+  if(!await del('materiaux', mid))return;
   D.materiaux = D.materiaux.filter(function(m){ return m.id !== mid; });
-  await del('materiaux', mid);
-  await recalcChantier(cid);
-  toast('Matériau supprimé', 'error');
+  if(await recalcChantier(cid))toast('Matériau supprimé');
   pgAppro();
 }
 
@@ -7764,8 +7721,8 @@ function delStockSafe(id) {
     icon: '📦',
     warning: inUse ? '⚠️ Cet article est référencé dans des commandes de chantier.' : null,
     onConfirm: async function() {
+      if(!await del('stocks', id))return;
       D.stocks = D.stocks.filter(function(x){ return x.id !== id; });
-      await del('stocks', id);
       toast('Article supprimé', 'error');
       pgStock();
     }
@@ -8403,93 +8360,6 @@ function startWithDemo() {
 }
 
 // ─── 3. ALERTE BUDGET POPUP (validation avant dépassement) ──
-function checkBudgetBeforeOrder(cid, newAmount, onConfirm) {
-  var ch = D.chantiers.find(function(c){ return c.id === cid; });
-  if (!ch || !+ch.budget_mat) { onConfirm(); return; }
-  var current = D.materiaux.filter(function(m){ return m.chantier_id === cid; })
-    .reduce(function(a,m){ return a+(+m.total||0); }, 0);
-  var after = current + newAmount;
-  var pct = Math.round(after / +ch.budget_mat * 100);
-  var pctCur = Math.round(current / +ch.budget_mat * 100);
-
-  if (pct > 100) {
-    // Dépassement → alerte forte + confirmation obligatoire
-    var surplus = after - +ch.budget_mat;
-    showBudgetAlert(
-      '🚨 Dépassement de budget !',
-      'Cette commande va faire dépasser le budget matériaux de <strong>' + eur(surplus) + '</strong>.<br><br>'
-      + '<div style="background:#FEE2E2;border-radius:8px;padding:12px;margin:12px 0;font-size:13px">'
-      + '📦 Budget alloué : <strong>' + eur(+ch.budget_mat) + '</strong><br>'
-      + '💸 Déjà commandé : <strong>' + eur(current) + '</strong><br>'
-      + '➕ Cette commande : <strong>' + eur(newAmount) + '</strong><br>'
-      + '⚠️ Total après : <strong style="color:#B91C1C">' + eur(after) + ' (' + pct + '%)</strong></div>'
-      + 'Voulez-vous quand même valider cette commande ?',
-      'danger',
-      onConfirm
-    );
-  } else if (pct >= 80 && pctCur < 80) {
-    // Franchissement du seuil 80% → avertissement
-    showBudgetAlert(
-      '⚠️ Budget matériaux à ' + pct + '%',
-      'Après cette commande, le budget matériaux atteindra <strong>' + pct + '%</strong> du plafond.<br><br>'
-      + '<div style="background:#FEF3C7;border-radius:8px;padding:12px;margin:12px 0;font-size:13px">'
-      + '📦 Budget : <strong>' + eur(+ch.budget_mat) + '</strong><br>'
-      + '💸 Après commande : <strong>' + eur(after) + '</strong><br>'
-      + '💚 Reste : <strong>' + eur(+ch.budget_mat-after) + '</strong></div>'
-      + 'Continuer ?',
-      'warning',
-      onConfirm
-    );
-  } else {
-    onConfirm();
-  }
-}
-
-function showBudgetAlert(title, body, type, onConfirm) {
-  var color = type === 'danger' ? '#B91C1C' : '#92400E';
-  var btnLabel = type === 'danger' ? '⚠️ Oui, valider quand même' : '✅ Continuer';
-  modal(title,
-    '<div class="alert alert-' + (type==='danger'?'danger':'warning') + '" style="margin-bottom:0">'
-    + '<span>' + (type==='danger'?'🚨':'⚠️') + '</span>'
-    + '<div>' + body + '</div></div>',
-    '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
-    + '<button class="btn" style="background:' + color + ';color:white" onclick="closeModal();(' + onConfirm.toString() + ')()">' + btnLabel + '</button>'
-  );
-}
-
-// ─── 4. saveMat avec vérification budget ────────────────────
-var _saveMatOriginal = null;
-function patchSaveMatWithBudget() {
-  // Remplace saveMat par une version avec vérif budget
-  window.saveMatWithBudgetCheck = async function() {
-    var des = $('mat-des').value.trim();
-    if (!des) { toast('Désignation obligatoire', 'error'); return; }
-    var cid = $('mat-ch').value;
-    var qte = +$('mat-qte').value || 0;
-    var pu = +$('mat-pu').value || 0;
-    var total = qte * pu;
-
-    checkBudgetBeforeOrder(cid, total, async function() {
-      var mat = { id: uid(), chantier_id: cid, ref: $('mat-ref')?.value?.trim()||'', designation: des,
-        qte: qte, prix_u: pu, total: total, unite: $('mat-u')?.value?.trim()||'',
-        source: $('mat-src')?.value||'Externe', statut: $('mat-stat')?.value||'Commandé' };
-      closeModal();
-      D.materiaux.unshift(mat);
-      await insert('materiaux', mat);
-      await recalcChantier(cid);
-      var ch = D.chantiers.find(function(c){ return c.id === cid; });
-      if (ch && +ch.budget_mat > 0) {
-        var tot = D.materiaux.filter(function(m){ return m.chantier_id === cid; }).reduce(function(a,m){ return a+(+m.total||0); }, 0);
-        var pct = Math.round(tot / +ch.budget_mat * 100);
-        if (pct >= 100) toast('🚨 Budget matériaux DÉPASSÉ ! (' + pct + '% — ' + eur(tot) + ' / ' + eur(ch.budget_mat) + ')', 'error');
-        else if (pct >= 80) toast('⚠️ Budget matériaux à ' + pct + '% — Reste ' + eur(+ch.budget_mat - tot), 'error');
-        else toast('Matériau ajouté ✓');
-      } else { toast('Matériau ajouté ✓'); }
-      pgAppro();
-    });
-  };
-}
-
 // ─── 5. SÉCURITÉ : confirmations enrichies ──────────────────
 // Remplace delChantier par une version avec warning renforcé
 var _delChantierOriginal = null;
@@ -8570,27 +8440,9 @@ function renderBudgetAlertWidget() {
 function initCommercial() {
   initV10();
   initPolish();
-  patchSaveMatWithBudget();
   patchDelChantier();
   renderTrialBanner();
   renderPlanBadgeV9();
-
-  // Patch modalMat : remplacer le bouton save par saveMatWithBudgetCheck
-  var _modalMatOriginal = window.modalMat || modalMat;
-  window.modalMat = function(chantierId) {
-    if (typeof _modalMatOriginal === 'function') _modalMatOriginal.call(window, chantierId);
-    // Trouver le bouton save et le remplacer
-    setTimeout(function() {
-      var modalEl = document.querySelector('.modal-footer');
-      if (!modalEl) return;
-      var btns = modalEl.querySelectorAll('button');
-      btns.forEach(function(b) {
-        if (b.getAttribute('onclick') && b.getAttribute('onclick').includes('saveMat')) {
-          b.setAttribute('onclick', 'saveMatWithBudgetCheck()');
-        }
-      });
-    }, 50);
-  };
 
   // Patch event delegation chantiers : utiliser delChantierSafe
   var _pgChantierOriginal = window.pgChantiers || pgChantiers;
@@ -8694,57 +8546,6 @@ function pgActivityLog() {
       var container = document.querySelector('#content .card');
       if (container) container.innerHTML = '<div style="font-size:13px;color:var(--text-muted);margin-bottom:12px">200 dernières actions enregistrées</div>' + rows;
     });
-}
-
-// ─── 2. ALERTE BUDGET CONDUCTEUR ────────────────────────────────
-// Vérifie le budget matériaux restant avant une commande terrain
-// Le formulaire ctModalCommander ajoute un champ prix estimé
-
-function ctCheckBudgetAlert(cid, estimatedTotal, onConfirm) {
-  if (!estimatedTotal || estimatedTotal <= 0) { onConfirm(); return; }
-  var ch = D.chantiers.find(function(c){ return c.id === cid; });
-  if (!ch || !+ch.budget_mat) { onConfirm(); return; }
-  var current = D.materiaux.filter(function(m){ return m.chantier_id === cid; })
-    .reduce(function(a,m){ return a + (+m.total||0); }, 0);
-  // Ajouter aussi les commandes bl_items avec montant estimé
-  var blCosts = (D.bl_items||[]).filter(function(b){ return b.chantier_id === cid && b.prix_estime && +b.prix_estime > 0; })
-    .reduce(function(a,b){ return a + (+b.prix_estime||0); }, 0);
-  var after = current + blCosts + estimatedTotal;
-  var pct = Math.round(after / +ch.budget_mat * 100);
-  var budgetRestant = +ch.budget_mat - current - blCosts;
-
-  if (pct > 100) {
-    // Modale d'alerte terrain (design adapté mobile)
-    var surplus = after - +ch.budget_mat;
-    var alertHtml = '<div style="background:#FEE2E2;border-radius:12px;padding:16px;text-align:center">'
-      + '<div style="font-size:36px">🚨</div>'
-      + '<div style="font-size:16px;font-weight:700;color:#B91C1C;margin:8px 0">Budget matériaux DÉPASSÉ</div>'
-      + '<div style="font-size:13px;color:#7f1d1d;margin-bottom:12px">'
-        + 'Cette commande dépasse le budget de <strong>' + eur(surplus) + '</strong><br>'
-        + 'Budget restant : <strong>' + eur(Math.max(0, budgetRestant)) + '</strong>'
-      + '</div>'
-      + '<button class="btn w-full" style="background:#B91C1C;color:white;margin-bottom:8px" onclick="closeModal();ctBudgetConfirmOrder(' + JSON.stringify(onConfirm.toString()) + ')">⚠️ Commander quand même (hors budget)</button>'
-      + '<button class="btn btn-secondary w-full" onclick="closeModal()">✗ Annuler la commande</button>'
-      + '</div>';
-    modal('🚨 Alerte budget', alertHtml, '');
-  } else if (pct >= 80) {
-    var alertHtml2 = '<div style="background:#FEF3C7;border-radius:12px;padding:16px;text-align:center">'
-      + '<div style="font-size:36px">⚠️</div>'
-      + '<div style="font-size:16px;font-weight:700;color:#92400E;margin:8px 0">Budget matériaux à ' + pct + '%</div>'
-      + '<div style="font-size:13px;color:#78350f;margin-bottom:12px">'
-        + 'Après cette commande, il restera <strong>' + eur(Math.max(0, +ch.budget_mat - after)) + '</strong> de budget matériaux'
-      + '</div>'
-      + '<button class="btn w-full btn-primary" style="margin-bottom:8px" onclick="closeModal();ctBudgetConfirmOrder(' + JSON.stringify(onConfirm.toString()) + ')">✅ Confirmer la commande</button>'
-      + '<button class="btn btn-secondary w-full" onclick="closeModal()">✗ Annuler</button>'
-      + '</div>';
-    modal('⚠️ Alerte budget', alertHtml2, '');
-  } else {
-    onConfirm();
-  }
-}
-
-function ctBudgetConfirmOrder(fnStr) {
-  try { eval('(' + fnStr + ')')(); } catch(e) { /* silencieux */ }
 }
 
 // ─── 3. CGV / MENTIONS LÉGALES ──────────────────────────────────
