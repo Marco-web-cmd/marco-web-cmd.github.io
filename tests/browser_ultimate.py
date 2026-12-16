@@ -200,6 +200,28 @@ class BrowserTests(unittest.TestCase):
         }""")
         self.assertTrue(page.evaluate("!D.employees.length && !D.time_entries.length && !D.notes_chantier.length"))
 
+    def test_copilot_local_and_quota_fallback(self):
+        page=self.open_quote()
+        page.evaluate("""() => {
+          closeModal();
+          D.stocks=[{libelle:'Fictif',qte:1,seuil:3}];
+          SB.auth.getSession=async()=>({data:{session:{user:USER,access_token:'fixture'}}});
+          bpOpenAgent('logistique');
+        }""")
+        calls=[]
+        def quota(route):
+            calls.append(1)
+            route.fulfill(status=429,headers={'Access-Control-Allow-Origin':self.base},body='{}')
+        page.route('**/functions/v1/chat-proxy-v2',quota)
+        page.get_by_role('button',name='Bilan local · sans appel IA').click()
+        expect(page.locator('#bps-messages')).to_contain_text('1 article au seuil')
+        self.assertEqual(len(calls),0)
+        page.evaluate("bpsSend('Stock à contrôler ?')")
+        expect(page.locator('#bps-messages')).to_contain_text('Limite IA atteinte')
+        self.assertEqual(len(calls),1)
+        self.assertEqual(page.evaluate('_bpsHistory.length'),0)
+        expect(page.locator('#bp-agent-mode')).to_be_enabled()
+
     def test_edit_quote_once(self):
         page=self.open_quote()
         page.evaluate("""() => {

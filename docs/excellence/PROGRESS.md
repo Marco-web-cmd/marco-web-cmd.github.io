@@ -12,3 +12,5 @@
 - Auth · restauration de session avec reprise sur erreur, traitement explicite du retour de récupération, purge de l’espace à la déconnexion, gardes de session sur les réponses tardives et nouvelle tentative quand le rôle est indéterminé.
 - 144cfbd · corrections de session et pagination.
 - Facturation électronique · contrôle documentaire, précontrôle des liens client, statut, TVA imprimée, précision des quantités, validation de structure XSD. Voir FACTURATION.md.
+- c5f8f02 · UBL, sources officielles et contrôles métier.
+- Copilote · bilan manuel sans requête, synthèse automatique, contexte par métier, signal de droits limités, six messages conservés, rejet des réponses périmées, temporisation et repli local. Le candidat Edge chat-proxy-v2 signale une enveloppe basse avant épuisement. Aucun déploiement Edge.
