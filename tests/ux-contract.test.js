@@ -25,3 +25,12 @@ test('CAD heavy runtime is not loaded by the home page or precached',()=>{
  for(const s of [home,app,sw]){a.ok(!s.includes('dwgdxf_bg.wasm'));a.ok(!s.includes('cdn.jsdelivr.net/npm/dwgdxf'));}
  a.ok(ui.includes("new Worker('/assets/bp-cad-worker.js'"));a.ok(ui.includes('45000'));a.ok(ui.includes('worker.terminate()'));
 });
+test('direct form handlers in app.html have a declaration',()=>{
+  const html=read('app.html');
+  const handlers=new Set([...html.matchAll(/on(?:click|input|change)="([^"]+)"/g)]
+    .flatMap(row=>[...row[1].matchAll(/(?:^|;)\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/g)].map(call=>call[1])));
+  const declarations=new Set([...html.matchAll(/(?:function\s+|window\.)(\w+)\b|(?:var|const|let)\s+([\w$]+)\s*=/g)]
+    .map(row=>row[1]||row[2]));
+  a.ok(handlers.has('printBon')&&handlers.has('ctSaveNote'));
+  a.deepEqual([...handlers].filter(name=>name!=='if'&&!declarations.has(name)),[]);
+});

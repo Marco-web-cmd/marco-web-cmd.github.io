@@ -592,6 +592,30 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("window.open=()=>null;printDevis('print');printFactureClient('print')")
         expect(page.locator('#toast-container')).to_contain_text('fenêtres contextuelles')
 
+    def test_site_documents_and_handler_links(self):
+        page=self.open_site()
+        page.go_back()
+        page.evaluate("""() => {
+          D.page='appro';D.materiaux=[{id:'m',chantier_id:'site',ref:'P-01',designation:'Enduit <fin>',
+           total:30,qte:3,unite:'kg',prix_u:10,statut:'Commandé'}];
+          D.chantiers[0].notes='Note interne de test';
+          pgAppro();
+        }""")
+        for fn,title,amounts in [('printBon','Bon de préparation',['Enduit<fin>','P-01']),
+                                 ('printFiche','Fiche interne de chantier',['30,00','20,00','50,00'])]:
+            with page.expect_popup() as popup:
+                page.locator('#content button[onclick^="'+fn+'"]').first.click()
+            doc=popup.value
+            expect(doc.locator('h1')).to_have_text(title)
+            expect(doc.locator('body')).not_to_contain_text('Note interne de test')
+            if fn=='printBon':
+                expect(doc.locator('body')).not_to_contain_text('Marge')
+                expect(doc.locator('body')).not_to_contain_text('30,00')
+            self.check_pdf(doc,fn,amounts)
+            doc.close()
+        page.evaluate("D.team={is_member:true,role:'member',owner_id:USER.id};printFiche('site')")
+        expect(page.locator('#toast-container')).to_contain_text('réservée')
+
     def test_quote_print_invoice_and_payment(self):
         page=self.open_quote()
         start=time.monotonic()

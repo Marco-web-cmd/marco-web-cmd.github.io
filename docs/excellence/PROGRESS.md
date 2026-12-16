@@ -25,3 +25,5 @@
 - Lot FIN6 · app.html, tests/browser_ultimate.py et tests/finance.test.js. Contrôle du TTC inverse et de la version des pièces à l’édition. Échéance verrouillée sur une pièce émise. Réponses de création de facture et de règlement écartées après changement de session.
 - 2556833 · concurrence des brouillons et contrôle de TVA. [Qualification réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49826913726).
 - Lot imprimés · aperçu B2B issu du XML, contrôle de l’empreinte et de la ventilation, sécurisation du formulaire et tests de sortie PDF. Les trois PDF fictifs ont été ouverts et relus. Aucune transmission.
+- 7ddec30 · aperçu UBL et imprimés.
+- Lot chantier · app.html, tests/ux-contract.test.js, tests/browser_ultimate.py. Rétablissement des deux impressions manquantes, contrôle de la présence des fonctions de formulaire et mesure comparative dans tests/interaction.py.

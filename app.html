@@ -1992,8 +1992,8 @@ function ctViewPhoto(itemId) {
 
 // ── IMPRESSION BL ──────────────────────────────────────────────────
 function ctPrintBL() {
-  const ch = D.chantiers.find(c => c.id === CT.chantierId);
-  const s = D.settings;
+  const ch=bpPrintFields(D.chantiers.find(c=>c.id===CT.chantierId),['nom','client','equipe']);
+  const s=bpPrintSettings();
   const items = (D.bl_items||[])
     .filter(b => b.chantier_id === CT.chantierId && (b.type==='commande'||b.type==='prelevement'))
     .sort((a,b) => new Date(a.date)-new Date(b.date));
@@ -2007,7 +2007,7 @@ function ctPrintBL() {
     + '<td style="padding:9px 12px;border-bottom:1px solid #F0F0F0;font-size:12px">'+(b.fournisseur||'—')+'</td>'
     + '<td style="padding:9px 10px;border-bottom:1px solid #F0F0F0;text-align:center">'
       + '<span style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:'
-        + (b.statut==='Livré'?'#D4EDDE;color:#2D7A4F':'b.type==="prelevement"?"#D4EDDE;color:#2D7A4F":"#FFF3CD;color:#B8860B"')
+        + (b.statut==='Livré'?'#D4EDDE;color:#2D7A4F':b.type==='prelevement'?'#D4EDDE;color:#2D7A4F':'#FFF3CD;color:#B8860B')
         + '">'+b.statut+'</span>'
     + '</td>'
     + '<td style="padding:9px 14px;border-bottom:1px solid #F0F0F0;width:50px;text-align:center;font-size:18px">☐</td>'
@@ -2057,7 +2057,8 @@ function ctPrintBL() {
     + '</bo'+'dy></ht'+'ml>';
 
   const w = window.open('', '_blank');
-  w.document.write(html);
+  if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
+  w.opener=null;w.document.write(html);
   w.document.close();
   setTimeout(() => w.print(), 600);
 }
@@ -5423,6 +5424,45 @@ function bpPrintSettings(){
   s.logo=/^(data:image\/(?:png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(s.logo)?esc(s.logo):null;
   return s;
 }
+function printBon(id){return bpPrintSite(id,false);}
+function printFiche(id){return bpPrintSite(id,true);}
+function bpPrintSite(id,internal){
+  const site=D.chantiers.find(c=>c.id===id);
+  if(!site||!USER?.id||D._materialsUnavailable||site.user_id&&site.user_id!==bpWorkspaceOwner()){
+    toast('Actualisez les données du chantier avant impression.','error');return;
+  }
+  if(internal&&D.team?.is_member&&D.team.role!=='admin'){
+    toast('Fiche financière réservée au responsable et aux administrateurs.','error');return;
+  }
+  const w=window.open('','_blank');
+  if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
+  w.opener=null;
+  const materials=(D.materiaux||[]).filter(m=>m.chantier_id===id&&(!m.user_id||m.user_id===bpWorkspaceOwner()));
+  const title=internal?'Fiche interne de chantier':'Bon de préparation';
+  const lines=materials.map(m=>'<tr><td>'+esc(m.ref||'—')+'</td><td>'+esc(m.designation)+'</td><td>'+
+    esc(m.qte??'—')+' '+esc(m.unite)+'</td><td>'+esc(m.statut||'À vérifier')+'</td>'+
+    (internal?'<td>'+esc(m.total==null?'À vérifier':eur(m.total))+'</td>':'<td>□</td>')+'</tr>').join('');
+  const cost=materials.reduce((sum,m)=>sum+bpCents(m.total),0)/100,net=bpSiteHT(site);
+  const known=materials.every(m=>m.total!=null&&Number.isFinite(Number(m.total)));
+  const margin=net!=null&&known&&site.cout_mo!=null?eur(bpSiteMargin({...site,cout_mat:cost})):'À confirmer';
+  const summary=internal?'<section><h2>Rentabilité indicative</h2>Devis HT · '+(net==null?'À confirmer':eur(net))+
+    '<br>Matériaux · '+(known?eur(cost):'À confirmer')+'<br>Main-d’œuvre · '+(site.cout_mo==null?'À confirmer':eur(site.cout_mo))+
+    '<br><strong>Marge avant frais généraux · '+margin+'</strong></section>':
+    '<section>Matériel préparé par ____________________ &nbsp; Date _______________<br>Ce bon interne ne vaut ni commande fournisseur ni réception.</section>';
+  w.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>'+title+'</title>'+
+    '<style>@page{size:A4;margin:16mm}body{max-width:820px;margin:auto;padding:16px;font:14px/1.6 Arial,sans-serif;color:#142b41;overflow-wrap:anywhere}'+
+    'h1{border-top:5px solid #aa4819;padding-top:12px;font-size:23px}h2{font-size:17px}table{width:100%;border-collapse:collapse;font-size:12px}'+
+    'td,th{padding:9px 5px;text-align:left;border-bottom:1px solid #c9d2dc}td:last-child,th:last-child{text-align:right}tr,section{break-inside:avoid}'+
+    'section{margin:24px 0}@media print{button{display:none}}</style><button onclick="window.print()">Imprimer ou enregistrer en PDF</button>'+
+    '<h1>'+title+'</h1>'+esc(D.settings.company)+' · '+esc(fdate(today()))+'<h2>'+esc(site.nom)+'</h2>'+
+    '<p>'+esc(site.client)+' · '+esc(site.equipe||'Équipe à préciser')+'</p>'+
+    (D._partial?'<p>Chargement partiel. Vérifiez les données avant utilisation.</p>':'')+
+    (lines?'<table><thead><tr><th>Référence</th><th>Désignation</th><th>Quantité</th><th>Statut</th><th>'+
+      (internal?'Coût HT':'Contrôle')+'</th></tr></thead><tbody>'+lines+'</tbody></table>':'<p>Aucun matériau renseigné.</p>')+
+    summary+'</html>');
+  w.document.close();
+}
+
 function buildDevisHTML(dvId){
   // Génère le HTML du devis (réutilisé pour print ET email)
   const row=D.devis_docs.find(x=>x.id===dvId);if(!row)return null;
@@ -5706,11 +5746,12 @@ function ctPagePlanning(){
 // ── CONDUCTEUR : IMPRESSION BL FOURNISSEUR PRO ──────────────────────
 function ctPrintBLPro(fournisseur){
   // Imprimer le BL pour un fournisseur spécifique (filtré)
-  const ch=D.chantiers.find(c=>c.id===CT.chantierId);
-  const s=D.settings;
+  const ch=bpPrintFields(D.chantiers.find(c=>c.id===CT.chantierId),['nom','client','equipe']);
+  const s=bpPrintSettings();
   const items=(D.bl_items||[])
     .filter(b=>b.chantier_id===CT.chantierId&&b.type==='commande'&&(!fournisseur||b.fournisseur===fournisseur))
-    .sort((a,b)=>new Date(a.date)-new Date(b.date));
+    .sort((a,b)=>new Date(a.date)-new Date(b.date))
+    .map(row=>bpPrintFields(row,['designation','reference','unite','qte','statut','commentaire','fournisseur']));
   if(!items.length){toast('Aucune commande à imprimer','error');return;}
   const col=s.devis_couleur||'#2D3E8C';
   const rows=items.map(function(b,i){
@@ -5740,7 +5781,7 @@ function ctPrintBLPro(fournisseur){
         +'<div style="font-size:26px;font-weight:900;color:#fff;letter-spacing:-0.5px">'+(ch?ch.nom:'')+'</div>'
         +'<div style="color:rgba(255,255,255,0.6);font-size:12.5px;margin-top:6px;display:flex;gap:16px;flex-wrap:wrap">'
           +(ch&&ch.client?'<span>👤 '+ch.client+'</span>':'')
-          +(fournisseur?'<span>🏪 '+fournisseur+'</span>':'')
+          +(fournisseur?'<span>🏪 '+esc(fournisseur)+'</span>':'')
           +'<span>📅 '+new Date().toLocaleDateString('fr-FR')+'</span>'
           +'<span>📋 '+items.length+' article'+(items.length>1?'s':'')+(enAttente?'  — '+enAttente+' en attente':'')+'</span>'
         +'</div>'
@@ -5769,7 +5810,8 @@ function ctPrintBLPro(fournisseur){
     +'</div>'
   +'</bo'+'dy></ht'+'ml>';
   var w=window.open('','_blank');
-  w.document.write(html);
+  if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
+  w.opener=null;w.document.write(html);
   w.document.close();
   setTimeout(function(){w.print();},600);
 }
