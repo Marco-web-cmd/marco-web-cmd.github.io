@@ -1,0 +1,23 @@
+# État initial vérifié le 16 décembre 2026
+
+Dépôt public Marco-web-cmd/marco-web-cmd.github.io. 17 branches distantes, aucune PR ouverte, aucun tag ni release GitHub. Les branches cession-final-2026-12-04, integration/batipilot-global et novahub-bati-dev-40 ne sont pas entièrement fusionnées. CNAME bati-pilot.fr. Les SHA-256 de /, /app.html, /sw.js et /version.json servis en HTTPS correspondent aux fichiers de 94e4d18. Pas de chaîne de compilation npm ni de workflow versionné. Front statique, app.html monolithique, scripts assets, PWA, backend Supabase PostgreSQL 17 et Edge. Reprise des preuves historiques de docs/ultimate-production.md et supabase/integral/RELEASE-GATE.md sans extrapoler leur portée.
+
+| Périmètre | Observation initiale | Niveau de preuve |
+|---|---|---|
+| Accueil, guides, démo devis | Opérationnel et vérifié | Navigation Chromium, données de démonstration simulées |
+| Inscription, connexion, entreprise | Partiellement fonctionnel | Formulaires vérifiés, Auth simulée |
+| CRM, devis, chantier, stock | Opérationnel mais incomplet | RPC de création simulée, exercices locaux de stock et de fiche |
+| Planning, terrain, équipes, photos et documents | Non vérifiable de bout en bout | Recette multi-rôle requise |
+| Facturation client et rentabilité | Défectueux | P0 ci-dessous |
+| PA, émission, réception, déclaration | Non vérifiable en production | Tests locaux UBL et états, fonctions déployées |
+| Plans | Partiellement fonctionnel | DXF synthétique, conversion DWG historique, IFC à qualifier |
+| IA | Non vérifiable en service réel | Proxy v2 déployé, appels non facturés pendant la recette |
+| Stripe, Resend | Non vérifiable en service réel | Adaptateurs et fonctions, pas d’envoi |
+| Base | Opérationnelle mais incomplètement qualifiée | Projet unique actif, aucune branche de recette, RLS activée sur 35 tables publiques, 35 migrations enregistrées, 19 fonctions Edge |
+
+## Registre initial
+- P0 FIN1. Les acomptes saisis sont soustraits dans la prévisualisation de création puis ignorés dans le solde de règlement et les indicateurs. Une facture d’acompte peut reprendre les lignes du devis entier.
+- P0 FIN2. Arrondis binaires indépendants HT, TVA et TTC, modifications et affichage divergents.
+- P0 FIN3. Mise à jour de la liste complète des règlements sans détection de concurrence entre onglets.
+- P1 OPS. Écart de couverture des sources Edge et de l’historique SQL local. Contrôler les sauvegardes et la restauration.
+- P2 UX. Évaluer les formulaires étroits et les ressources au démarrage.
