@@ -147,6 +147,59 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(page.evaluate('typeof supabase.createClient'),'function')
         self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v48')).keys()).some(x=>x.url.includes('?'))"""))
 
+    def test_password_recovery_requires_valid_callback(self):
+        page=self.visit()
+        page.route('**/assets/vendor/supabase-*.js',lambda route:route.fulfill(content_type='text/javascript',body="""
+          window.supabase={createClient:()=>({auth:{
+            getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{},
+            setSession:async v=>{window.usedSession=!!(v.access_token&&v.refresh_token);return {data:{session:{user:{id:'fixture'}}}}}
+          }})}
+        """))
+        page.goto(self.base+'/app.html#type=recovery&access_token=fixture&refresh_token=fixture')
+        expect(page.locator('#tab-newpwd')).to_be_visible(timeout=5000)
+        self.assertTrue(page.evaluate("window.usedSession && !location.hash"))
+        page.goto(self.base+'/app.html?case=missing#type=recovery')
+        expect(page.locator('#tab-reset')).to_be_visible()
+        expect(page.locator('#tab-newpwd')).to_be_hidden()
+        expect(page.locator('#auth-msg')).to_contain_text('Lien expiré')
+
+    def test_signed_out_clears_current_workspace(self):
+        page=self.visit()
+        page.route('**/assets/vendor/supabase-*.js',lambda route: route.fulfill(content_type='text/javascript',
+            body=AUTH_STUB.replace('onAuthStateChange: () => ({})','onAuthStateChange: fn => window.onAuth=fn')))
+        page.goto(self.base+'/app.html')
+        page.locator('#tab-login').wait_for()
+        page.evaluate("""() => {
+          USER={id:'a'}; D.clients=[{id:'one',nom:'Fictif'}]; D.team.owner_id='a';
+          $('app').classList.add('visible');$('auth-screen').style.display='none';
+          modalDevisCreate();window.onAuth('SIGNED_OUT',null);
+        }""")
+        expect(page.locator('#tab-login')).to_be_visible()
+        self.assertTrue(page.evaluate("!USER && !D.clients.length && !D.team.owner_id && !devisLines.length && !$('dv-lines')"))
+
+    def test_workspace_unavailable_and_late_results(self):
+        page=self.visit()
+        page.goto(self.base+'/app.html')
+        page.locator('#tab-login').wait_for()
+        page.evaluate("""async() => {
+          SB.rpc=async()=>({data:null,error:{message:'unavailable'}});
+          await startApp({id:'a'});
+        }""")
+        expect(page.locator('#auth-msg')).to_contain_text('Entreprise non confirmée')
+        expect(page.locator('#app')).to_be_hidden()
+        page.evaluate("""async() => {
+          let finish;
+          const rows=new Promise(resolve=>finish=resolve);
+          const query={select(){return this},eq(){return this},gte(){return this},order(){return this},
+            range(){return rows},then(ok,ko){return rows.then(ok,ko)}};
+          SB.from=()=>query;
+          const load=loadLazyData();
+          bpClearSessionView();USER={id:'b'};
+          finish({data:[{id:'a'}]});
+          await load;
+        }""")
+        self.assertTrue(page.evaluate("!D.employees.length && !D.time_entries.length && !D.notes_chantier.length"))
+
     def test_edit_quote_once(self):
         page=self.open_quote()
         page.evaluate("""() => {

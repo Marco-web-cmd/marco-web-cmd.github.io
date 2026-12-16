@@ -2361,6 +2361,7 @@ const SB=supabase.createClient('https://zewyecoxpmycqdziuqzc.supabase.co','eyJhb
   global:{fetch:(url,opts={})=>{const ctrl=new AbortController();const tid=setTimeout(()=>ctrl.abort(),15000);return fetch(url,{...opts,signal:ctrl.signal}).finally(()=>clearTimeout(tid));}}
 });
 let USER=null;
+let bpSessionRevision=0;
 const DM=[{label:'',unit:''},{label:'',unit:''},{label:'',unit:''}];
 let D={
   team: { is_member:false, owner_id:null, members:[], member_count:0, role:'owner' },
@@ -2849,7 +2850,7 @@ async function doUpdatePwd() {
   try {
     // Vérifier que la session recovery est toujours active
     const { data: { session: currentSession } } = await SB.auth.getSession();
-    if (!currentSession?.user) {
+    if (!_recoveryMode||!currentSession?.user||currentSession.user.id!==USER?.id) {
       hideLoader();
       $('auth-screen').style.display = 'flex';
       authMsg('Session expirée. Veuillez redemander un lien de réinitialisation.', 'error');
@@ -2912,6 +2913,20 @@ async function doLogout(){
   // Purge complète du cache navigateur
   try { localStorage.clear(); } catch(e) {}
   try { sessionStorage.clear(); } catch(e) {}
+  bpClearSessionView();
+  toast('Déconnecté');
+}
+function bpClearSessionView(){
+  bpSessionRevision++;
+  _recoveryMode=false;
+  _syncQueue=[];
+  D._partial=false;
+  if($('modal-overlay')?.classList.contains('open'))closeModal();
+  $('modal-body')?.replaceChildren();
+  $('content')?.replaceChildren();
+  $('ct-content')?.replaceChildren();
+  if(typeof devisLines!=='undefined')devisLines=[];
+  if(typeof _bpsOpen!=='undefined'&&_bpsOpen)bpsToggle();
   if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
   document.getElementById('bps-messages')?.replaceChildren();
   if(typeof bpV2ImportDraft!=='undefined')bpV2ImportDraft=null;
@@ -2935,7 +2950,7 @@ async function doLogout(){
   if (sw) sw.classList.remove('visible');
   closeMobileSidebar();
   showAuthScreen();
-  toast('Déconnecté');
+
 }
 
 
@@ -2970,6 +2985,8 @@ async function bpReadResult(table,owner,sort,ascending){
   try{return {data:await bpReadAll(table,owner,sort,ascending),error:null};}catch(e){return {data:null,error:e};}
 }
 async function loadAll(){
+  const revision=bpSessionRevision,actor=USER?.id;
+  if(!actor)return;
   showSkeletonLoader(4);
   loader('Chargement...');
 
@@ -2978,9 +2995,10 @@ async function loadAll(){
 
   // Wrapper timeout universel
   function sq(q, ms){
+    let timer;
     ms = ms || 12000;
-    const t = new Promise((_,rej) => setTimeout(() => rej(new Error('timeout')), ms));
-    return Promise.race([q, t]).catch(e => ({data:null, error:{message:String(e)}}));
+    const t = new Promise((_,rej) => {timer=setTimeout(() => rej(new Error('timeout')), ms);});
+    return Promise.race([q, t]).catch(e => ({data:null, error:{message:String(e)}})).finally(()=>clearTimeout(timer));
   }
 
   // ── PHASE 1 : données critiques (affiche l'app immédiatement) ────────────
@@ -2988,18 +3006,18 @@ async function loadAll(){
   try {
     const [sr,cr,clr,dr,fr,fclr,str,mr,cpr,docr] = await Promise.all([
       sq(D.team?.is_member?SB.rpc('bp_workspace_settings'):SB.from('settings').select('*').eq('user_id',OID).maybeSingle()),
-      sq(SB.from('chantiers').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
-      sq(SB.from('clients').select('*').eq('user_id',OID).order('nom')),
+      bpReadResult('chantiers',OID,'created_at',false),
+      bpReadResult('clients',OID,'nom',true),
       bpReadResult('devis_docs',OID,'created_at',false),
       bpReadResult('factures',OID,'created_at',false),
       bpReadResult('factures_client',OID,'created_at',false),
-      sq(SB.from('stocks').select('*').eq('user_id',OID).order('libelle')),
-      sq(SB.from('materiaux').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
+      bpReadResult('stocks',OID,'libelle',true),
+      bpReadResult('materiaux',OID,'created_at',false),
       sq(SB.from('conducteur_pins').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
       sq(SB.from('ct_docs').select('*').eq('user_id',OID).order('created_at',{ascending:false})),
     ]);
 
-    if(!USER|| (D.team?.owner_id||USER.id)!==OID)return;
+    if(revision!==bpSessionRevision||USER?.id!==actor||bpWorkspaceOwner()!==OID)return;
     D._partial=[sr,cr,clr,dr,fr,fclr,str,mr,cpr,docr].some(r=>!!r.error);
     // Hydrater D.settings
     if (sr.data) {
@@ -3059,6 +3077,7 @@ async function loadAll(){
     }
   } catch(e) {
     hideLoader();
+    if(revision!==bpSessionRevision||USER?.id!==actor)return;
     D._partial=true;
     const msg = e.message && e.message !== 'timeout' ? e.message : 'Connexion lente ou instable';
     toast('⚠️ Chargement partiel — ' + msg, 'error');
@@ -3074,7 +3093,9 @@ async function loadAll(){
    Appelé après launchApp() pour ne pas retarder le premier affichage.
    Peut être rappelé pour rafraîchir un module spécifique. */
 async function loadLazyData(module) {
-  function sq(q){ return q.catch(() => ({data:null,error:true})); }
+  const revision=bpSessionRevision,actor=USER?.id,owner=bpWorkspaceOwner();
+  if(!owner||!actor)return;
+  function sq(q){return Promise.resolve(q).catch(()=>({data:null,error:true}));}
   var now = new Date();
   // Fenêtre glissante : 90 jours pour notes/mouvements, mois courant pour time_entries
   var d90 = new Date(now - 90*24*3600*1000).toISOString().slice(0,10);
@@ -3093,6 +3114,8 @@ async function loadLazyData(module) {
       sq(SB.from('time_entries').select('*').eq('user_id',bpWorkspaceOwner())
          .gte('date_travail', moisDebut).order('date_travail',{ascending:false}).range(0,499)),
     ]);
+    if(revision!==bpSessionRevision||USER?.id!==actor||owner!==bpWorkspaceOwner())return;
+    if([mvr,ncr,blr,er,tr].some(res=>res.error))D._partial=true;
     if (!mvr.error)  D.mouvements     = mvr.data || D.mouvements;
     if (!ncr.error)  D.notes_chantier = ncr.data || D.notes_chantier;
     if (!blr.error)  D.bl_items       = blr.data || D.bl_items;
@@ -6138,6 +6161,8 @@ async function startApp(user) {
   if (_appLoaded) { return; } // Guard: déjà initialisé
   _appLoaded = true;
   USER = user;
+  const revision=++bpSessionRevision;
+  const current=()=>revision===bpSessionRevision&&USER?.id===user.id;
   // Optional declared partner provenance. Never blocks authentication.
   if(user?.user_metadata?.bp_partner_optin===true&&typeof user.user_metadata.bp_partner_code==='string'){
     void (async()=>{try{const {data}=await SB.auth.getSession();if(!data.session||data.session.user.id!==user.id)return;await fetch('https://zewyecoxpmycqdziuqzc.supabase.co/functions/v1/bp-partner',{method:'POST',headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'claim',payload:{}}),signal:AbortSignal.timeout(10000)});}catch{}})();
@@ -6156,30 +6181,31 @@ async function startApp(user) {
   $('onboarding').style.display  = 'none';
   loader('Chargement de vos données...');
 
-  // ── Détecter si l'utilisateur est membre d'une équipe Team ──────
-  // Timeout 3s : si la fonction SQL n'est pas encore déployée ou réseau lent,
-  // on passe en mode solo silencieusement sans bloquer le chargement
+  // Un délai dépassé ne permet pas de déduire le rôle ni l’entreprise.
+  if(!current())return;
+  let timer;
   try {
-    const teamTimeout = new Promise((_,r) => setTimeout(() => r(new Error('team_timeout')), 3000));
-    const teamResult  = await Promise.race([SB.rpc('get_my_team_info'), teamTimeout]);
-    const teamInfo = teamResult?.data;
-    if (teamInfo && !teamResult?.error) {
-      D.team.is_member    = teamInfo.is_member    || false;
-      D.team.owner_id     = teamInfo.owner_id     || USER.id;
-      D.team.members      = teamInfo.members      || [];
-      D.team.member_count = teamInfo.member_count || 0;
-      D.team.owner_company= teamInfo.owner_company|| '';
-      D.team.role         = D.team.is_member ? (teamInfo.role||'member') : 'owner';
-    } else {
-      D.team.owner_id = USER.id;
-    }
-  } catch(e) {
-    D.team.owner_id = USER.id; // fallback : SQL pas encore déployé ou timeout
-  }
+    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error()),10000);});
+    const {data:team,error}=await Promise.race([SB.rpc('get_my_team_info'),timeout]);
+    if(!current())return;
+    if(error||!team?.owner_id||typeof team.is_member!=='boolean'||team.is_member!==(team.owner_id!==user.id))
+      throw Error();
+    D.team={is_member:team.is_member,owner_id:team.owner_id,members:team.members||[],
+      member_count:team.member_count||0,owner_company:team.owner_company||'',
+      role:team.is_member?(team.role||'viewer'):'owner'};
+  }catch{
+    if(!current())return;
+    _appLoaded=false;showAuthScreen();switchTab('login');
+    authMsg('Entreprise non confirmée. Vérifiez la connexion puis réessayez.','error');
+    const retry=document.createElement('button');
+    retry.className='btn btn-secondary';retry.textContent='Réessayer';
+    retry.onclick=()=>{if(current())startApp(user);};
+    $('auth-msg').append(retry);return;
+  }finally{clearTimeout(timer);}
 
   // Timeout global de sécurité : si tout plante, on montre l'écran de login
   const bootTimeout = setTimeout(function() {
-    if (_appLoaded && document.getElementById('loader').style.display !== 'none') {
+    if (current() && _appLoaded && document.getElementById('loader').style.display !== 'none') {
       console.warn('[BatiPilot] Boot timeout — affichage auth screen');
       _appLoaded = false;
       showAuthScreen();
@@ -6196,6 +6222,7 @@ async function startApp(user) {
     // Ne pas déconnecter — réessayer une fois après 2s
     try {
       await new Promise(r => setTimeout(r, 2000));
+      if(!current())return;
       await loadAll();
     } catch(e2) {
       // Toujours en erreur — afficher message sans déconnecter
@@ -6210,84 +6237,51 @@ async function startApp(user) {
 }
 
 // ── Initialisation au démarrage de la page ──────────────────────
-// IMPORTANT GitHub Pages : l'URL de recovery ressemble à
-//   https://marco-web-cmd.github.io/gestion_chantier/#access_token=XXX&type=recovery
-// window.location.hash = "#access_token=XXX&type=recovery"
-// Le hash doit être analysé EN PREMIER car getSession() consomme
-// le token et retourne session?.user = true, ce qui lancerait l'app
-// au lieu d'afficher le formulaire de nouveau mot de passe.
+// Le SDK utilise detectSessionInUrl=false. Les liens de récupération sont
+// traités explicitement avant toute restauration de session locale.
 (async () => {
   try {
-    // 0. Détecter une invitation Team dans l'URL (?team_invite=OWNER_ID)
-    var _teamInviteOwnerId = null;
-    (function(){
-      var params = new URLSearchParams(window.location.search);
-      var ti = params.get('team_invite');
-      if (ti && /^[0-9a-f-]{36}$/.test(ti)) {
-        _teamInviteOwnerId = ti;
-        try{sessionStorage.setItem('bp_pending_team_invite',ti);}catch(e){}
-        // Nettoyer l'URL
-        try { window.history.replaceState(null,'',window.location.pathname+'#'); } catch(e){}
-      }
-    })();
-
-    // 1. Analyser le hash AVANT tout appel Supabase
-    const rawHash = window.location.hash || '';
-    const hashParams = {};
-    rawHash.replace(/^#/, '').split('&').forEach(part => {
-      const eqIdx = part.indexOf('=');
-      if (eqIdx > 0) {
-        const k = decodeURIComponent(part.slice(0, eqIdx));
-        const v = decodeURIComponent(part.slice(eqIdx + 1));
-        hashParams[k] = v;
-      }
-    });
-    const tokenType  = hashParams['type'] || '';
-    const isRecovery = tokenType === 'recovery';
-
-    if (tokenType === 'recovery') {
-      // Activer _recoveryMode AVANT getSession() pour bloquer SIGNED_IN → startApp()
-      _recoveryMode = true;
-      // Nettoyer le hash immédiatement pour éviter une boucle au rechargement
-      try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#'); } catch(e) {}
-      // Laisser Supabase échanger le token
-      try {
-        const { data } = await SB.auth.getSession();
-        if (data?.session?.user) USER = data.session.user;
-      } catch(e) {}
-      _bootDone = true;
-      hideLoader();
-      $('auth-screen').style.display = 'flex';
-      switchTab('newpwd');
+    const url=new URL(location.href);
+    const hash=new URLSearchParams(url.hash.slice(1));
+    const recovery=hash.get('type')==='recovery';
+    const invite=url.searchParams.get('team_invite');
+    if(invite&&/^[0-9a-f-]{36}$/i.test(invite)){
+      try{sessionStorage.setItem('bp_pending_team_invite',invite);}catch{}
+      url.searchParams.delete('team_invite');
+    }
+    if(recovery||hash.has('access_token')||hash.has('refresh_token')||hash.has('error'))url.hash='';
+    if(url.href!==location.href)history.replaceState(null,'',url.pathname+url.search+url.hash);
+    if(recovery){
+      _recoveryMode=true;
+      try{
+        const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');
+        if(!access_token||!refresh_token||hash.has('error'))throw Error();
+        const {data,error}=await SB.auth.setSession({access_token,refresh_token});
+        if(error||!data?.session?.user)throw Error();
+        USER=data.session.user;
+        showAuthScreen();switchTab('newpwd');
+      }catch{
+        _recoveryMode=false;
+        showAuthScreen();switchTab('reset');
+        authMsg('Lien expiré ou incomplet. Demandez un nouveau lien de réinitialisation.','error');
+      }finally{_bootDone=true;}
       return;
     }
-
-    // 2. Cas normal : restaurer la session existante
-    // iOS Safari peut mettre quelques ms à rendre localStorage disponible
-    // → on retente une fois si la première lecture retourne null
-    async function getSessionWithRetry() {
-      const sessionTimeout = new Promise((_,r)=>setTimeout(()=>r(new Error('session_timeout')),15000));
-      const first = await Promise.race([SB.auth.getSession(), sessionTimeout]);
-      if (first.data?.session) return first;
-      // Retry 1 après 400ms (iOS Safari localStorage timing)
-      await new Promise(r => setTimeout(r, 400));
-      const second = await SB.auth.getSession();
-      if (second.data?.session) return second;
-      // Retry 2 après 1s (connexions très lentes)
-      await new Promise(r => setTimeout(r, 1000));
-      return SB.auth.getSession();
+    async function getSessionWithRetry(){
+      let timer;
+      const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('session_timeout')),15000);});
+      try{
+        const first=await Promise.race([SB.auth.getSession(),timeout]);
+        // Une réponse sans erreur et sans session est normale pour un nouveau visiteur.
+        if(!first.error)return first;
+        await new Promise(resolve=>setTimeout(resolve,400));
+        return await Promise.race([SB.auth.getSession(),timeout]);
+      }finally{clearTimeout(timer);}
     }
     const { data: { session } } = await getSessionWithRetry();
     _bootDone = true;
 
     if (session?.user) {
-      // Si invitation Team en attente, l'accepter AVANT de charger l'app
-      if (_teamInviteOwnerId) {
-        try {
-          // Invitation is accepted by startApp after authentication.
-        } catch(e) { /* silencieux */ }
-        _teamInviteOwnerId = null;
-      }
       await startApp(session.user);
     } else {
       showAuthScreen();
@@ -6497,11 +6491,11 @@ function closeOnboarding() {
 
 
 // 2. Écouter les changements d'état auth (login, logout, refresh token, etc.)
-SB.auth.onAuthStateChange(async (event, session) => {
+SB.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
-    // Token de réinitialisation détecté par Supabase
-    // Stocker l'user pour que doUpdatePwd() puisse appeler updateUser()
-    if (session?.user) USER = session.user;
+    if(!session?.user)return;
+    _recoveryMode=true;
+    USER=session.user;
     hideLoader();
     $('auth-screen').style.display = 'flex';
     $('app') && $('app').classList.remove('visible');
@@ -6510,23 +6504,22 @@ SB.auth.onAuthStateChange(async (event, session) => {
     switchTab('newpwd');
     return; // Ne pas lancer l'app
   } else if (event === 'SIGNED_IN' && session?.user) {
-    // Bloquer startApp() si on est en mode récupération de mot de passe
     if (_recoveryMode) return;
-    // Si getSession() a déjà géré le boot, ne pas redémarrer
-    if (!_appLoaded) await startApp(session.user);
+    if(USER?.id&&USER.id!==session.user.id){
+      bpClearSessionView();
+      location.reload();return;
+    }
+    // Ne jamais attendre une RPC dans le callback d’authentification.
+    const id=session.user.id;
+    setTimeout(async()=>{
+      if(_appLoaded||_recoveryMode)return;
+      try{
+        const {data}=await SB.auth.getSession();
+        if(data?.session?.user?.id===id&&!_appLoaded&&!_recoveryMode)await startApp(data.session.user);
+      }catch{if(!_appLoaded)showAuthScreen();}
+    },0);
   } else if (event === 'SIGNED_OUT') {
-    _appLoaded = false;
-    if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
-    document.getElementById('bps-messages')?.replaceChildren();
-    if(typeof bpCRMRows!=='undefined'){bpCRMRows=[];bpCRMOwner=null;}
-    if(typeof bpAlertConfig!=='undefined'){bpAlertConfig=null;bpAlertOwner=null;bpAlertTickDay=null;}
-    if(typeof bpTenderRows!=='undefined'){bpTenderRows=[];bpTenderOwner=null;}
-    if(typeof bpV2ImportDraft!=='undefined')bpV2ImportDraft=null;
-    if(typeof bpDocDraft!=='undefined')bpDocDraft=null;
-    hideLoader();
-    $('auth-screen').style.display = 'flex';
-    $('app').classList.remove('visible');
-    $('onboarding').style.display = 'none';
+    bpClearSessionView();
     const nav = $('mobile-nav');
     if (nav) nav.classList.remove('visible');
     // Remettre en mode bureau si on était en conducteur
