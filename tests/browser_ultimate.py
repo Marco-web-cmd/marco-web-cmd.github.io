@@ -513,6 +513,85 @@ class BrowserTests(unittest.TestCase):
         self.assertIsNone(page.evaluate('saveDevis()'))
         expect(page.locator('#dv-client')).to_have_value('Client fictif')
 
+    def check_pdf(self, page, name, amounts):
+        from io import BytesIO
+        from pypdf import PdfReader
+        pdf=page.pdf(format='A4',print_background=True)
+        self.assertTrue(pdf.startswith(b'%PDF-'))
+        document=PdfReader(BytesIO(pdf))
+        self.assertGreater(len(document.pages),0)
+        content=''.join(p.extract_text() for p in document.pages)
+        for expected in amounts:
+            self.assertIn(expected,''.join(content.split()))
+        if os.getenv('BP_TEST_PDF'):
+            target=Path(os.environ['BP_TEST_PDF'])
+            target.mkdir(parents=True,exist_ok=True)
+            (target/(name+'.pdf')).write_bytes(pdf)
+
+    def test_ubl_printable_preview_and_hash(self):
+        page=self.open_quote()
+        page.evaluate("""async() => {
+          const {sandboxInvoiceFixture}=await import('/einvoicing/sandbox-fixture.mjs');
+          const {mapBatiPilotInvoice}=await import('/einvoicing/batipilot-adapter.mjs');
+          const source=sandboxInvoiceFixture();
+          const {xml}=mapBatiPilotInvoice(source);
+          window.digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+            new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('');
+          window.response={ok:true,xml,payload_sha256:await digest(xml)};
+          window.actions=[];
+          bpEInvoke=async(name,input)=>{
+            actions.push(input.action);
+            if(input.action==='status')return {ok:true,existing:false};
+            if(input.action==='preview')return response;
+            throw Error('Unexpected request');
+          };
+          D.clients=[source.client];D.factures_client=[{...source.invoice,statut:'Brouillon',client_id:source.client.id}];
+          bpEIssueModal(source.invoice.id);
+        }""")
+        for i,rate in enumerate(['20','10']):
+            page.locator('#bp-ei-unit-'+str(i)).select_option('C62')
+            page.locator('#bp-ei-vat-'+str(i)).select_option(rate)
+        page.locator('#bp-ei-identity').check()
+        page.locator('#bp-ei-preview').click()
+        expect(page.locator('#bp-ei-print')).to_be_enabled()
+        with page.expect_popup() as popup:
+            page.locator('#bp-ei-print').click()
+        doc=popup.value
+        expect(doc.locator('h1')).to_contain_text('BP-SANDBOX-2026-001')
+        expect(doc.locator('main')).to_contain_text('document non émis')
+        self.check_pdf(doc,'aperçu-ubl-fictif',['150,00','25,00','175,00','10%','20%','Tricatel','75001'])
+        doc.close()
+        page.locator('#bp-ei-send-confirm').check()
+        expect(page.locator('#bp-ei-send')).to_be_enabled()
+        page.locator('#bp-ei-terms').fill('Nouvelles conditions')
+        expect(page.locator('#bp-ei-send')).to_be_disabled()
+        expect(page.locator('#bp-ei-send-confirm')).not_to_be_checked()
+        expect(page.locator('#bp-ei-print')).to_be_disabled()
+        self.assertEqual(page.evaluate('actions'),['status','preview'])
+        self.assertTrue(page.evaluate("""async() => {
+          const refuse=async input=>{try{await BPUblView.render(input);return false;}catch{return true;}};
+          const xml=response.xml.replace('175.00','177.00');
+          return await refuse({...response,xml}) && await refuse({xml,payload_sha256:await digest(xml)});
+        }"""))
+
+    def test_pdf_of_fictional_quote_and_invoice(self):
+        page=self.open_quote()
+        for kind in ('devis','facture'):
+            html=page.evaluate("""kind => {
+              const row={id:'print',numero:'TEST-001',client:'Client fictif',date:today(),statut:'Brouillon',
+                total_ht:10.25,total_tva:1.03,total_ttc:11.28,tva_pct:10,acompte:0,
+                lignes:[{desc:'Peinture',qte:2.5,u:'m²',pu:4.10,total:10.25}]};
+              D.settings.company='EXEMPLE FICTIF';
+              if(kind==='devis'){D.devis_docs=[row];return buildDevisHTML(row.id);}
+              D.factures_client=[row];return buildFactureHTML(row.id);
+            }""",kind)
+            doc=page.context.new_page()
+            doc.set_content(html)
+            self.check_pdf(doc,kind+'-fictif',['10,25','1,03','11,28','Peinture','TEST-001'])
+            doc.close()
+        page.evaluate("window.open=()=>null;printDevis('print');printFactureClient('print')")
+        expect(page.locator('#toast-container')).to_contain_text('fenêtres contextuelles')
+
     def test_quote_print_invoice_and_payment(self):
         page=self.open_quote()
         start=time.monotonic()

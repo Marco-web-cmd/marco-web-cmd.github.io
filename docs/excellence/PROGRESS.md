@@ -23,3 +23,5 @@
 - Lot mobile · le copilote rejoint l’en-tête du mode terrain. Retour et sélection du chantier utilisables au clavier. Nouveau devis avec paramètres de date repliés et récupération après actualisation. Suppression du générateur de worker obsolète et des surcharges hors ligne jamais installées. L’ancienne file reste lisible.
 - c2af669 · reprise du devis et terrain mobile.
 - Lot FIN6 · app.html, tests/browser_ultimate.py et tests/finance.test.js. Contrôle du TTC inverse et de la version des pièces à l’édition. Échéance verrouillée sur une pièce émise. Réponses de création de facture et de règlement écartées après changement de session.
+- 2556833 · concurrence des brouillons et contrôle de TVA. [Qualification réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49826913726).
+- Lot imprimés · aperçu B2B issu du XML, contrôle de l’empreinte et de la ventilation, sécurisation du formulaire et tests de sortie PDF. Les trois PDF fictifs ont été ouverts et relus. Aucune transmission.

@@ -39,6 +39,7 @@ var STATIC_ASSETS = [
   '/assets/bp-document-read.js',
   '/assets/bp-cad-ui.js',
   '/assets/bp-takeoff.js',
+  '/assets/bp-ubl-view.js',
   '/assets/bp-cad-worker.js',
   '/assets/bp-preparation.js',
   '/assets/bp-stock-import.js',

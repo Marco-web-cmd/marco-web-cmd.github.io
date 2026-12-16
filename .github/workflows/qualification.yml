@@ -35,13 +35,13 @@ jobs:
           npm --prefix tests/database test
       - name: Validation UBL 2.1
         run: |
-          python -m pip install lxml==6.1.1 playwright==1.62.0
+          python -m pip install lxml==6.1.1 playwright==1.62.0 pypdf==6.21.4
           curl --retry 2 -fsSL https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.zip -o "$RUNNER_TEMP/ubl.zip"
           python tests/validate_ubl.py "$RUNNER_TEMP/ubl.zip"
       - name: Recette locale et captures
         run: |
           python -m playwright install --with-deps chromium firefox webkit
-          python -B tests/browser_ultimate.py -v
+          BP_TEST_PDF=test-results/pdf python -B tests/browser_ultimate.py -v
           BP_ENGINES=chromium,firefox,webkit python -B tests/viewports.py test-results
       - uses: actions/upload-artifact@v4
         if: always()

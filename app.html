@@ -1146,6 +1146,7 @@ var _offlineReady   = false;
 function printDevis(dvId){
   const html=buildDevisHTML(dvId);if(!html)return;
   const w=window.open('','_blank');
+  if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
   w.document.write(html);
   w.document.close();
   setTimeout(function(){w.print();},800);
@@ -5599,9 +5600,9 @@ function buildDevisHTML(dvId){
 
     // ── MENTIONS LÉGALES DEVIS ──────────────────────────────────────
     +'<div style="padding:12px 24px;background:#FAFAFA;border-top:1px solid #eee">'
-      +'<div style="font-size:8.5px;color:#aaa;line-height:1.8">'
-        +'<strong style="color:#888;text-transform:uppercase;letter-spacing:0.3px">Conditions de règlement</strong> — '
-        +'En cas de retard de paiement : pénalités au taux BCE majoré de 10 points (Art. L441-10 C. com.) + indemnité forfaitaire de 40 € pour frais de recouvrement (Décret 2012-1115). '
+      +'<div style="font-size:10px;color:#465664;line-height:1.65">'
+        +'<strong style="color:#354454;text-transform:uppercase;letter-spacing:0.3px">Conditions de règlement</strong> — '
+        +'Entre professionnels, en cas de retard de paiement, pénalités au taux BCE majoré de 10 points (Art. L441-10 C. com.) + indemnité forfaitaire de 40 € pour frais de recouvrement (Décret 2012-1115). '
         +'Escompte pour règlement anticipé : néant.'
         +(s.siret?' — SIRET : '+s.siret:'')
         +(s.tva_num?' — TVA : '+s.tva_num:'')
@@ -6987,17 +6988,86 @@ function bpEIssueModal(invoiceId){
    +input('street','Adresse de l’émetteur',prefs.street||D.settings?.adresse||'')+input('city','Ville de l’émetteur',prefs.city)+input('postal','Code postal de l’émetteur',prefs.postal)+input('form','Forme juridique (si applicable)',prefs.form)+input('sr','Adresse électronique émetteur (identifiant sans 0225:)',prefs.sr)+input('br','Adresse électronique client (identifiant sans 0225:)')+input('bvat','N° TVA client (obligatoire en autoliquidation)')
    +'<label>Nature de l’opération<select id="bp-ei-framework"><option value="S1">Prestations de services</option><option value="B1">Livraisons de biens</option><option value="M1">Mixte</option></select></label><label>Traitement TVA<select id="bp-ei-tax"><option value="STANDARD">TVA normale</option><option value="FR_BTP_REVERSE_CHARGE">Autoliquidation sous-traitance BTP</option></select></label><label><input id="bp-ei-ae" type="checkbox"> Je confirme, si sélectionnée, l’éligibilité de cette opération à l’autoliquidation.</label>'
    +lines+input('terms','Conditions de paiement',prefs.terms||D.settings?.devis_conditions||'')+input('late','Pénalités de retard',prefs.late)+input('fee','Indemnité de recouvrement',prefs.fee)+input('discount','Escompte',prefs.discount)+'<button type="button" class="btn btn-secondary" onclick="bpSaveInvoicePreferences()">Mémoriser mes mentions et coordonnées</button>'
-   +'<button class="btn btn-primary" id="bp-ei-preview">Préparer le XML</button><button class="btn btn-secondary" id="bp-ei-download" disabled>Télécharger le XML</button><label><input type="checkbox" id="bp-ei-send-confirm"> Je confirme le numéro et les mentions, l’absence d’émission électronique antérieure et l’acceptation des frais du prestataire.</label><button class="btn btn-primary" id="bp-ei-send" disabled>Émettre définitivement via SUPER PDP</button></div>';
+   +'<button class="btn btn-primary" id="bp-ei-preview">Préparer le XML</button><button class="btn btn-secondary" id="bp-ei-download" disabled>Télécharger le XML</button><button class="btn btn-secondary" id="bp-ei-print" disabled>Consulter et imprimer le XML</button><label><input type="checkbox" id="bp-ei-send-confirm"> Je confirme le numéro et les mentions, l’absence d’émission électronique antérieure et l’acceptation des frais du prestataire.</label><button class="btn btn-primary" id="bp-ei-send" disabled>Émettre définitivement via SUPER PDP</button></div>';
   modal('Émettre une facture électronique',body,'<button class="btn btn-secondary" onclick="closeModal()">Fermer</button>',true);
   const $e=k=>document.getElementById('bp-ei-'+k),status=$e('status');let preview=null,busy=false;
   const read=()=>({invoice_id:f.id,client_id:$e('client').value,confirm_identity:$e('identity').checked,incremental_amount_confirmed:$e('incremental')?.checked===true,seller_street:$e('street').value,seller_city:$e('city').value,seller_postal:$e('postal').value,seller_legal_form:$e('form').value,seller_routing:$e('sr').value,buyer_routing:$e('br').value,buyer_vat:$e('bvat').value,billing_framework:$e('framework').value,tax_treatment:$e('tax').value,reverse_charge_confirmed:$e('ae').checked,line_tax:(f.lignes||[]).map((l,i)=>({unitCode:$e('unit-'+i).value,vatRate:$e('vat-'+i).value===''?null:Number($e('vat-'+i).value)})),payment_terms:$e('terms').value,late_terms:$e('late').value,recovery_terms:$e('fee').value,discount_terms:$e('discount').value});
-  const unlock=()=>{$e('download').disabled=!preview;$e('send').disabled=!preview||preview.existing===true||!preview.payload_sha256;};
+  const revision=bpSessionRevision,fields=$e('fields'),confirmSend=$e('send-confirm');
+  let serial=0,archived=false,ready=false;
+  const current=()=>fields.isConnected&&revision===bpSessionRevision&&$('modal-overlay').classList.contains('open');
+  const unlock=()=>{
+    if(!current())return;
+    $e('download').disabled=!preview;
+    $e('print').disabled=!preview;
+    $e('preview').disabled=busy||!ready;
+    confirmSend.disabled=!preview||archived||busy;
+    $e('send').disabled=!preview||archived||busy||!confirmSend.checked;
+  };
+  const reset=()=>{serial++;preview=null;confirmSend.checked=false;unlock();};
+  const invalidate=ev=>{
+    if(ev.target===confirmSend){unlock();return;}
+    if(preview||busy)status.textContent='Saisie modifiée. Préparez un nouvel aperçu.';
+    reset();
+  };
+  fields.addEventListener('input',invalidate);
+  fields.addEventListener('change',invalidate);
   if($e('edit-lines'))$e('edit-lines').onclick=()=>bpELinesModal(f.id);
-  $e('fields').addEventListener('change',ev=>{if(ev.target.id==='bp-ei-send-confirm')return;preview=null;unlock();});
-  $e('preview').onclick=async()=>{if(busy)return;busy=true;preview=null;unlock();status.textContent='Préparation…';try{const data=read();if(data.line_tax.some(x=>x.vatRate===null)){status.textContent='Choisissez un taux de TVA pour chaque ligne.';return;}const r=await bpEInvoke('einvoice-issue',{...data,action:'preview'});if(!r.ok){status.textContent=bpEError(r);return;}preview=r;status.textContent=r.existing?'Document archivé : '+r.state:'XML généré : '+r.number+' — validation réglementaire au dépôt.';unlock();}catch(e){status.textContent='Préparation indisponible.';}finally{busy=false;}};
-  $e('download').onclick=()=>{if(preview?.xml)bpEDownload(preview.xml,'application/xml','facture-electronique.xml');};
-  $e('send').onclick=async()=>{if(busy||!preview||preview.existing||!$e('send-confirm').checked)return;if(!confirm('Émettre définitivement cette facture en production ? Cette action peut être facturée et ne peut pas être annulée.'))return;busy=true;$e('send').disabled=true;status.textContent='Validation et dépôt…';try{const r=await bpEInvoke('einvoice-issue',{...read(),action:'submit',payload_sha256:preview.payload_sha256,confirm:'EMIT_PRODUCTION_AND_ACCEPT_PROVIDER_FEES'});preview=null;unlock();if(!r.ok){status.textContent=bpEError(r);return;}status.textContent='Dépôt enregistré : '+r.provider_document_id+' — réception non encore confirmée.';const local=(D.factures_client||[]).find(x=>x.id===f.id);if(local)local.statut='Envoyée';}catch(e){preview=null;unlock();status.textContent='Transmission non confirmée. Ne pas répéter avant vérification du statut.';}finally{busy=false;}};
-  bpEInvoke('einvoice-issue',{action:'status',invoice_id:f.id}).then(r=>{if(!r.ok){status.textContent=bpEError(r);return;}if(r.existing){status.textContent='Transmission : '+r.state+(r.provider_document_id?' — dépôt '+r.provider_document_id:'')+'. Réémission bloquée.';$e('send').disabled=true;$e('preview').onclick=async()=>{const doc=await bpEInvoke('einvoice-issue',{action:'preview',invoice_id:f.id});if(doc.ok&&doc.xml){preview=doc;unlock();}else status.textContent=bpEError(doc);};}});
+  $e('preview').onclick=async()=>{
+    if(busy||!ready||!current())return;
+    busy=true;reset();
+    const request=serial;
+    status.textContent='Préparation du document…';
+    try{
+      const data=archived?{invoice_id:f.id}:read();
+      if(!archived&&data.line_tax.some(x=>x.vatRate===null)){
+        status.textContent='Choisissez un taux de TVA pour chaque ligne.';return;
+      }
+      const r=await bpEInvoke('einvoice-issue',{...data,action:'preview'});
+      if(!current()||request!==serial)return;
+      if(!r.ok){status.textContent=bpEError(r);return;}
+      if(r.existing)archived=true;
+      const printable=await BPUblView.render(r,archived?null:{number:f.numero,ht:bpCents(f.total_ht),
+        vat:bpCents(f.total_tva),ttc:bpCents(f.total_ttc)});
+      if(!current()||request!==serial)return;
+      preview={...r,printable,data};
+      status.textContent=archived?'Copie du XML conservé. Vérifiez le statut du dépôt.':
+        'XML préparé. Vérifiez le document lisible. Validation réglementaire en attente.';
+    }catch{
+      if(current()&&request===serial)status.textContent='Document non vérifié. Contrôlez les lignes, les taux et les totaux avant tout dépôt.';
+    }finally{busy=false;unlock();}
+  };
+  $e('download').onclick=()=>{if(current()&&preview)bpEDownload(preview.xml,'application/xml','facture-electronique.xml');};
+  $e('print').onclick=()=>{
+    if(!current()||!preview)return;
+    const w=window.open('','_blank');
+    if(!w){status.textContent='Autorisez les fenêtres contextuelles pour consulter le document.';return;}
+    w.opener=null;w.document.write(preview.printable);w.document.close();
+  };
+  $e('send').onclick=async()=>{
+    if(!current()||busy||!preview||archived||!confirmSend.checked)return;
+    if(JSON.stringify(preview.data)!==JSON.stringify(read())){reset();status.textContent='Préparez un nouvel aperçu.';return;}
+    if(!confirm('Émettre définitivement cette facture en production ? Cette action peut être facturée et ne peut pas être annulée.'))return;
+    const payload={...preview.data,action:'submit',payload_sha256:preview.payload_sha256,confirm:'EMIT_PRODUCTION_AND_ACCEPT_PROVIDER_FEES'};
+    busy=true;ready=false;reset();status.textContent='Validation et dépôt…';
+    try{
+      const r=await bpEInvoke('einvoice-issue',payload);
+      if(!current())return;
+      if(!r.ok||!r.provider_document_id){status.textContent='Dépôt non confirmé. Vérifiez le statut avant toute nouvelle tentative.';return;}
+      status.textContent='Dépôt enregistré · '+r.provider_document_id+' · réception en attente.';
+      const local=D.factures_client.find(x=>x.id===f.id);
+      if(local)local.statut='Envoyée';
+    }catch{
+      if(current())status.textContent='Transmission non confirmée. Vérifiez le statut avant toute nouvelle tentative.';
+    }finally{busy=false;unlock();}
+  };
+  unlock();
+  bpEInvoke('einvoice-issue',{action:'status',invoice_id:f.id}).then(r=>{
+    if(!current())return;
+    if(!r.ok){status.textContent=bpEError(r);return;}
+    archived=!!r.existing;
+    if(archived)status.textContent='Transmission · '+r.state+'. Réémission bloquée.';
+    ready=true;unlock();
+  }).catch(()=>{if(current())status.textContent='Statut indisponible. Rouvrez ce formulaire après reconnexion.';});
 }
 
 // Detailed draft lines; saves the actual legacy source record before generating a document.
@@ -7583,7 +7653,7 @@ function buildFactureHTML(fcId) {
       + '<div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative">'
         + '<div>'
           + '<div style="background:rgba(255,255,255,0.15);display:inline-block;padding:5px 12px;border-radius:20px;margin-bottom:12px">'
-            + '<span style="color:rgba(255,255,255,0.8);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase">FACTURE</span>'
+            + '<span style="color:rgba(255,255,255,0.8);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase">FACTURE' + (f.statut==='Brouillon'?' · BROUILLON':f.statut==='Annulée'?' · ANNULÉE':'') + '</span>'
           + '</div>'
           + '<div style="font-size:34px;font-weight:900;color:#fff;letter-spacing:-1px;line-height:1">N° ' + (f.numero||'—') + '</div>'
           + '<div style="color:rgba(255,255,255,0.65);font-size:12px;margin-top:8px;line-height:1.8">'
@@ -7626,7 +7696,7 @@ function buildFactureHTML(fcId) {
       + '<div style="padding:20px 24px">' + reglH + '</div>'
       + '<div style="padding:20px 24px;border-left:1px solid #eee">'
         + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:#666">Total HT</span><span style="font-family:monospace">' + eur(f.total_ht) + '</span></div>'
-        + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:#666">TVA (' + (f.tva_pct??20) + '%)</span><span style="font-family:monospace">' + eur(f.total_tva) + '</span></div>'
+        + '<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:#666">TVA' + (f.tva_pct==null?' · taux à vérifier':' ('+f.tva_pct+'%)') + '</span><span style="font-family:monospace">' + eur(f.total_tva) + '</span></div>'
         + '<div style="display:flex;justify-content:space-between;padding:10px 0;border-top:2px solid ' + col + ';margin-top:6px">'
           + '<span style="font-size:15px;font-weight:800">Total TTC</span>'
           + '<span style="font-size:18px;font-weight:900;font-family:monospace;color:' + col + '">' + eur(f.total_ttc) + '</span>'
@@ -7644,14 +7714,14 @@ function buildFactureHTML(fcId) {
     // ── MENTIONS LÉGALES OBLIGATOIRES ──────────────────────────────────
     // Art. L441-9 & L441-10 Code de commerce — obligatoires sur toute facture B2B
     + '<div style="border-top:2px solid #F0F0F0;margin:0;padding:14px 32px">'
-      + '<div style="font-size:8.5px;color:#999;line-height:1.85;font-family:Arial,sans-serif">'
-        + '<strong style="color:#666;font-size:8.5px;text-transform:uppercase;letter-spacing:0.5px">Conditions de paiement &amp; mentions légales</strong><br>'
-        + 'Pénalités de retard : en cas de retard de paiement, des pénalités de retard au taux BCE (taux de refinancement) '
+      + '<div style="font-size:10px;color:#465664;line-height:1.65;font-family:Arial,sans-serif">'
+        + '<strong style="color:#354454;font-size:10px;text-transform:uppercase;letter-spacing:0.5px">Conditions de paiement &amp; mentions légales</strong><br>'
+        + 'Entre professionnels, en cas de retard de paiement, des pénalités au taux BCE (taux de refinancement) '
         + 'majoré de <strong>10 points de pourcentage</strong> sont exigibles de plein droit, sans mise en demeure préalable '
-        + '(Art. L441-10 al. 1 du Code de commerce).<br>'
-        + 'Indemnité forfaitaire de recouvrement : toute somme non réglée à l\'échéance entraîne de plein droit l\'application '
+        + '(Art. L441-10 du Code de commerce).<br>'
+        + 'Entre professionnels, toute somme non réglée à l\'échéance entraîne de plein droit l\'application '
         + 'd\'une <strong>indemnité forfaitaire de 40 € pour frais de recouvrement</strong> '
-        + '(Art. L441-10 al. 4 du Code de commerce — Décret n° 2012-1115 du 02/10/2012).<br>'
+        + '(Art. L441-10 du Code de commerce — Décret n° 2012-1115 du 02/10/2012).<br>'
         + 'Escompte pour règlement anticipé : <strong>néant</strong> — aucun escompte accordé pour paiement avant échéance.'
         + (s.siret ? ' — SIRET : ' + s.siret : '')
         + (s.tva_num ? ' — N° TVA intracommunautaire : ' + s.tva_num : '')
@@ -7672,6 +7742,7 @@ function previewFactureClient(fcId) {
   var html = buildFactureHTML(fcId);
   if (!html) { toast('Facture introuvable', 'error'); return; }
   var w = window.open('','_blank');
+  if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
   w.document.write(html); w.document.close();
 }
 
@@ -7679,6 +7750,7 @@ function printFactureClient(fcId) {
   var html = buildFactureHTML(fcId);
   if (!html) { toast('Facture introuvable', 'error'); return; }
   var w = window.open('','_blank');
+  if(!w){toast('Autorisez les fenêtres contextuelles pour imprimer.','error');return;}
   w.document.write(html); w.document.close();
   setTimeout(function(){ w.print(); }, 600);
 }
@@ -10607,6 +10679,7 @@ function bpsPartageEcran() {
 <script src="/assets/bp-preparation.js"></script>
 <script src="/assets/bp-document-read.js"></script>
 <script src="/assets/bp-takeoff.js"></script>
+<script src="/assets/bp-ubl-view.js"></script>
 <script src="/assets/bp-cad-ui.js"></script>
 <script src="/assets/bp-chantier-draft-v54.js"></script>
 <script src="/assets/bp-partner-v6.js"></script>

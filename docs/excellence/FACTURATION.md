@@ -18,3 +18,9 @@ Les dates indiquées sont celles des textes ou des obligations lorsque précisé
 ## Reproduire les preuves locales
 
 Exécuter les tests Node, télécharger l’archive OASIS liée ci-dessus et lancer `python3 tests/validate_ubl.py /chemin/UBL-2.1.zip` avec lxml. Le script contrôle son empreinte et refuse les imports réseau. Aucun document n’est transmis. Les entrées Edge doivent être requalifiées et déployées séparément. La présence d’une source dans le dépôt ne modifie pas une fonction active.
+
+## Contrôle de la représentation lisible
+
+Dans le candidat, la préparation d’une facture B2B propose un aperçu imprimable distinct du PDF de gestion. Le lecteur local `assets/bp-ubl-view.js` contrôle le SHA-256 du XML renvoyé, les totaux de la pièce pour un nouveau dépôt, les montants de lignes, bases et TVA par catégorie, puis affiche les parties et mentions du même XML. Un formulaire modifié annule l’aperçu et la confirmation. Une empreinte conforme garantit une correspondance d’octets avec la valeur retournée, sans prouver une signature, une acceptation PA ou un archivage probant. La vue est limitée au sous-ensemble EUR généré par BatiPilot. Un document archivé se lit indépendamment des coordonnées courantes.
+
+Essai fictif local · 2 × 50 € à 20 % et 1 × 50 € à 10 %. PDF A4 contrôlé par extraction textuelle. Un XML modifié, puis le même XML incohérent avec empreinte recalculée, ont été refusés. Aucun appel de dépôt. Le libellé de 20 % par défaut de l’imprimé de gestion a été retiré en l’absence de taux renseigné. Les conditions de recouvrement entre professionnels sont identifiées comme telles. Faire valider les mentions, notamment pour le consommateur, les règles de TVA et les conditions propres au contrat. Le PDF de gestion demeure distinct d’une pièce archivée ou d’un Factur-X.
