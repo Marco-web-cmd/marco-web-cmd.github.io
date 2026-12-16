@@ -770,6 +770,18 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 .bp-dashboard-disclosure{margin:0}
 @media(max-width:600px){.bp-start-card{align-items:flex-start;flex-direction:column}.bp-start-card .btn{width:100%}.bp-disclosure-body{padding:10px}.bp-disclosure>summary{padding:12px}.bp-cad-row{min-width:0}}
 </style>
+<style>
+#modal-body>[hidden]{display:none!important}
+#bp-plan-panel{line-height:1.55;overflow-wrap:anywhere}
+#bp-plan-panel details{border-block-start:1px solid var(--border);margin:14px 0}
+#bp-plan-panel summary{cursor:pointer;font-weight:700;color:var(--text);padding:14px 0}
+#bp-plan-panel label{display:block;color:var(--text);font-size:14px;text-transform:none;letter-spacing:0;margin:10px 0}
+#bp-plan-panel input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+#bp-plan-panel .btn{white-space:normal;min-height:44px;margin:6px 0}
+.bp-measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0 12px}
+.bp-tools{display:flex;flex-wrap:wrap;gap:4px}
+#mt-status{font-weight:600;margin:8px 0}
+</style>
 </head>
 <body>
 <div id="offline-indicator"></div>
@@ -2540,6 +2552,7 @@ let bpModalTrigger = null;
 function modal(title,body,foot='',large=false){
   const overlay=$('modal-overlay'),dialog=$('modal-body');
   if(!overlay.classList.contains('open'))bpModalTrigger=document.activeElement;
+  dialog.setAttribute('aria-labelledby','modal-heading');
   dialog.className='modal'+(large?' modal-lg':'');
   dialog.innerHTML=`<div class="modal-header"><h2 class="modal-title" id="modal-heading" style="margin:0">${title}</h2><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;
   overlay.classList.add('open');
@@ -2559,6 +2572,8 @@ document.addEventListener('keydown',event=>{
   const dialog=$('modal-body');
   if(event.key==='Escape'){
     event.preventDefault();
+    if($('bp-plan-back'))return $('bp-plan-back').click();
+    if($('bp-doc-panel'))return bpDocClose();
     closeModal();
   } else if(event.key==='Tab'){
     const controls=[...dialog.querySelectorAll('a[href],button,input,select,textarea,[tabindex],[contenteditable="true"]')]
@@ -3939,15 +3954,11 @@ async function createChantierFromDevis(dvId){
 function modalDevisEdit(dvId) {
   var dv = D.devis_docs.find(function(x){ return x.id === dvId; });
   if (!dv) return;
-  // Pré-charger les lignes
-  devisLines = (dv.lignes || []).map(function(l){ return Object.assign({}, l); });
-  var chantierId = dv.chantier_id || null;
-  var chOpts = D.chantiers.map(function(c){
-    return '<option value="' + c.id + '"' + (c.id === chantierId ? ' selected' : '') + '>' + c.nom + ' — ' + (c.client||'') + '</option>';
-  }).join('');
+  // addDevisLine alimente à la fois le formulaire et le modèle.
+  devisLines=[];
   var clOpts = D.clients.map(function(c){ return '<option value="' + esc(c.nom) + '">'; }).join('');
   var body = '<div class="form-row form-row-3">'
-    + '<div class="form-group"><label>N° Devis</label><input id="dv-num" value="' + (dv.numero||'') + '"></div>'
+    + '<div class="form-group"><label>N° Devis</label><input id="dv-num" value="' + esc(dv.numero||'') + '"></div>'
     + '<div class="form-group"><label>Date</label><input id="dv-date" type="date" value="' + (dv.date||today()) + '"></div>'
     + '<div class="form-group"><label>Validité (jours)</label><input id="dv-valid" type="number" value="' + (dv.validite||30) + '"></div>'
     + '</div>'
@@ -3959,14 +3970,14 @@ function modalDevisEdit(dvId) {
     + '</div>'
     + '<div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:14px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)">👤 Client & Chantier</div>'
     + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,\'dv-client\',true)">'+bpClientOptions(dv.client_id)+'</select><label>Nom client *</label><input id="dv-client" value="' + (dv.client||'') + '" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">' + clOpts + '</datalist></div>'
-    + '<div class="form-group"><label>Référence chantier</label><input id="dv-ref" value="' + (dv.ref_chantier||'') + '"></div>'
+    + '<div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,\'dv-client\',true)">'+bpClientOptions(dv.client_id)+'</select><label>Nom client *</label><input id="dv-client" value="' + esc(dv.client||'') + '" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">' + clOpts + '</datalist></div>'
+    + '<div class="form-group"><label>Référence chantier</label><input id="dv-ref" value="' + esc(dv.ref_chantier||'') + '"></div>'
     + '</div>'
     + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Adresse client</label><input id="dv-adr" value="' + (dv.client_adresse||'') + '"></div>'
-    + '<div class="form-group"><label>CP / Ville client</label><input id="dv-ville" value="' + (dv.client_ville||'') + '"></div>'
+    + '<div class="form-group"><label>Adresse client</label><input id="dv-adr" value="' + esc(dv.client_adresse||'') + '"></div>'
+    + '<div class="form-group"><label>CP / Ville client</label><input id="dv-ville" value="' + esc(dv.client_ville||'') + '"></div>'
     + '</div>'
-    + '<div class="form-group"><label>Objet du devis</label><input id="dv-objet" value="' + (dv.objet||'') + '"></div>'
+    + '<div class="form-group"><label>Objet du devis</label><input id="dv-objet" value="' + esc(dv.objet||'') + '"></div>'
     + '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Lignes du devis</div>'
     + '<div class="bp-quote-line-head" style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">'
     + '<span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Désignation</span>'
@@ -3977,8 +3988,8 @@ function modalDevisEdit(dvId) {
     + '<div id="dv-lines"></div>'
     + '<button class="btn btn-secondary w-full" style="margin:8px 0" onclick="addDevisLine()">+ Ajouter une ligne</button>'
     + '<button class="btn btn-secondary w-full" style="margin:4px 0 2px;background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(59,130,246,0.15));border-color:rgba(139,92,246,0.4)" onclick="modalAnalyseDocument()">🤖 Analyser un document (IA)</button>'
-    + '<button class="btn btn-secondary w-full" style="margin:2px 0 8px;background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(59,130,246,0.12));border-color:rgba(16,185,129,0.4)" onclick="modalAnalysePlan()">📐 Analyser un plan — Quantitatifs (IA)</button>'
-    + '<div class="form-group"><label>Acompte à la commande (%)</label><input id="dv-acompte" type="number" min="0" max="100" value="' + (dv.acompte||D.settings.devis_acompte||30) + '"></div>'
+    + '<button class="btn btn-secondary w-full" style="margin:2px 0 8px;background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(59,130,246,0.12));border-color:rgba(16,185,129,0.4)" onclick="modalAnalysePlan()">📐 Plans et métrés</button>'
+    + '<div class="form-group"><label>Acompte à la commande (%)</label><input id="dv-acompte" type="number" min="0" max="100" value="' + (dv.acompte??D.settings.devis_acompte??30) + '"></div>'
     + '<div style="background:var(--bg-input);border-radius:var(--radius-sm);padding:14px 16px;margin-top:8px">'
     + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>Total HT</span><span id="dv-total-ht" style="font-weight:600">0,00 €</span></div>'
     + '<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px"><span>TVA (<span id="dv-tva-rate">' + (dv.tva_pct??D.settings.tva??20) + '</span>%)</span><span id="dv-total-tva">0,00 €</span></div>'
@@ -3992,7 +4003,7 @@ function modalDevisEdit(dvId) {
     true);
 
   // Charger les lignes existantes
-  devisLines.forEach(function(l, i){ if(l) addDevisLine(l); });
+  (dv.lignes||[]).filter(Boolean).forEach(l=>addDevisLine(l));
   setTimeout(calcDevisTotal, 50);
 }
 
@@ -4039,237 +4050,46 @@ async function saveDevisEdit() {
 
 
 // ══════════════════════════════════════════════════════════════════
-// ANALYSE PLAN IA — JPG/PNG/PDF → quantitatifs → lignes devis
-// Le moteur IA lit les cotes et calcule les surfaces/linéaires
-// ══════════════════════════════════════════════════════════════════
-
-function modalAnalysePlan() {
-  if (!checkPlanPro('Analyse de plan par IA — Quantitatifs')) return;
-  var tva = (typeof D !== 'undefined' ? D.settings?.tva : null) ?? 20;
-  var travaux = [
-    'Carrelage / Faïence','Peinture / Enduit','Plâtrerie / Cloison BA13',
-    'Isolation thermique','Parquet / Revêtement sol','Menuiserie intérieure',
-    'Menuiserie extérieure / Fenêtres','Plomberie / Sanitaires',
-    'Électricité','Couverture / Charpente','Maçonnerie / Gros oeuvre',
-    'Ravalement de façade','Aménagement extérieur','Autre / Général'
-  ];
-  var body = ''
-    + '<div style="background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(59,130,246,0.08));border:1px solid rgba(16,185,129,0.25);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px">'
-      + '<strong>📐 Analyse de plan par IA</strong><br>'
-      + '<span style="color:var(--text-muted);font-size:12px">Uploadez un plan coté (photo, scan, PDF). L&#39;IA lit les cotes et calcule les quantitatifs automatiquement.</span>'
-    + '</div>'
-    + '<div class="form-group">'
-      + '<label>Plan à analyser <span style="font-weight:400;color:var(--text-muted)">(JPG, PNG ou PDF)</span></label>'
-      + '<input type="file" id="plan-file" accept="image/*,.pdf" style="font-size:13px;padding:8px;border:1px dashed var(--border);border-radius:8px;width:100%;cursor:pointer" onchange="previewPlan(this)">'
-      + '<div id="plan-preview" style="margin-top:8px;display:none">'
-        + '<img id="plan-img" style="max-width:100%;max-height:200px;border-radius:8px;border:1px solid var(--border);object-fit:contain" alt="Apercu plan">'
-        + '<div id="plan-pdf-info" style="display:none;padding:8px 12px;background:var(--bg-input);border-radius:8px;font-size:12px;color:var(--text-muted)">📄 PDF chargé — première page analysée</div>'
-      + '</div>'
-    + '</div>'
-    + '<div style="background:var(--bg-input);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--text-muted)">'
-      + '💡 <strong>Conseil :</strong> assurez-vous que les cotes sont lisibles sur le plan. Plus elles sont visibles, meilleur sera le résultat.<br>'
-      + '📁 <strong>Fichier DWG ?</strong> Exportez-le en PDF depuis AutoCAD (Fichier → Exporter → PDF) ou utilisez '
-      + '<a href="https://cloudconvert.com/dwg-to-pdf" target="_blank" style="color:var(--accent)">CloudConvert</a> (gratuit).'
-    + '</div>'
-    + '<div class="form-row form-row-2">'
-      + '<div class="form-group">'
-        + '<label>Type de travaux</label>'
-        + '<select id="plan-travaux">'
-        + travaux.map(function(t){ return '<option>' + t + '</option>'; }).join('')
-        + '</select>'
-      + '</div>'
-      + '<div class="form-group">'
-        + '<label>TVA (%)</label>'
-        + '<input id="plan-tva" type="number" min="0" max="100" step="0.1" value="' + tva + '">'
-      + '</div>'
-    + '</div>'
-    + '<div class="form-group">'
-      + '<label>Précisions supplémentaires <span style="font-weight:400;color:var(--text-muted)">(optionnel)</span></label>'
-      + '<input id="plan-notes" placeholder="Ex: finition haut de gamme, fournitures incluses, dépose de l&#39;ancien carrelage..." style="font-size:13px">'
-    + '</div>'
-    + '<div id="plan-status" style="display:none;padding:10px 14px;border-radius:8px;font-size:13px;margin-top:4px"></div>';
-
-  modal('📐 Analyser un plan — Quantitatifs IA', body,
-    '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
-    + '<button class="btn btn-primary" id="plan-btn" onclick="lancerAnalysePlan()">📐 Calculer les quantitatifs</button>',
-    true);
+// Garder le formulaire et ses gestionnaires en place pendant la lecture du plan.
+function modalAnalysePlan(){
+  const target=$('dv-lines'),host=$('modal-body'),owner=bpWorkspaceOwner(),user=USER?.id;
+  if(!target||!user||!owner||_readOnlyMode||$('bp-plan-panel'))return;
+  if(!window.BPTakeoff||!window.BPDocumentRead||!window.BPCad){
+    toast('Lecteur indisponible. Conservez votre devis et vérifiez la connexion.','error');return;
+  }
+  const panel=document.createElement('section'),trigger=document.activeElement,top=host.scrollTop;
+  panel.id='bp-plan-panel';
+  panel.innerHTML='<div class="modal-header"><h2 class="modal-title" id="bp-plan-title">Plans et métrés</h2>'
+    +'<button class="modal-close" aria-label="Retour au devis">×</button></div>'
+    +BPTakeoff.html()+'<details><summary>Lire un PDF ou une image avec l’IA</summary>'
+    +BPDocumentRead.html()+'</details>'+BPCad.html()
+    +'<button class="btn btn-secondary" id="bp-plan-back">Retour au devis</button>';
+  const old=[...host.children].filter(el=>!el.hidden);
+  old.forEach(el=>el.hidden=true);
+  host.append(panel);host.scrollTop=0;host.setAttribute('aria-labelledby','bp-plan-title');
+  const current=()=>panel.isConnected&&$('modal-overlay').classList.contains('open')&&$('dv-lines')===target&&
+    USER?.id===user&&bpWorkspaceOwner()===owner&&!_readOnlyMode;
+  function back(){
+    panel.remove();old.forEach(el=>el.hidden=false);
+    host.setAttribute('aria-labelledby','modal-heading');
+    host.scrollTop=top;trigger?.focus({preventScroll:true});
+  }
+  function apply(rows){
+    if(!current())return;
+    if(devisLines.filter(Boolean).length+rows.length>1000){toast('Limite de 1 000 lignes par devis.','error');return;}
+    back();rows.forEach(row=>addDevisLine(row));calcDevisTotal();
+    target.lastElementChild?.querySelector('input')?.focus();
+    toast('Mesures ajoutées au devis. Complétez et vérifiez les prix avant enregistrement.');
+  }
+  const el=id=>$('bpc-'+id);
+  const ctx={ai:body=>bpAIRequest({body:JSON.stringify(body)}),apply};
+  BPTakeoff.mount(panel,apply);
+  BPDocumentRead.mount(ctx,el,current,()=>{},()=>false);
+  BPCad.mount(ctx,el,current,()=>false);
+  panel.querySelector('.modal-close').onclick=$('bp-plan-back').onclick=back;
+  panel.querySelector('.modal-close').focus({preventScroll:true});
 }
 
-function previewPlan(input) {
-  var file = input.files[0];
-  if (!file) return;
-  var preview = document.getElementById('plan-preview');
-  var img = document.getElementById('plan-img');
-  var pdfInfo = document.getElementById('plan-pdf-info');
-  if (!preview || !img) return;
-
-  if (file.type === 'application/pdf') {
-    // PDF : afficher info + convertir première page via canvas
-    preview.style.display = 'block';
-    img.style.display = 'none';
-    pdfInfo.style.display = 'block';
-    pdfInfo.textContent = '📄 PDF : "' + file.name + '" (' + (file.size/1024).toFixed(0) + ' Ko)';
-  } else {
-    // Image : aperçu direct
-    var reader = new FileReader();
-    reader.onload = function(e) {
-      img.src = e.target.result;
-      img.style.display = 'block';
-      pdfInfo.style.display = 'none';
-      preview.style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-  }
-}
-
-async function lancerAnalysePlan() {
-  var fileInput = document.getElementById('plan-file');
-  var file = fileInput && fileInput.files[0];
-  if (!file) { toast('Uploadez un plan avant de lancer l&#39;analyse', 'error'); return; }
-
-  var typeTravaux = (document.getElementById('plan-travaux') || {value: 'Général'}).value;
-  var notes = (document.getElementById('plan-notes') || {value: ''}).value.trim();
-  var tvaPlan = bpNumber(document.getElementById('plan-tva')?.value,20);
-
-  var btn = document.getElementById('plan-btn');
-  var status = document.getElementById('plan-status');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Analyse en cours...'; }
-  if (status) { status.style.display = 'block'; status.style.background = 'var(--bg-input)'; status.textContent = '📐 Lecture du plan par l&#39;IA...'; }
-
-
-  // Catalogue de prix artisan
-  var catalogue = [];
-  if (typeof D !== 'undefined') {
-    (D.stocks || []).forEach(function(s) {
-      if (s.libelle && s.prix_achat > 0)
-        catalogue.push({ desc: s.libelle, pu: s.prix_achat, unite: s.unite || '' });
-    });
-    var seen = new Set(catalogue.map(function(c) { return c.desc.toLowerCase(); }));
-    (D.materiaux || []).forEach(function(m) {
-      if (m.designation && m.prix_u > 0 && !seen.has(m.designation.toLowerCase())) {
-        seen.add(m.designation.toLowerCase());
-        catalogue.push({ desc: m.designation, pu: m.prix_u, unite: m.unite || '' });
-      }
-    });
-  }
-  var catalogueTxt = catalogue.length > 0
-    ? ' Catalogue artisan : ' + catalogue.slice(0, 30).map(function(c){ return c.desc + '=' + c.pu + 'EUR/' + (c.unite||'u'); }).join(', ') + '.'
-    : '';
-
-  try {
-    // Convertir le fichier en base64
-    var b64 = await new Promise(function(resolve, reject) {
-      var reader = new FileReader();
-      reader.onload = function(e) {
-        var result = e.target.result;
-        // result = "data:image/jpeg;base64,XXXXX"
-        resolve(result.split(',')[1]);
-      };
-      reader.onerror = reject;
-      if (file.type === 'application/pdf') {
-        // Pour PDF : convertir en image via canvas avec pdf.js si dispo, sinon envoyer en base64 direct
-        // Le moteur IA accepte les PDF en base64 via le type document
-        reader.readAsDataURL(file);
-      } else {
-        reader.readAsDataURL(file);
-      }
-    });
-
-    var mediaType = file.type === 'application/pdf' ? 'application/pdf' : file.type || 'image/jpeg';
-    var isPDF = file.type === 'application/pdf';
-
-    var promptText = 'Tu es un expert métreur BTP. Analyse ce plan de construction et calcule les quantitatifs.'
-      + ' Type de travaux : ' + typeTravaux + '.'
-      + (notes ? ' Précisions : ' + notes + '.' : '')
-      + ' Instructions :'
-      + ' 1) Lis toutes les cotes indiquées sur le plan (dimensions en mètres ou cm).'
-      + ' 2) Identifie chaque pièce ou zone et ses dimensions.'
-      + ' 3) Calcule les surfaces (m²), linéaires (ml) et volumes (m³) selon le type de travaux.'
-      + ' 4) Génère les lignes de devis avec quantités précises.'
-      + catalogueTxt
-      + ' Réponds UNIQUEMENT en JSON sans texte avant/après :'
-      + ' {"pieces": [{"nom": "Salon", "surface": 18.5, "perimetre": 17.4}], "lignes": [{"desc": "Désignation", "qte": 18.5, "u": "m²", "pu": 0}]}'
-      + ' Pour le pu : utilise le catalogue si disponible, sinon prix marché BTP français.'
-      + ' Si le plan manque de cotes lisibles, indique-le dans une ligne desc="AVERTISSEMENT cotes manquantes" qte=0.';
-
-    var contentBlocks = [];
-    if (isPDF) {
-      contentBlocks.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } });
-    } else {
-      contentBlocks.push({ type: 'image', source: { type: 'base64', media_type: mediaType, data: b64 } });
-    }
-    contentBlocks.push({ type: 'text', text: promptText });
-
-    var resp = await bpAIRequest({body:JSON.stringify({
-        model:      'gpt-5.4-mini',
-        max_tokens: 2000,
-        messages:   [{ role: 'user', content: contentBlocks }]
-      })
-    });
-
-    if (!resp.ok) { throw new Error('HTTP ' + resp.status); }
-    var data = await resp.json();
-    var rawTxt = (data.content && data.content[0] && data.content[0].text) ? data.content[0].text.trim() : '';
-    rawTxt = rawTxt.replace(/```json|```/g, '').trim();
-
-    var parsed = JSON.parse(rawTxt);
-    var lignes = parsed.lignes || [];
-    if (!lignes.length) throw new Error('Aucune ligne générée');
-
-    // Vérifier avertissement cotes manquantes
-    var avertissement = lignes.find(function(l){ return l.desc && l.desc.indexOf('AVERTISSEMENT') >= 0; });
-
-    // Injecter dans devisLines
-    lignes.filter(function(l){ return l.desc && l.desc.indexOf('AVERTISSEMENT') < 0; }).forEach(function(l) {
-      var qte = +l.qte || 1;
-      var pu  = +l.pu  || 0;
-      devisLines.push({ desc: l.desc || '', qte: qte, u: l.u || '', pu: pu, total: qte * pu });
-    });
-
-    // TVA
-    var dvtva = document.getElementById('dv-tva');
-    if (dvtva) dvtva.value = tvaPlan;
-    var dvtvart = document.getElementById('dv-tva-rate');
-    if (dvtvart) dvtvart.textContent = tvaPlan;
-
-    // Rafraîchir lignes
-    var dvlines = document.getElementById('dv-lines');
-    if (dvlines) {
-      dvlines.innerHTML = '';
-      var tmpLines = devisLines.slice();
-      devisLines = [];
-      tmpLines.forEach(function(l) { if (l) addDevisLine(l); });
-    }
-    setTimeout(calcDevisTotal, 50);
-
-    closeModal();
-
-    var nbLignes = lignes.filter(function(l){ return l.desc && l.desc.indexOf('AVERTISSEMENT') < 0; }).length;
-    var msg = '✅ ' + nbLignes + ' ligne' + (nbLignes > 1 ? 's' : '') + ' créée' + (nbLignes > 1 ? 's' : '') + ' depuis le plan !';
-    if (avertissement) msg += ' ⚠️ Certaines cotes étaient illisibles — vérifiez les quantités.';
-    toast(msg);
-
-    // Afficher résumé des pièces si disponible
-    if (parsed.pieces && parsed.pieces.length) {
-      setTimeout(function() {
-        var resume = parsed.pieces.map(function(p) {
-          return p.nom + ' : ' + (p.surface ? p.surface + 'm²' : '') + (p.perimetre ? ' · ' + p.perimetre + 'ml' : '');
-        }).join(' | ');
-        toast('📐 Pièces détectées : ' + resume, 'info', 6000);
-      }, 1500);
-    }
-
-  } catch(e) {
-    if (btn) { btn.disabled = false; btn.textContent = '📐 Calculer les quantitatifs'; }
-    if (status) {
-      status.style.background = 'var(--danger-soft)';
-      status.textContent = '❌ ' + (e.message || 'Analyse impossible — vérifiez la qualité du plan');
-    }
-    console.error('[IA Plan]', e);
-  }
-}
-
-// ══════════════════════════════════════════════════════════════════
 // ANALYSE DOCUMENT IA — DPGF, CCTP, mail, descriptif
 // Utilise le proxy IA authentifié
 // Injecte les lignes directement dans devisLines sans rien toucher
@@ -4368,7 +4188,7 @@ function modalDevisCreate(chantierId){
   <div id="dv-lines"></div>
   <button class="btn btn-secondary btn-sm" onclick="addDevisLine()" style="margin-bottom:16px">+ Ajouter une ligne</button>
   <button class="btn btn-secondary btn-sm" onclick="modalAnalyseDocument()" style="margin-bottom:4px;background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(59,130,246,0.15));border-color:rgba(139,92,246,0.4);color:var(--text)">🤖 Analyser un document (IA)</button>
-  <button class="btn btn-secondary btn-sm" onclick="modalAnalysePlan()" style="margin-bottom:16px;background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(59,130,246,0.12));border-color:rgba(16,185,129,0.4);color:var(--text)">📐 Analyser un plan — Quantitatifs (IA)</button>
+  <button class="btn btn-secondary btn-sm" onclick="modalAnalysePlan()" style="margin-bottom:16px;background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(59,130,246,0.12));border-color:rgba(16,185,129,0.4);color:var(--text)">📐 Plans et métrés</button>
   <div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">💳 Conditions financières</div>
   <div class="form-row form-row-2">
     <div class="form-group">
@@ -4388,7 +4208,7 @@ function modalDevisCreate(chantierId){
   </div>`;
   modal('Nouveau devis',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-secondary" onclick="saveDevis(true)">💾 Sauvegarder</button><button class="btn btn-primary" onclick="saveAndPrintDevis()">🖨️ Imprimer</button>`,'modal-lg');
   // Auto-remplir depuis le client sélectionné
-  addDevisLine();addDevisLine();addDevisLine();
+  addDevisLine();
   $('dv-existing-ch').addEventListener('change',()=>{const c=D.chantiers.find(x=>x.id===$('dv-existing-ch').value);if(c){$('dv-ref').value=c.nom||'';$('bp-dv-client').value=c.client_id||'';bpSelectClient($('bp-dv-client'),'dv-client',true);if(!c.client_id)$('dv-client').value=c.client||'';}});
   // Si appelé depuis un chantier existant → pré-remplir
   if(chantierId){
@@ -4419,7 +4239,7 @@ function dvAutoFill(clientNom){if($('bp-dv-client')?.value){const c=bpKnownClien
 function addDevisLine(initial={}){
   const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpProductCents(initial.qte,initial.pu)/100});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
-  el.innerHTML=`<input aria-label="Désignation" placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input aria-label="Quantité" type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=this.value===''?'':+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input aria-label="Unité" placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input aria-label="Prix unitaire HT" type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=this.value===''?'':+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button aria-label="Supprimer la ligne" class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
+  el.innerHTML=`<input aria-label="Désignation" placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input aria-label="Quantité" type="number" min="0" step="0.001" value="1" inputmode="decimal" oninput="devisLines[${i}].qte=this.value===''?'':+this.value;devisLines[${i}].total=bpProductCents(devisLines[${i}].qte,devisLines[${i}].pu)/100;calcDevisTotal()" style="font-size:13px"><input aria-label="Unité" placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input aria-label="Prix unitaire HT" type="number" min="0" step="0.01" value="0" inputmode="decimal" oninput="devisLines[${i}].pu=this.value===''?'':+this.value;devisLines[${i}].total=bpProductCents(devisLines[${i}].qte,devisLines[${i}].pu)/100;calcDevisTotal()" style="font-size:13px"><button aria-label="Supprimer la ligne" class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
   const inputs=el.querySelectorAll('input');['desc','qte','u','pu'].forEach((key,n)=>{inputs[n].value=devisLines[i][key];});
   $('dv-lines').appendChild(el);
 }
@@ -10927,6 +10747,7 @@ function bpsPartageEcran() {
 </script>
 <script src="/assets/bp-preparation.js"></script>
 <script src="/assets/bp-document-read.js"></script>
+<script src="/assets/bp-takeoff.js"></script>
 <script src="/assets/bp-cad-ui.js"></script>
 <script src="/assets/bp-chantier-draft-v54.js"></script>
 <script src="/assets/bp-partner-v6.js"></script>

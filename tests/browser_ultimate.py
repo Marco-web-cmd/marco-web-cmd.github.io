@@ -36,6 +36,7 @@ class BrowserTests(unittest.TestCase):
         cls.addClassCleanup(server.shutdown)
         pw = sync_playwright().start()
         cls.addClassCleanup(pw.stop)
+        cls.pw = pw
         cls.devices = pw.devices
         binary = os.getenv("BP_TEST_CHROMIUM")
         cls.browser = pw.chromium.launch(executable_path=binary, headless=True)
@@ -81,6 +82,100 @@ class BrowserTests(unittest.TestCase):
                 page.get_by_role("button", name="Se connecter", exact=True).first.click()
                 expect(page.locator("#tab-login")).to_be_visible()
                 page.close()
+
+    def open_quote(self):
+        page = self.visit({"viewport":{"width":390,"height":844},"locale":"fr-FR"})
+        page.set_default_timeout(6000)
+        page.goto(self.base+"/app.html")
+        page.locator('#tab-login').wait_for()
+        page.evaluate("""() => {
+          $('auth-screen').style.display='none';
+          $('app').classList.add('visible');
+          USER={id:'owner'};
+          D.settings={company:'Entreprise test',plan:'integral',subscription_status:'active',tva:10};
+          D.clients=[]; D.chantiers=[]; D.devis_docs=[]; D.factures_client=[];
+          SB.rpc=async(name,{p_quote:q})=>({data:{devis:{...q,client_id:'client',chantier_id:'site'},
+            client:{nom:q.client,id:'client'},chantier:{id:'site',nom:'Site',client:q.client,client_id:'client'}}});
+          SB.from=()=>({
+            insert(row){this.row={...row,updated_at:'v1'};return this;},
+            update(patch){this.row={...D.factures_client[0],...patch,updated_at:'v2'};return this;},
+            select(){return this;},eq(){return this;},single(){return {data:this.row};},
+            maybeSingle(){return {data:this.row};}
+          });
+          modalDevisCreate();
+        }""")
+        return page
+
+    def test_edit_quote_once(self):
+        page=self.open_quote()
+        page.evaluate("""() => {
+          D.devis_docs=[{id:'d',numero:'D-01',date:today(),client:'Client test',statut:'Brouillon',
+            acompte:0,tva_pct:10,lignes:[{desc:'Sol',u:'m²',qte:2,pu:5,total:10}]}];
+          modalDevisEdit('d');
+        }""")
+        expect(page.locator('#dv-lines .devis-line')).to_have_count(1)
+        self.assertEqual(page.evaluate('devisLines.length'),1)
+        expect(page.locator('#dv-total-ttc')).to_contain_text('11,00')
+        expect(page.locator('#dv-acompte')).to_have_value('0')
+        page.locator('#dv-lines input').nth(1).fill('3')
+        expect(page.locator('#dv-total-ttc')).to_contain_text('16,50')
+
+    def test_plan_preserves_quote_and_requires_price(self):
+        page=self.open_quote()
+        page.locator('#dv-client').fill('Client fictif')
+        page.locator('#dv-objet').fill('Chambre')
+        button=page.get_by_role('button',name='Plans et métrés')
+        button.click()
+        page.keyboard.press('Escape')
+        expect(page.locator('#dv-client')).to_have_value('Client fictif')
+        button.click()
+        for key,value in dict(length=5,width=4,height=2.5,openings=3,doors=.9).items():
+            page.locator('#mt-'+key).fill(str(value))
+        page.locator('#mt-run').click()
+        row=page.locator('#mt-result label').filter(has_text='Murs nets')
+        expect(row).to_contain_text('42')
+        row.locator('input').check()
+        page.get_by_role('button',name='Ajouter les mesures cochées').click()
+        expect(page.locator('#dv-objet')).to_have_value('Chambre')
+        expect(page.locator('#dv-lines .devis-line').last.locator('input').nth(1)).to_have_value('42')
+        expect(page.locator('#dv-lines .devis-line').last.locator('input').last).to_have_value('')
+        self.assertIsNone(page.evaluate('saveDevis()'))
+        expect(page.locator('#dv-client')).to_have_value('Client fictif')
+
+    def test_quote_print_invoice_and_payment(self):
+        page=self.open_quote()
+        start=time.monotonic()
+        page.locator('#dv-client').fill('Client <Essai> & Co')
+        page.locator('#dv-statut').select_option(label='Accepté')
+        first=page.locator('#dv-lines .devis-line').first.locator('input')
+        for n,value in enumerate(['Préparation <mur>','2.5','m²','4.10']):
+            first.nth(n).fill(value)
+        expect(page.locator('#dv-tot-ttc')).to_contain_text('11,28')
+        quote=page.evaluate('saveDevis()')
+        self.assertEqual(quote['total_ttc'],11.28)
+        elapsed=time.monotonic()-start
+        print(f'Devis local avec RPC simulée en {elapsed:.2f} s')
+        self.assertLess(elapsed,300)
+        piece=page.evaluate("buildDevisHTML(D.devis_docs[0].id)")
+        self.assertIn('Préparation &lt;mur&gt;',piece)
+        page.evaluate("factureDepuisDevis(D.devis_docs[0].id)")
+        expect(page.locator('#fc-client')).to_have_value('Client <Essai> & Co')
+        page.locator('#fc-acompte').fill('3.28')
+        expect(page.locator('#fc-reste')).to_have_value('8.00')
+        page.evaluate("saveFactureClient()")
+        self.assertEqual(page.evaluate('D.factures_client[0].total_tva'),1.03)
+        page.evaluate("D.factures_client[0].statut='Envoyée';modalReglement(D.factures_client[0].id)")
+        expect(page.locator('#rg-montant')).to_have_value('8.00')
+        page.locator('#rg-montant').fill('3')
+        page.evaluate('saveReglement(D.factures_client[0].id)')
+        piece=page.evaluate('buildFactureHTML(D.factures_client[0].id)')
+        self.assertIn('5,00',piece)
+        self.assertIn('Client &lt;Essai&gt; &amp; Co',piece)
+        page.evaluate('modalReglement(D.factures_client[0].id)')
+        expect(page.locator('#rg-montant')).to_have_value('5.00')
+        page.evaluate('saveReglement(D.factures_client[0].id)')
+        self.assertEqual(page.evaluate('D.factures_client[0].statut'),'Payée')
+        self.assertIn('SOLDÉE',page.evaluate('buildFactureHTML(D.factures_client[0].id)'))
 
     def test_stock_search_and_modal_keep_text_and_keyboard_focus(self):
         page = self.visit()

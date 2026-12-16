@@ -37,6 +37,7 @@ var STATIC_ASSETS = [
   '/assets/bp-chantier-draft-v54.js',
   '/assets/bp-document-read.js',
   '/assets/bp-cad-ui.js',
+  '/assets/bp-takeoff.js',
   '/assets/bp-cad-worker.js',
   '/assets/bp-preparation.js',
   '/assets/bp-stock-import.js',

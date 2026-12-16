@@ -23,3 +23,4 @@ Dépôt public Marco-web-cmd/marco-web-cmd.github.io. 17 branches distantes, auc
 - P2 UX. Évaluer les formulaires étroits et les ressources au démarrage.
 - P0 FIN4. Doublon possible lors de la génération simultanée d’un numéro. Index unique candidat testé localement, déploiement suspendu à la recette et aux sauvegardes.
 - P0 PLAN1. Le dialogue de lecture de plan remplace le formulaire de devis en cours et les lignes importées peuvent prendre une quantité par défaut et un prix estimé. Corriger la conservation du brouillon et exiger une validation explicite.
+- P0 FIN5. Reproduction sur 94e4d18 dans Chromium. Éditer une ligne en créait deux en mémoire, une seule visible. La réouverture pouvait doubler le devis à chaque sauvegarde. Corrigé pour les éditions futures. Aucune déduplication automatique de pièces historiques, car plusieurs prestations identiques peuvent être légitimes.
