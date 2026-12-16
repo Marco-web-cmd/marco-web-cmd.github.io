@@ -7,7 +7,11 @@ export function preflightInvoice({invoice, seller, buyer} = {}) {
   const text=(x)=>typeof x==="string"&&x.trim().length>0;
   const digits=(x)=>String(x??"").replace(/\s/g,"");
   const validDate=(x)=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
-  const money=(x)=>x!==null&&x!==""&&x!==undefined&&Number.isFinite(Number(x))&&Number(x)>=0&&Number(x)<=1e9&&Math.abs(Number(x)*100-Math.round(Number(x)*100))<1e-5?Math.round(Number(x)*100):null;
+  const decimal=x=>typeof x==='number'||(typeof x==='string'&&/^\d+(?:\.\d+)?$/.test(x))?Number(x):NaN;
+  const money=x=>{
+    const n=decimal(x);
+    return n>=0&&n<=1e9&&Math.round(n*100)/100===n?Math.round(n*100):null;
+  };
   if(!invoice||!seller||!buyer)return {ready:false,issues:["MISSING_CONTEXT"]};
   for(const [role,p] of [["SELLER",seller],["BUYER",buyer]]){
     if(!text(p.name))fail(role+"_NAME");
@@ -31,12 +35,20 @@ export function preflightInvoice({invoice, seller, buyer} = {}) {
   if(reverse&&(!/^FR[A-Z0-9]{2}\d{9}$/.test(String(buyer.vatNumber??"").replace(/\s/g,""))||invoice.reverseChargeEligibilityConfirmed!==true))fail("REVERSE_CHARGE_CONTEXT_REQUIRED");
   let net=0;const taxGroups=new Map();
   for(const [i,l] of (Array.isArray(invoice.lines)?invoice.lines:[]).entries()){
-    const n=money(l.netAmount),price=money(l.unitPrice),q=Number(l.quantity),rate=Number(l.vatRate);
-    if(!text(l.description)||!text(l.unitCode)||n===null||price===null||!Number.isFinite(q)||q<=0||q>1e6||Math.round(price*q)!==n){fail("LINE_"+i+"_INVALID");continue;}
+    if(!l||typeof l!=='object'){fail("LINE_"+i+"_INVALID");continue;}
+    const n=money(l.netAmount),price=money(l.unitPrice),q=decimal(l.quantity),rate=decimal(l.vatRate);
+    // Quantity has at most six decimals in the UBL encoder. Round the exact
+    // cent price × millionths product, including decimal half-cent ties.
+    const units=Math.round(q*1e6);
+    const validQuantity=q>0&&q<=1e6&&units/1e6===q;
+    const expected=validQuantity&&price!==null?
+      Number((BigInt(price)*BigInt(units)+500000n)/1000000n):null;
+    if(!text(l.description)||!text(l.unitCode)||n===null||price===null||expected!==n){fail("LINE_"+i+"_INVALID");continue;}
     if(reverse ? l.vatCategory!=="AE"||rate!==0 : l.vatCategory!=="S"||![5.5,10,20].includes(rate)){fail("LINE_"+i+"_VAT_NOT_SUPPORTED");continue;}
     net+=n;taxGroups.set(rate,(taxGroups.get(rate)??0)+n);
   }
   const tax=[...taxGroups].reduce((sum,[rate,n])=>sum+Math.round(n*rate/100),0);
+  if(!Number.isSafeInteger(net+tax)||net<=0)fail("POSITIVE_NET_REQUIRED");
   const prepaid=money(invoice.prepaidAmount);
   if(prepaid===null||prepaid!==0)fail("PREPAYMENT_NOT_SUPPORTED");
   if(money(invoice.totalNet)!==net||money(invoice.totalVat)!==tax||money(invoice.totalGross)!==net+tax)fail("TOTALS_MISMATCH");

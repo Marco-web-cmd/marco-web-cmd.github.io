@@ -6,11 +6,13 @@ export function mapBatiPilotInvoice({invoice,settings,client,snapshot}={}){
  // All rows must originate from a server-authorized owner scope. This pure adapter
  // does NOT authenticate the caller or attest a legally finalized snapshot.
  if(!invoice.user_id||invoice.user_id!==settings.user_id||invoice.user_id!==client.user_id)return fail("OWNER_MISMATCH");
- if(!invoice.id||snapshot.invoiceId!==invoice.id||snapshot.clientId!==client.id)return fail("EXPLICIT_LINK_REQUIRED");
+ if(!invoice.id||!client.id||(invoice.client_id!=null&&invoice.client_id!==client.id)||snapshot.invoiceId!==invoice.id||snapshot.clientId!==client.id)return fail("EXPLICIT_LINK_REQUIRED");
  if(!Array.isArray(invoice.lignes)||!invoice.lignes.length||!Array.isArray(snapshot.lineTax)||snapshot.lineTax.length!==invoice.lignes.length)return fail("EXPLICIT_LINES_AND_TAX_REQUIRED");
  if(!Array.isArray(invoice.reglements)||invoice.reglements.length||Number(invoice.acompte)!==0)return fail("PAYMENT_CASE_NOT_SUPPORTED");
- if(invoice.statut==="Brouillon"||snapshot.finalized!==true)return fail("NOT_FINALIZED");
+ if(invoice.statut!=="Envoyée"||snapshot.finalized!==true)return fail("NOT_FINALIZED");
  if(invoice.type_facture!=="Facture libre"&&(!["Acompte","Situation"].includes(invoice.type_facture)||snapshot.incrementalAmountConfirmed!==true))return fail("SPECIAL_INVOICE_NOT_SUPPORTED");
+ if(invoice.tva_pct!=null&&snapshot.lineTax.some(t=>t?.vatRate==null||Number(t.vatRate)!==Number(invoice.tva_pct)))
+   return fail("PRINTED_VAT_RATE_MISMATCH");
  const seller={...snapshot.seller,id:settings.user_id,name:settings.company,siret:settings.siret,vatNumber:settings.tva_num};
  const buyer={...snapshot.buyer,id:client.id,name:client.nom,siret:client.siret,street:client.adresse,city:client.ville,postalCode:client.code_postal};
  const normalized={seller,buyer,invoice:{

@@ -10,3 +10,5 @@
 - Candidat 5.4.0-rc.1, SW 48 · contrôles du formulaire mobile, navigation clavier et libellés, visibilité de l’inscription, aide sans dépendance au décodage Cloudflare. Mise en cache locale du SDK Supabase 2.120.1 strictement identique au code UMD précédemment reçu sur le CDN. Licence MIT jointe. Précache atomique pour conserver le worker précédent en cas d’échec et limiter les entrées aux ressources prévues.
 - 61d2da6 · parcours mobile et PWA.
 - Auth · restauration de session avec reprise sur erreur, traitement explicite du retour de récupération, purge de l’espace à la déconnexion, gardes de session sur les réponses tardives et nouvelle tentative quand le rôle est indéterminé.
+- 144cfbd · corrections de session et pagination.
+- Facturation électronique · contrôle documentaire, précontrôle des liens client, statut, TVA imprimée, précision des quantités, validation de structure XSD. Voir FACTURATION.md.

@@ -11,3 +11,16 @@ test("deposit blocked",()=>{const f=fixture();f.invoice.type="Acompte";assert.ok
 test("private customer blocked",()=>{const f=fixture();f.buyer.kind="consumer";assert.ok(preflightInvoice(f).issues.includes("B2B_ONLY"));});
 test("missing terms blocked",()=>{const f=fixture();delete f.invoice.recoveryFeeTerms;assert.ok(preflightInvoice(f).issues.includes("PAYMENT_TERMS"));});
 test("impossible date blocked",()=>{const f=fixture();f.invoice.date="2026-02-30";assert.ok(preflightInvoice(f).issues.includes("INVOICE_DATES"));});
+test('round a half cent exactly at six-digit quantity precision',()=>{
+ const f=fixture();
+ Object.assign(f.invoice.lines[0],{quantity:1.005,unitPrice:1,netAmount:1.01});
+ Object.assign(f.invoice,{totalNet:51.01,totalVat:5.2,totalGross:56.21});
+ assert.equal(preflightInvoice(f).ready,true);
+});
+test('invalid lines are reported without exceptions or type coercion',()=>{
+ for(const row of [null,{unitPrice:true},{quantity:1.0000001},{unitPrice:'   '},{vatRate:true}]){
+  const f=fixture();
+  f.invoice.lines[0]=row&&{...f.invoice.lines[0],...row};
+  assert.equal(preflightInvoice(f).ready,false);
+ }
+});
