@@ -1095,8 +1095,8 @@ function modalEnvoiDevis(dvId){
   const cl=bpLinkedClient(dv);
   const clientEmail=(cl&&cl.email)||'';
   const dateVal=new Date(new Date(dv.date).setDate(new Date(dv.date).getDate()+(+dv.validite||30))).toLocaleDateString('fr-FR');
-  const acompte=+dv.acompte||+s.devis_acompte||30;
-  const acompteAmt=eur((+dv.total_ttc||0)*(acompte/100));
+  const acompte=bpNumber(dv.acompte,s.devis_acompte??30);
+  const acompteAmt=eur(bpQuoteDeposit(dv,acompte).ttc);
 
   const defaultSubject='Veuillez trouver ci-joint votre devis n\u00b0\u00a0'+(dv.numero||'')+' \u2014 '+(s.company||'BatiPilot');
   const defaultMsg='Bonjour '+(dv.client||'')+',\n\n'
@@ -2465,7 +2465,37 @@ function esc(str){
 }
 
 function bpNumber(value, fallback=0){if(value===null||value===undefined||String(value).trim()==='')return fallback;const n=Number(value);return Number.isFinite(n)?n:fallback;}
-function bpCents(value){return Math.round((bpNumber(value)+Number.EPSILON)*100);}
+// Valeurs décimales saisies, arrondi commercial au centime, y compris les avoirs.
+function bpProductCents(a,b=1,percent=false){
+  const decimal=value=>{
+    const [digits,exp='0']=String(Math.abs(value)).split('e');
+    const fraction=digits.split('.')[1]||'';
+    return [BigInt(digits.replace('.','')),fraction.length-Number(exp)];
+  };
+  a=bpNumber(a);b=bpNumber(b);
+  const [x,xScale]=decimal(a),[y,yScale]=decimal(b);
+  const scale=xScale+yScale-(percent?0:2);
+  const divisor=10n**BigInt(Math.max(scale,0));
+  const numerator=x*y*10n**BigInt(Math.max(-scale,0));
+  const result=Number((numerator+divisor/2n)/divisor);
+  return Number.isSafeInteger(result)?(a*b<0?-result:result):NaN;
+}
+function bpCents(value){return bpProductCents(value);}
+function bpTotals(net,rate){
+  const ht=bpCents(net),vat=bpProductCents(ht/100,rate,true);
+  return {ht:ht/100,vat:vat/100,ttc:(ht+vat)/100};
+}
+function bpQuoteDeposit(dv,pct){
+  return bpTotals(bpProductCents(dv.total_ht,pct,true)/100,dv.tva_pct??D.settings.tva??20);
+}
+function bpIsAmount(n){return Number.isFinite(n)&&n===bpCents(n)/100;}
+function bpPrepaid(f){return f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?0:Math.max(0,bpCents(f.acompte));}
+function bpSettledCents(f){
+  const gross=bpCents(f.total_ttc),sign=f.type_facture==='Avoir'||gross<0?-1:1;
+  if(!Array.isArray(f.reglements)||!f.reglements.length)
+    return f.statut==='Payée'?sign*Math.abs(gross):bpPrepaid(f);
+  return f.reglements.reduce((sum,p)=>sum+sign*Math.abs(bpCents(p.montant)),bpPrepaid(f));
+}
 function bpInvoiceSummary(rows,asOf){
  const result={gross:0,net:0,vat:0,paid:0,receivable:0,overdueAmount:0,overdueCount:0,drafts:0,cancelled:0,credit:0};
  for(const f of rows||[]){
@@ -2473,17 +2503,19 @@ function bpInvoiceSummary(rows,asOf){
    if(!["Envoyée","Partiellement payée","Payée"].includes(f.statut))continue;
    const gross=bpCents(f.total_ttc),credit=f.type_facture==="Avoir"||gross<0,sign=credit?-1:1;
    const amount=sign*Math.abs(gross);
-   const payments=Array.isArray(f.reglements)?f.reglements:[];
-   const paid=payments.length?payments.reduce((sum,p)=>sum+sign*Math.abs(bpCents(p.montant)),0):f.statut==="Payée"?amount:0;
+   const paid=bpSettledCents(f);
    result.gross+=amount;result.net+=sign*Math.abs(bpCents(f.total_ht));result.vat+=sign*Math.abs(bpCents(f.total_tva));result.paid+=paid;
    if(credit){result.credit+=Math.abs(amount);continue;}
    const balance=Math.max(0,amount-paid);result.receivable+=balance;
    if(balance>0&&f.echeance&&f.echeance<asOf){result.overdueCount++;result.overdueAmount+=balance;}
  }return result;
 }
-function bpInvoicePaid(f){const sign=f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?-1:1;return Array.isArray(f.reglements)&&f.reglements.length?f.reglements.reduce((a,r)=>a+sign*Math.abs(bpCents(r.montant)),0)/100:(f.statut==='Payée'?sign*Math.abs(bpCents(f.total_ttc))/100:0);}
-function bpInvoiceBalance(f){return f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?0:Math.max(0,bpCents(f.total_ttc)-bpCents(bpInvoicePaid(f)))/100;}
-function bpPaymentStatus(total, payments, previous){const paid=(payments||[]).reduce((a,p)=>a+bpCents(p.montant),0);return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;}
+function bpInvoicePaid(f){return bpSettledCents(f)/100;}
+function bpInvoiceBalance(f){return f.type_facture==='Avoir'||bpCents(f.total_ttc)<0?0:Math.max(0,bpCents(f.total_ttc)-bpSettledCents(f))/100;}
+function bpPaymentStatus(total,payments,previous,acompte=0){
+  const paid=bpSettledCents({total_ttc:total,reglements:payments,acompte});
+  return paid>=bpCents(total)&&bpCents(total)>0?'Payée':paid>0?'Partiellement payée':previous;
+}
 function bpSiteHT(c){
   if(c?.devis_ht!==null&&c?.devis_ht!==undefined&&c.devis_ht!==''&&Number.isFinite(Number(c.devis_ht)))return Number(c.devis_ht);
   const candidates=(D.devis_docs||[]).filter(d=>d.chantier_id===c?.id&&d.statut!=='Refusé'&&d.total_ht!=null&&bpCents(d.total_ttc)===bpCents(c.devis));
@@ -3970,10 +4002,10 @@ async function saveDevisEdit() {
   if (!dv) return;
   if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return;}
   if(devisLines.some(l=>l&&String(l.desc||'').trim()&&(l.qte===''||l.pu===''||l.qte===null||l.pu===null||!Number.isFinite(Number(l.qte))||Number(l.qte)<=0||!Number.isFinite(Number(l.pu))||Number(l.pu)<0))){toast('Renseignez les quantités et prix de chaque prestation.','error');return;}
-  var lignes = devisLines.filter(l=>l&&String(l.desc||'').trim()).map(l=>({desc:String(l.desc).trim(),qte:bpNumber(l.qte),u:String(l.u||''),pu:bpNumber(l.pu),total:bpCents(bpNumber(l.qte)*bpNumber(l.pu))/100}));
+  var lignes = devisLines.filter(l=>l&&String(l.desc||'').trim()).map(l=>({desc:String(l.desc).trim(),qte:bpNumber(l.qte),u:String(l.u||''),pu:bpNumber(l.pu),total:bpProductCents(l.qte,l.pu)/100}));
   var tva = bpNumber($('dv-tva')?.value,20);
   var ht = lignes.reduce((a,l)=>a+bpCents(l.total),0)/100;
-  var vat = bpCents(ht*tva/100)/100;
+  var vat = bpTotals(ht,tva).vat;
   var updates = {
     numero:        ($('dv-num')||{value:''}).value.trim(),
     date:          ($('dv-date')||{value:today()}).value,
@@ -3992,7 +4024,7 @@ async function saveDevisEdit() {
     total_ttc:     (bpCents(ht)+bpCents(vat))/100,
   };
   const known=bpKnownClient('bp-dv-client',updates.client);if(!known&&bpHasClientName(updates.client)){toast('Sélectionnez le client enregistré.','error');return;}const site=D.chantiers.find(c=>c.id===dv.chantier_id);if(site?.client_id&&known?.id!==site.client_id){toast('Le client doit correspondre au chantier lié.','error');return;}updates.client_id=known?.id||null;
-  if(!updates.numero||!updates.client||!lignes.length||tva<0||tva>100||updates.acompte<0||updates.acompte>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
+  if(!updates.numero||!updates.client||!lignes.length||!bpIsAmount(ht)||tva<0||tva>100||updates.acompte<0||updates.acompte>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
   showSync();
   try{
     const res=await SB.from('devis_docs').update(updates).eq('id',dvId).eq('user_id',bpWorkspaceOwner()).select().single();
@@ -4385,21 +4417,21 @@ async function bpQuoteAI(){
 }
 function dvAutoFill(clientNom){if($('bp-dv-client')?.value){const c=bpKnownClient('bp-dv-client',clientNom);if(!c)$('bp-dv-client').value='';}}
 function addDevisLine(initial={}){
-  const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpCents(bpNumber(initial.qte)*bpNumber(initial.pu))/100});
+  const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpProductCents(initial.qte,initial.pu)/100});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
   el.innerHTML=`<input aria-label="Désignation" placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input aria-label="Quantité" type="number" min="0" step="0.01" value="1" oninput="devisLines[${i}].qte=this.value===''?'':+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><input aria-label="Unité" placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input aria-label="Prix unitaire HT" type="number" min="0" step="0.01" value="0" oninput="devisLines[${i}].pu=this.value===''?'':+this.value;devisLines[${i}].total=devisLines[${i}].qte*devisLines[${i}].pu;calcDevisTotal()" style="font-size:13px"><button aria-label="Supprimer la ligne" class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
   const inputs=el.querySelectorAll('input');['desc','qte','u','pu'].forEach((key,n)=>{inputs[n].value=devisLines[i][key];});
   $('dv-lines').appendChild(el);
 }
 function calcDevisTotal(){
-  const ht=(devisLines||[]).filter(Boolean).reduce((a,l)=>a+(+l.total||0),0);
-  const tv=bpNumber($('dv-tva')?.value,D.settings.tva??20)/100;
-  if($('dv-total-ht'))$('dv-total-ht').textContent=eur(ht);
-  if($('dv-total-tva'))$('dv-total-tva').textContent=eur(ht*tv);
-  if($('dv-total-ttc'))$('dv-total-ttc').textContent=eur(ht*(1+tv));
-  if($('dv-tot-ht'))$('dv-tot-ht').textContent=eur(ht);
-  if($('dv-tot-tva'))$('dv-tot-tva').textContent=eur(ht*tv);
-  if($('dv-tot-ttc'))$('dv-tot-ttc').textContent=eur(ht*(1+tv));
+  const net=(devisLines||[]).filter(Boolean).reduce((a,l)=>a+bpProductCents(l.qte,l.pu),0);
+  const {ht,vat,ttc}=bpTotals(net/100,bpNumber($('dv-tva')?.value,D.settings.tva??20));
+  for(const key of ['dv-total-','dv-tot-']){
+    for(const [suffix,amount] of Object.entries({ht,tva:vat,ttc})){
+      const el=$(key+suffix);
+      if(el)el.textContent=Number.isFinite(net)?eur(amount):'Montant hors limite';
+    }
+  }
 }
 // ── Garantir qu'un client existe dans la base ──────────────
 // Appelé depuis saveDevis, cycleDevisStatut et createChantierFromDevis
@@ -4419,13 +4451,13 @@ async function saveDevis(doClose=true){
   if(!checkLimit('devis',D.devis_docs.length))return null;
   if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return null;}
   if((devisLines||[]).some(l=>l&&l.desc?.trim()&&(l.qte===''||l.pu===''||!Number.isFinite(Number(l.qte))||Number(l.qte)<=0||!Number.isFinite(Number(l.pu))||Number(l.pu)<0))){toast('Vérifiez les quantités et renseignez les prix de chaque prestation.','error');return null;}
-  const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0)).map(l=>({desc:(l.desc||'').trim(),qte:bpNumber(l.qte),u:l.u||'',pu:bpNumber(l.pu),total:bpCents(bpNumber(l.qte)*bpNumber(l.pu))/100}));
+  const lines=(devisLines||[]).filter(l=>l&&(l.desc?.trim()||l.pu>0)).map(l=>({desc:(l.desc||'').trim(),qte:bpNumber(l.qte),u:l.u||'',pu:bpNumber(l.pu),total:bpProductCents(l.qte,l.pu)/100}));
   const ht=lines.reduce((a,l)=>a+bpCents(l.total),0)/100;
   const rate=bpNumber($('dv-tva')?.value,D.settings.tva??20);
-  const vat=bpCents(ht*rate/100)/100;
+  const vat=bpTotals(ht,rate).vat;
   const client=($('dv-client')?.value||'').trim(),numero=($('dv-num')?.value||'').trim();
   const data={id:uid(),numero,date:$('dv-date')?.value||today(),client,client_adresse:($('dv-adr')?.value||'').trim(),client_ville:($('dv-ville')?.value||'').trim(),ref_chantier:($('dv-ref')?.value||'').trim(),objet:($('dv-objet')?.value||'').trim(),statut:$('dv-statut')?.value||'Brouillon',tva_pct:rate,total_ht:ht,total_tva:vat,total_ttc:(bpCents(ht)+bpCents(vat))/100,lignes:lines,validite:bpNumber($('dv-valid')?.value,30),mentions:$('dv-mentions')?.value||'',acompte:bpNumber($('dv-acompte')?.value,D.settings.devis_acompte??30),conditions:$('dv-conditions')?.value||D.settings.devis_conditions||''};
-  if(!client||!numero||!lines.length||lines.some(l=>!l.desc)||ht<0||rate<0||rate>100||data.acompte<0||data.acompte>100){toast('Vérifiez le client, le numéro, les lignes, la TVA et l’acompte.','error');return null;}
+  if(!client||!numero||!lines.length||lines.some(l=>!l.desc)||!bpIsAmount(ht)||ht<0||rate<0||rate>100||data.acompte<0||data.acompte>100){toast('Vérifiez le client, le numéro, les lignes, la TVA et l’acompte.','error');return null;}
   if(D.devis_docs.some(d=>d.numero===numero)){toast('Ce numéro de devis existe déjà.','error');return null;}
   const selected=$('dv-existing-ch')?.value||null;
   const known=bpKnownClient('bp-dv-client',client);if(!known&&bpHasClientName(client)){toast('Sélectionnez le client enregistré dans la liste.','error');return null;}data.client_id=known?.id||null;data.client_selection=known?'selected':'new';
@@ -5396,10 +5428,24 @@ function docHeader(type=''){
     <div style="font-size:13px;font-weight:600">${new Date().toLocaleDateString('fr-FR')}</div>
     <div style="margin-top:8px;background:#C0622A;color:white;padding:4px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:1px">BatiPilot</div></div></div>`;
 }
+// Copies réservées aux modèles HTML imprimables. Conserver les montants numériques.
+function bpPrintFields(row,keys){
+  const copy={...row};
+  for(const key of keys)if(copy[key]!=null)copy[key]=esc(String(copy[key]));
+  return copy;
+}
+function bpPrintSettings(){
+  const s=bpPrintFields(D.settings,['company','trade','adresse','siret','tva_num','phone','email','website',
+    'assurance_decennale','rcp','qualibat','devis_conditions']);
+  if(!/^#[0-9a-f]{6}$/i.test(s.devis_couleur))s.devis_couleur=null;
+  s.logo=/^(data:image\/(?:png|jpe?g|webp|gif);base64,|https:\/\/)/i.test(s.logo)?esc(s.logo):null;
+  return s;
+}
 function buildDevisHTML(dvId){
   // Génère le HTML du devis (réutilisé pour print ET email)
-  const dv=D.devis_docs.find(x=>x.id===dvId);if(!dv)return null;
-  const s=D.settings;
+  const row=D.devis_docs.find(x=>x.id===dvId);if(!row)return null;
+  const dv=bpPrintFields(row,['numero','client','client_adresse','client_ville','ref_chantier','objet','mentions','conditions','tva_pct']);
+  const s=bpPrintSettings();
   const col=s.devis_couleur||'#2D3E8C';
   // Couleur allégée pour fond
   const colLight=col+'18';
@@ -5413,9 +5459,9 @@ function buildDevisHTML(dvId){
   // Adresse émetteur
   const addrLines=[s.trade,s.adresse,s.siret?'SIRET : '+s.siret:'',s.tva_num?'N° TVA : '+s.tva_num:'',s.phone?'📞 '+s.phone:'',s.email?'✉ '+s.email:'',s.website?'🌐 '+s.website:''].filter(Boolean);
   // Acompte
-  const acompte=+dv.acompte||+s.devis_acompte||30;
-  const acompteEur=(dv.total_ttc||0)*acompte/100;
-  const resteEur=(dv.total_ttc||0)-acompteEur;
+  const acompte=bpNumber(dv.acompte,s.devis_acompte??30);
+  const acompteEur=bpQuoteDeposit(dv,acompte).ttc;
+  const resteEur=(bpCents(dv.total_ttc)-bpCents(acompteEur))/100;
   const conditions=dv.conditions||s.devis_conditions||'Paiement à 30 jours fin de mois.';
   // Lignes devis
   let num=0;
@@ -5424,8 +5470,8 @@ function buildDevisHTML(dvId){
     const isEven=num%2===0;
     return '<tr style="background:'+(isEven?'#F9FAFB':'#fff')+'">'
       +'<td style="padding:10px 8px;border-bottom:1px solid #F0F0F0;font-size:11px;color:#aaa;font-family:monospace;text-align:center;width:32px">'+num+'</td>'
-      +'<td style="padding:10px 14px;border-bottom:1px solid #F0F0F0;font-size:13px;line-height:1.5">'+( l.desc||'').replace(/\n/g,'<br>')+'</td>'
-      +'<td style="padding:10px 8px;border-bottom:1px solid #F0F0F0;font-size:12px;text-align:right;white-space:nowrap;color:#555">'+(+l.qte||1)+' '+(l.u||'')+'</td>'
+      +'<td style="padding:10px 14px;border-bottom:1px solid #F0F0F0;font-size:13px;line-height:1.5">'+esc( l.desc||'').replace(/\n/g,'<br>')+'</td>'
+      +'<td style="padding:10px 8px;border-bottom:1px solid #F0F0F0;font-size:12px;text-align:right;white-space:nowrap;color:#555">'+(+l.qte||1)+' '+esc(l.u||'')+'</td>'
       +'<td style="padding:10px 12px;border-bottom:1px solid #F0F0F0;font-size:12px;text-align:right;font-family:monospace;color:#555">'+eur(l.pu)+'</td>'
       +'<td style="padding:10px 14px;border-bottom:1px solid #F0F0F0;font-size:13px;text-align:right;font-family:monospace;font-weight:700">'+eur(l.total)+'</td>'
     +'</tr>';
@@ -7011,9 +7057,9 @@ function bpELinesModal(invoiceId){
   (existing.length?existing:[{desc:f.objet||'',qte:1,pu:f.total_ht,u:'fft'}]).forEach(add);
   document.getElementById('bp-el-add').onclick=()=>{if(list.children.length<200)add();};
   save.onclick=async()=>{if(busy)return;const rate=Number(document.getElementById('bp-el-rate').value);
-    const lines=Array.from(list.children).map(row=>{const get=k=>row.querySelector('[data-k="'+k+'"]').value;const qte=Number(get('qte')),pu=Number(get('pu'));return {desc:get('desc').trim(),qte,u:get('u').trim(),pu,total:Math.round(Math.round(pu*100)*qte)/100};});
+    const lines=Array.from(list.children).map(row=>{const get=k=>row.querySelector('[data-k="'+k+'"]').value;const qte=Number(get('qte')),pu=Number(get('pu'));return {desc:get('desc').trim(),qte,u:get('u').trim(),pu,total:bpProductCents(qte,pu)/100};});
     if(!lines.length||lines.some(l=>!l.desc||!l.u||!Number.isFinite(l.qte)||l.qte<=0||!Number.isFinite(l.pu)||l.pu<0||Math.abs(l.pu*100-Math.round(l.pu*100))>1e-5)){status.textContent='Complétez la description, l’unité, les quantités et prix.';return;}
-    const net=lines.reduce((n,l)=>n+bpCents(l.total),0),vat=Math.round(net*rate/100);if(net<=0||net+vat<bpCents(f.acompte)){status.textContent='Montant ou acompte incohérent.';return;}
+    const net=lines.reduce((n,l)=>n+bpCents(l.total),0),vat=bpProductCents(net/100,rate,true);if(!Number.isSafeInteger(net+vat)||net<=0||net+vat<bpCents(f.acompte)){status.textContent='Montant ou acompte incohérent.';return;}
     if(!confirm('Enregistrer '+eur(net/100)+' HT et '+eur((net+vat)/100)+' TTC pour ce brouillon ?'))return;
     busy=true;save.disabled=true;try{const r=await SB.from('factures_client').update({lignes:lines,total_ht:net/100,total_tva:vat/100,total_ttc:(net+vat)/100,tva_pct:rate}).eq('id',f.id).eq('user_id',bpWorkspaceOwner()).eq('statut','Brouillon').select().single();
     if(r.error){status.textContent='Modification refusée : '+r.error.message;return;}const i=D.factures_client.findIndex(x=>x.id===f.id);if(i>=0)D.factures_client[i]=r.data;bpEIssueModal(f.id);}catch(e){status.textContent='Enregistrement indisponible.';}finally{busy=false;save.disabled=false;}
@@ -7170,14 +7216,14 @@ function modalFactureClientCreate(chantierId, devisId, opts) {
   var echeanceDefault = today30.toISOString().split('T')[0];
 
   var chOpts = D.chantiers.map(function(c){
-    return '<option value="' + c.id + '"' + (c.id === defaultChId ? ' selected' : '') + '>' + c.nom + (c.client ? ' — ' + c.client : '') + '</option>';
+    return '<option value="' + c.id + '"' + (c.id === defaultChId ? ' selected' : '') + '>' + esc(c.nom) + (c.client ? ' — ' + c.client : '') + '</option>';
   }).join('');
 
-  var dvRef = dv ? '<div class="alert alert-info mb-4"><span>📋</span><div>Facture créée depuis le devis <strong>' + dv.numero + '</strong> (' + eur(dv.total_ttc) + ')</div></div>' : '';
+  var dvRef = dv ? '<div class="alert alert-info mb-4"><span>📋</span><div>Facture créée depuis le devis <strong>' + esc(dv.numero) + '</strong> (' + eur(dv.total_ttc) + ')</div></div>' : '';
 
   // Bandeau spécial acompte
   var acompteInfo = (opts.type === 'Acompte' && dv)
-    ? '<div class="alert" style="background:var(--success-soft);border-left:3px solid var(--success);margin-bottom:16px;display:flex;gap:10px;align-items:flex-start"><span style="font-size:20px">💡</span><div><strong>Facture acompte — ' + (opts.pct||30) + '% du devis ' + (dv.numero||'') + '</strong><br><span style="font-size:12px;color:var(--text-muted)">Montant pré-calculé automatiquement. Modifiez si besoin.</span></div></div>'
+    ? '<div class="alert" style="background:var(--success-soft);border-left:3px solid var(--success);margin-bottom:16px;display:flex;gap:10px;align-items:flex-start"><span style="font-size:20px">💡</span><div><strong>Facture acompte — ' + (opts.pct||30) + '% du devis ' + esc((dv.numero||'')) + '</strong><br><span style="font-size:12px;color:var(--text-muted)">Montant pré-calculé automatiquement. Modifiez si besoin.</span></div></div>'
     : '';
 
   // Sélecteur type de facture
@@ -7198,11 +7244,11 @@ function modalFactureClientCreate(chantierId, devisId, opts) {
       + '<div class="form-group"><label>Date</label><input id="fc-date" type="date" value="' + today() + '"></div>'
     + '</div>'
     + '<div class="form-row form-row-2">'
-      + '<div class="form-group"><label>Client</label><input id="fc-client" value="' + defaultClient + '" list="cl-list"><datalist id="cl-list">' + D.clients.map(function(c){ return '<option value="' + c.nom + '">'; }).join('') + '</datalist></div>'
+      + '<div class="form-group"><label>Client</label><input id="fc-client" value="' + esc(defaultClient) + '" list="cl-list"><datalist id="cl-list">' + D.clients.map(function(c){ return '<option value="' + esc(c.nom) + '">'; }).join('') + '</datalist></div>'
       + '<div class="form-group"><label>Échéance paiement</label><input id="fc-echeance" type="date" value="' + echeanceDefault + '"></div>'
     + '</div>'
     + '<div class="form-group"><label>Chantier lié</label><select id="fc-ch"><option value="">— Aucun —</option>' + chOpts + '</select></div>'
-    + '<div class="form-group"><label>Objet / Prestation</label><input id="fc-objet" placeholder="Ex: Travaux de plomberie lot 2" value="' + (dv ? ((defaultType==='Acompte'?'Acompte '+(opts.pct||30)+'% \u2014 ':defaultType==='Situation'?'Situation travaux \u2014 ':defaultType==='Solde'?'Solde \u2014 ':'')+(dv.objet||dv.ref_chantier||'')) : '') + '"></div>'
+    + '<div class="form-group"><label>Objet / Prestation</label><input id="fc-objet" placeholder="Ex: Travaux de plomberie lot 2" value="' + (dv ? ((defaultType==='Acompte'?'Acompte '+(opts.pct||30)+'% \u2014 ':defaultType==='Situation'?'Situation travaux \u2014 ':defaultType==='Solde'?'Solde \u2014 ':'') + esc(dv.objet||dv.ref_chantier||'')) : '') + '"></div>'
     + '<hr style="margin:16px 0;border:none;border-top:1px solid var(--border)">'
     + '<div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Montants</div>'
     + '<div class="form-row form-row-3">'
@@ -7257,13 +7303,10 @@ function fcSetType(btn, type) {
 }
 
 function fcRecalc() {
-  var ht   = +($('fc-ht')||{value:0}).value || 0;
-  var pct  = +($('fc-tva-pct')||{value:20}).value || 0;
-  var ttc  = ht * (1 + pct/100);
-  var acp  = +($('fc-acompte')||{value:0}).value || 0;
-  var reste = Math.max(0, ttc - acp);
-  if ($('fc-ttc'))   $('fc-ttc').value   = ttc.toFixed(2);
-  if ($('fc-reste')) $('fc-reste').value = reste.toFixed(2);
+  const {ttc}=bpTotals($('fc-ht')?.value,$('fc-tva-pct')?.value);
+  const rest=bpCents(ttc)-bpCents($('fc-acompte')?.value);
+  if($('fc-ttc'))$('fc-ttc').value=ttc.toFixed(2);
+  if($('fc-reste'))$('fc-reste').value=(Math.max(0,rest)/100).toFixed(2);
 }
 
 function genNumeroFacture() {
@@ -7279,12 +7322,16 @@ function genNumeroFacture() {
   return 'FAC-' + year + '-' + String(max + 1).padStart(3, '0');
 }
 
+let bpSavingInvoice=false;
 async function saveFactureClient() {
-  var ht  = +($('fc-ht')||{value:0}).value  || 0;
-  var pct = bpNumber($('fc-tva-pct')?.value,20);
-  var ttc = ht * (1 + pct/100);
-  var acp = +($('fc-acompte')||{value:0}).value || 0;
-
+  if(bpSavingInvoice)return;
+  const ht=Number($('fc-ht').value),pct=bpNumber($('fc-tva-pct').value,NaN);
+  const {vat,ttc}=bpTotals(ht,pct);
+  const acp=Number($('fc-acompte').value);
+  if(!bpIsAmount(ht)||ht<=0||!Number.isFinite(pct)||pct<0||pct>100||!bpIsAmount(ttc)||
+     !bpIsAmount(acp)||acp<0||acp>ttc){
+    toast('Vérifiez les centimes, la TVA et l’acompte (entre 0 et le TTC).','error');return;
+  }
   var data = {
     id:           uid(),
     user_id:      bpWorkspaceOwner(),
@@ -7296,8 +7343,8 @@ async function saveFactureClient() {
     objet:        ($('fc-objet')||{value:''}).value.trim(),
     total_ht:     ht,
     tva_pct:      pct,
-    total_tva:    +(ht * pct/100).toFixed(2),
-    total_ttc:    +ttc.toFixed(2),
+    total_tva:    vat,
+    total_ttc:    ttc,
     acompte:      acp,
     type_facture: window._fcType || 'Facture libre',
     statut:       'Brouillon',
@@ -7311,17 +7358,35 @@ async function saveFactureClient() {
   if (!data.numero) { toast('N° de facture requis', 'error'); return; }
   if (!data.total_ttc) { toast('Montant TTC requis', 'error'); return; }
 
-  if(!data.client||!data.date||!Number.isFinite(ht)||ht<=0||pct<0||pct>100){toast('Vérifiez le client, la date, le montant et la TVA.','error');return;}
-  showSync();
-  var res = await SB.from('factures_client').insert(data).select().single();
-  hideSync();
-  if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
-  closeModal();
-  D.factures_client = D.factures_client || [];
-  D.factures_client.unshift(res.data);
-  bpBillingTab='clients';toast('Brouillon de facture créé.');
-
-  pgFacturation();
+  if(!data.client||!data.date||(data.echeance&&data.echeance<data.date)){
+    toast('Vérifiez le client et les dates de facturation et d’échéance.','error');return;
+  }
+  if(D.factures_client?.some(f=>f.numero===data.numero)){
+    toast('Ce numéro de facture existe déjà.','error');return;
+  }
+  if(data.devis_id){
+    const quote=D.devis_docs.find(d=>d.id===data.devis_id);
+    if(!quote||quote.client_id&&quote.client_id!==data.client_id||quote.client!==data.client){
+      toast('Sélectionnez le client du devis.','error');return;
+    }
+    if(['Acompte','Situation'].includes(data.type_facture)){
+      data.lignes=[{desc:data.objet||data.type_facture+' sur devis '+quote.numero,qte:1,u:'fft',pu:ht,total:ht}];
+    }else if(data.lignes.length && data.lignes.reduce((n,l)=>n+bpCents(l.total),0)!==bpCents(ht)){
+      toast('Le HT doit correspondre aux lignes du devis. Modifiez ensuite le détail du brouillon.','error');return;
+    }
+  }
+  bpSavingInvoice=true;showSync();
+  try{
+    const res=await SB.from('factures_client').insert(data).select().single();
+    if(res.error||!res.data)throw res.error||Error();
+    closeModal();
+    D.factures_client=D.factures_client||[];
+    bpMergeRow(D.factures_client,res.data);
+    bpBillingTab='clients';toast('Brouillon de facture créé.');
+    pgFacturation();
+  }catch(e){
+    toast(e.code==='23505'?'Numéro déjà utilisé. Actualisez les factures.':'Création non confirmée. Vérifiez la liste avant de réessayer.','error');
+  }finally{bpSavingInvoice=false;hideSync();}
 }
 
 async function modalFactureClientEdit(fcId) {
@@ -7329,7 +7394,7 @@ async function modalFactureClientEdit(fcId) {
   if (!f) return;
 
   var chOpts = D.chantiers.map(function(c){
-    return '<option value="' + c.id + '"' + (c.id === f.chantier_id ? ' selected' : '') + '>' + c.nom + '</option>';
+    return '<option value="' + c.id + '"' + (c.id === f.chantier_id ? ' selected' : '') + '>' + esc(c.nom) + '</option>';
   }).join('');
 
   var statOpts = (f.statut==='Brouillon'?['Brouillon','Envoyée','Annulée']:[f.statut]).map(function(s){
@@ -7337,21 +7402,21 @@ async function modalFactureClientEdit(fcId) {
   }).join('');
 
   var body = '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>N° Facture</label><input id="fce-num" value="' + (f.numero||'') + '"></div>'
-    + '<div class="form-group"><label>Date</label><input id="fce-date" type="date" value="' + (f.date||today()) + '"></div>'
+    + '<div class="form-group"><label>N° Facture</label><input id="fce-num" value="' + esc((f.numero||'')) + '"></div>'
+    + '<div class="form-group"><label>Date</label><input id="fce-date" type="date" value="' + esc((f.date||today())) + '"></div>'
   + '</div>'
   + '<div class="form-row form-row-2">'
-    + '<div class="form-group"><label>Client</label><input id="fce-client" value="' + (f.client||'') + '"></div>'
+    + '<div class="form-group"><label>Client</label><input id="fce-client" value="' + esc((f.client||'')) + '"></div>'
     + '<div class="form-group"><label>Statut</label><select id="fce-statut">' + statOpts + '</select></div>'
   + '</div>'
   + '<div class="form-group"><label for="bp-fce-client">Client enregistré</label><select id="bp-fce-client" onchange="bpSelectClient(this,\'fce-client\')">'+bpClientOptions(f.client_id)+'</select></div>'
   + '<div class="form-group"><label>Chantier lié</label><select id="fce-ch"><option value="">— Aucun —</option>' + chOpts + '</select></div>'
-  + '<div class="form-group"><label>Objet</label><input id="fce-objet" value="' + (f.objet||'') + '"></div>'
+  + '<div class="form-group"><label>Objet</label><input id="fce-objet" value="' + esc((f.objet||'')) + '"></div>'
   + '<div class="form-row form-row-2">'
     + '<div class="form-group"><label>Total TTC (€)</label><input id="fce-ttc" type="number" value="' + (+f.total_ttc||0).toFixed(2) + '"></div>'
-    + '<div class="form-group"><label>Échéance</label><input id="fce-echeance" type="date" value="' + (f.echeance||'') + '"></div>'
+    + '<div class="form-group"><label>Échéance</label><input id="fce-echeance" type="date" value="' + esc((f.echeance||'')) + '"></div>'
   + '</div>'
-  + '<div class="form-group"><label>Notes</label><textarea id="fce-notes" rows="2">' + (f.notes||'') + '</textarea></div>';
+  + '<div class="form-group"><label>Notes</label><textarea id="fce-notes" rows="2">' + esc((f.notes||'')) + '</textarea></div>';
 
   modal('✏️ Modifier la facture', body,
     '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
@@ -7375,7 +7440,7 @@ async function updateFactureClient(fcId) {
   if(!previous)return;
   if(previous.statut==='Brouillon'&&!['Brouillon','Envoyée','Annulée'].includes(updates.statut)){toast('Enregistrez les règlements depuis la facture.','error');return;}if(previous.statut!=='Brouillon'){const protectedKeys=['numero','date','client','chantier_id','objet','total_ttc','statut'];if(protectedKeys.some(k=>k==='total_ttc'?bpCents(updates[k])!==bpCents(previous[k]):String(updates[k]||'')!==String(previous[k]||''))){toast('Une facture émise ne peut plus être modifiée ici.','error');return;}}
   const selectedClient=bpKnownClient('bp-fce-client',updates.client);if(!selectedClient&&bpHasClientName(updates.client)&&previous.statut==='Brouillon'){toast('Sélectionnez le client enregistré.','error');return;}if(previous.statut==='Brouillon')updates.client_id=selectedClient?.id||null;else if(previous.client!==updates.client){toast('Le client d’une facture émise ne peut pas être modifié ici.','error');return;}
-  if(!updates.numero||!updates.client||!updates.date||updates.total_ttc<=0){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
+  if(!updates.numero||!updates.client||!updates.date||!bpIsAmount(updates.total_ttc)||updates.total_ttc<=0||bpCents(updates.total_ttc)<bpPrepaid(previous)||(updates.echeance&&updates.echeance<updates.date)){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
   if(bpCents(updates.total_ttc)!==bpCents(previous.total_ttc)){
     if(previous.statut!=='Brouillon'||(previous.lignes||[]).length||(previous.reglements||[]).length){toast('Le montant ne peut pas être modifié ici : conservez la cohérence des lignes et règlements.','error');return;}
     const rate=bpNumber(previous.tva_pct,20)/100;
@@ -7388,7 +7453,7 @@ async function updateFactureClient(fcId) {
   if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
   closeModal();
   var idx = (D.factures_client||[]).findIndex(function(f){ return f.id === fcId; });
-  if (idx >= 0) D.factures_client[idx] = Object.assign({}, D.factures_client[idx], updates);
+  if (idx >= 0) D.factures_client[idx] = res.data;
   toast('Facture mise à jour');
   pgFacturation();
 }
@@ -7406,7 +7471,7 @@ function modalReglement(fcId) {
     ? '<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:8px">Règlements précédents</div>'
       + reglements.map(function(r){
           return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'
-            + '<span>' + fdate(r.date) + ' — ' + (r.mode||'Virement') + '</span>'
+            + '<span>' + fdate(r.date) + ' — ' + esc((r.mode||'Virement')) + '</span>'
             + '<strong>' + eur(r.montant) + '</strong></div>';
         }).join('')
       + '</div>'
@@ -7423,19 +7488,21 @@ function modalReglement(fcId) {
       + '<div class="form-group"><label>Référence (optionnel)</label><input id="rg-ref" placeholder="REF123..."></div>'
     + '</div>';
 
-  modal('💶 Enregistrer un règlement — ' + f.numero, body,
+  modal('💶 Enregistrer un règlement — ' + esc(f.numero), body,
     '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
     + '<button class="btn btn-primary" onclick="saveReglement(\'' + fcId + '\')">💾 Enregistrer</button>',
     true);
 }
 
+const bpPaymentPending=new Set();
 async function saveReglement(fcId) {
+  if(bpPaymentPending.has(fcId))return;
   var f = (D.factures_client||[]).find(function(x){ return x.id === fcId; });
   if (!f) return;
 
   if(!['Envoyée','Partiellement payée'].includes(f.statut)||bpInvoiceBalance(f)<=0){toast('Facture non éligible au règlement.','error');return;}
   var montant = +($('rg-montant')||{value:0}).value || 0;
-  if (!Number.isFinite(montant)||bpCents(montant)<=0) { toast('Saisissez un montant positif.', 'error'); return; }
+  if (!bpIsAmount(montant)||montant<=0||!$('rg-date')?.value) { toast('Vérifiez la date et saisissez un montant positif au centime.', 'error'); return; }
   if(bpCents(montant)>bpCents(bpInvoiceBalance(f))){toast('Le règlement dépasse le solde restant. Vérifiez le montant.','error');return;}
 
   var newReg = {
@@ -7445,30 +7512,32 @@ async function saveReglement(fcId) {
     ref:     ($('rg-ref')||{value:''}).value.trim(),
   };
 
-  var reglements = (f.reglements||[]).concat([newReg]);
-  var totalRegle = reglements.reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-  var newStatut = bpPaymentStatus(f.total_ttc,reglements,f.statut);
-
-  showSync();
-  var res = await SB.from('factures_client')
-    .update({ reglements: reglements, statut: newStatut })
-    .eq('id', fcId).eq('user_id', bpWorkspaceOwner())
-    .select().single();
-  hideSync();
-
-  if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
-  closeModal();
-  var idx = (D.factures_client||[]).findIndex(function(x){ return x.id === fcId; });
-  if (idx >= 0) D.factures_client[idx] = res.data;
-  toast(newStatut === 'Payée' ? '🎉 Facture soldée !' : 'Règlement enregistré');
-  pgFacturation();
+  const reglements=(f.reglements||[]).concat(newReg);
+  const statut=bpPaymentStatus(f.total_ttc,reglements,f.statut,f.acompte);
+  bpPaymentPending.add(fcId);showSync();
+  try{
+    // updated_at est maintenu par le trigger factures_client_updated_at.
+    const query=SB.from('factures_client').update({reglements,statut})
+      .eq('id',fcId).eq('user_id',bpWorkspaceOwner()).eq('statut',f.statut);
+    const guarded=f.updated_at?query.eq('updated_at',f.updated_at):query.is('updated_at',null);
+    const res=await guarded.select().maybeSingle();
+    if(res.error)throw res.error;
+    if(!res.data){
+      toast('La facture a changé ou n’est plus accessible. Actualisez-la avant de vérifier ce règlement.','error');return;
+    }
+    bpMergeRow(D.factures_client,res.data);
+    closeModal();toast(statut==='Payée'?'Facture soldée !':'Règlement enregistré');
+    pgFacturation();
+  }catch{
+    toast('Enregistrement non confirmé. Vérifiez l’historique avant de réessayer.','error');
+  }finally{bpPaymentPending.delete(fcId);hideSync();}
 }
 
 // ── GÉNÉRATION PDF FACTURE ────────────────────────────────────────────
 function buildFactureHTML(fcId) {
-  var f = (D.factures_client||[]).find(function(x){ return x.id === fcId; });
-  if (!f) return null;
-  var s   = D.settings;
+  const row=D.factures_client.find(x=>x.id===fcId);if(!row)return null;
+  const f=bpPrintFields(row,['numero','client','objet','tva_pct']);
+  const s=bpPrintSettings();
   var col = s.devis_couleur || '#1C2B4A';
   var colLight = col + '18';
 
@@ -7482,8 +7551,8 @@ function buildFactureHTML(fcId) {
   var addrLines = [s.trade, s.adresse, s.siret ? 'SIRET : ' + s.siret : '', s.phone ? '📞 ' + s.phone : '', s.email ? '✉ ' + s.email : ''].filter(Boolean);
 
   var reglements = f.reglements || [];
-  var totalRegle = reglements.reduce(function(a,r){ return a + (+r.montant||0); }, 0);
-  var reste = Math.max(0, (+f.total_ttc||0) - totalRegle);
+  const totalRegle=(bpSettledCents(f)-bpPrepaid(f))/100;
+  const reste=bpInvoiceBalance(f);
 
   // Lignes de prestation
   var ligH = '';
@@ -7493,8 +7562,8 @@ function buildFactureHTML(fcId) {
       num++;
       return '<tr style="background:' + (num%2===0?'#F9FAFB':'#fff') + '">'
         + '<td style="padding:9px 8px;border-bottom:1px solid #F0F0F0;font-size:11px;color:#aaa;text-align:center;width:28px">' + num + '</td>'
-        + '<td style="padding:9px 14px;border-bottom:1px solid #F0F0F0;font-size:13px;line-height:1.5">' + (l.desc||'').replace(/\n/g,'<br>') + '</td>'
-        + '<td style="padding:9px 8px;border-bottom:1px solid #F0F0F0;font-size:12px;text-align:right;color:#555">' + (l.qte||1) + ' ' + (l.u||'') + '</td>'
+        + '<td style="padding:9px 14px;border-bottom:1px solid #F0F0F0;font-size:13px;line-height:1.5">' + esc(l.desc||'').replace(/\n/g,'<br>') + '</td>'
+        + '<td style="padding:9px 8px;border-bottom:1px solid #F0F0F0;font-size:12px;text-align:right;color:#555">' + bpNumber(l.qte,1) + ' ' + esc(l.u||'') + '</td>'
         + '<td style="padding:9px 12px;border-bottom:1px solid #F0F0F0;font-size:12px;text-align:right;font-family:monospace;color:#555">' + eur(l.pu) + '</td>'
         + '<td style="padding:9px 14px;border-bottom:1px solid #F0F0F0;font-size:13px;text-align:right;font-family:monospace;font-weight:700">' + eur(l.total) + '</td>'
       + '</tr>';
@@ -7514,7 +7583,7 @@ function buildFactureHTML(fcId) {
         + '<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#2a7a2a;margin-bottom:8px">Règlements reçus</div>'
         + reglements.map(function(r){
             return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #d0ead0">'
-              + '<span>' + fdate(r.date) + ' — ' + (r.mode||'Virement') + (r.ref ? ' (' + r.ref + ')' : '') + '</span>'
+              + '<span>' + fdate(r.date) + ' — ' + esc(r.mode||'Virement') + (r.ref ? ' (' + esc(r.ref) + ')' : '') + '</span>'
               + '<strong style="color:#1a6a1a">' + eur(r.montant) + '</strong></div>';
           }).join('')
       + '</div>'
@@ -7636,9 +7705,9 @@ function printFactureClient(fcId) {
 function factureAcompteDepuisDevis(dvId) {
   var dv = D.devis_docs.find(function(d){ return d.id === dvId; });
   if (!dv) return;
-  var pct = +dv.acompte || +D.settings.devis_acompte || 30;
-  var montantAcompte = ((+dv.total_ttc||0) * pct / 100);
-  var montantHT = ((+dv.total_ht||0) * pct / 100);
+  const pct=bpNumber(dv.acompte,D.settings.devis_acompte??30);
+  if(!(pct>0&&pct<=100)){toast('Aucun acompte prévu. Vérifiez le pourcentage du devis.','error');return;}
+  const {ht:montantHT,ttc:montantAcompte}=bpQuoteDeposit(dv,pct);
   // Ouvrir le modal facture avec type=Acompte et montants pré-calculés
   modalFactureClientCreate(dv.chantier_id, dvId, { type:'Acompte', pct:pct, ttc:montantAcompte, ht:montantHT });
 }
@@ -7646,9 +7715,7 @@ function factureAcompteDepuisDevis(dvId) {
 function factureDepuisDevis(dvId) {
   var dv = D.devis_docs.find(function(d){ return d.id === dvId; });
   if (!dv) return;
-  if (dv.statut !== 'Accepté') {
-    // Devis non-accepté autorisé après confirmation implicite (l'utilisateur a cliqué Facturer)
-  }
+  if(dv.statut!=='Accepté'&&!confirm('Ce devis n’est pas accepté. Préparer tout de même un brouillon ?'))return;
   modalFactureClientCreate(dv.chantier_id, dvId);
 }
 
@@ -7658,10 +7725,10 @@ function exportCSVFacturesClient() {
   var rows = [['N° Facture','Date','Échéance','Client','Chantier','Total HT','TVA','Total TTC','Réglé','Reste','Statut']];
   (D.factures_client||[]).forEach(function(f) {
     var ch = D.chantiers.find(function(c){ return c.id === f.chantier_id; });
-    var regle = (f.reglements||[]).reduce(function(a,r){ return a + (+r.montant||0); }, 0);
+    var regle = bpInvoicePaid(f);
     rows.push([f.numero||'', f.date||'', f.echeance||'', f.client||'', ch?ch.nom:'',
       f.total_ht||0, f.total_tva||0, f.total_ttc||0, regle.toFixed(2),
-      Math.max(0,(+f.total_ttc||0)-regle).toFixed(2), f.statut||'']);
+      bpInvoiceBalance(f).toFixed(2), f.statut||'']);
   });
   var csv = rows.map(function(r){ return r.map(function(v){ return '"'+String(v).replace(/"/g,'""')+'"'; }).join(SEP); }).join(NL);
   var blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
@@ -9367,7 +9434,7 @@ async function envoyerRelanceAvecEmail(fcId) {
 async function _doEnvoyerRelance(f, emailDest) {
   var s = D.settings || {};
   if(['Brouillon','Annulée','Payée'].includes(f.statut)){toast('Cette facture ne doit pas être relancée.','error');return;}
-  const reste=Math.max(0,bpCents(f.total_ttc)-(f.reglements||[]).reduce((a,r)=>a+bpCents(r.montant),0))/100;
+  const reste=bpInvoiceBalance(f);
   if(!reste){toast('Aucun solde restant.','error');return;}
   var ech = f.echeance ? new Date(f.echeance + 'T12:00:00').toLocaleDateString('fr-FR') : '';
   var joursRetard = f.echeance
