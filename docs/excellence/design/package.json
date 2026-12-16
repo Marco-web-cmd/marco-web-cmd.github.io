@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "lucide-static": "^1.93.0"
+  }
+}
