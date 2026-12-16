@@ -30,6 +30,7 @@ before(async()=>{
   await sql('../../migrations/refonte-product-links.sql');
   await sql('../../migrations/refonte-quote-client-identity.sql');
   await sql(numberMigration);
+  await sql('../../supabase/excellence/20261216_field.sql');
   for(const id of [A,B,admin,member,viewer])await query('insert into auth.users values ($1)',[id]);
   for(const id of [A,B])await query("insert into settings values($1,'integral','active',current_date+30,'fixture',null)",[id]);
   for(const [id,role] of [[admin,'admin'],[member,'member'],[viewer,'viewer']])
@@ -105,6 +106,54 @@ test('AI reservations · shared cap, viewer refusal, settlement once, service ro
   assert.equal(booking.remaining_micro,5990000);
   assert.equal((await reserve(A)).remaining_micro,5980000);
   for(const expected of [true,false])assert.equal((await query("select bp_ai_settle($1,500,'completed',10,5) as done",[booking.id]))[0].done,expected);
+});
+test('field orders · new columns, team access and deletion of an empty site only',async()=>{
+  await auth(A);
+  const site=async()=> (await query("insert into chantiers(user_id,nom) values ($1,'Rénovation') returning id",[A]))[0].id;
+  const empty=await site(),used=await site(),hidden=await site();
+  await query("insert into time_entries(user_id,chantier_id) values ($1,$2)",[A,hidden]);
+  await auth(member);
+  await query("insert into bl_items(user_id,chantier_id,type,reference,pu,livre) values ($1,$2,'commande','REF',4.01,false)",[A,used]);
+  assert.equal((await query("delete from chantiers where id=$1 returning id",[empty])).length,1);
+  for(const id of [used,hidden]){
+    await assert.rejects(()=>query("delete from chantiers where id=$1",[id]),{code:'23503'});
+  }
+  assert.equal((await query("select * from bl_items where chantier_id=$1",[used])).length,1);
+  await auth(B);
+  assert.equal((await query("select * from bl_items where chantier_id=$1",[used])).length,0);
+});
+test('stock · atomic ticket, stale version, duplicate movement, precision, A/B and rollback',async()=>{
+  await auth(A);
+  const [{id:stock}]=await query("insert into stocks(user_id,libelle,qte,unite,prix_achat) values ($1,'Peinture',8,'L',2.50) returning id",[A]);
+  const [{id:site}]=await query("insert into chantiers(user_id,nom) values ($1,'Peinture test') returning id",[A]);
+  const move=(expected,delta,id=crypto.randomUUID(),ticket=true,project=site)=>query(
+    "select bp_move_stock($1,$2,$3,$4,$5,'essai',$6) as result",[stock,id,expected,delta,project,ticket]);
+  await auth(B);
+  const [{id:other}]=await query("insert into chantiers(user_id,nom) values ($1,'Autre') returning id",[B]);
+  await assert.rejects(()=>move(8,-1));
+  await auth(viewer);await assert.rejects(()=>move(8,-1));
+  await auth(member);
+  await assert.rejects(()=>move(8,-1,undefined,true,other),/INVALID_SITE/);
+  const key=crypto.randomUUID();
+  const [{result:{stock:s,movement:m,ticket:t}}]=await move(8,-2.125,key);
+  assert.equal(s.qte,5.875);assert.equal(m.qte,2.125);assert.equal(t.mouvement_id,m.id);assert.equal(t.pu,2.5);
+  assert.equal(t.user_id,A);assert.equal(t.created_by,member);
+  await assert.rejects(()=>move(8,-1),/STOCK_CHANGED/);
+  await assert.rejects(()=>move(5.875,-1,key),{code:'23505'});
+  await assert.rejects(()=>move(5.875,-6),/INSUFFICIENT_STOCK/);
+  await assert.rejects(()=>move(5.875,-0.0001),/INVALID_MOVEMENT/);
+  const conflict=crypto.randomUUID();
+  await query('insert into bl_items(id,user_id) values($1,$2)',[conflict,A]);
+  await assert.rejects(()=>move(5.875,-2,conflict),{code:'23505'});
+  assert.equal((await query("select * from mouvements where id=$1",[conflict])).length,0);
+  const [delivery]=await move(5.875,2.125,undefined,false,null);
+  assert.equal(delivery.result.stock.qte,8);
+  assert.equal(delivery.result.ticket,null);
+  await db.exec('reset role');
+  await sql('../../supabase/excellence/rollback_field.sql');
+  assert.equal((await query("select * from bl_items where mouvement_id=$1",[key])).length,1);
+  assert.equal((await query("select * from pg_proc where proname='bp_move_stock'")).length,0);
+  await sql('../../supabase/excellence/20261216_field.sql');
 });
 test('billing events · trial, expiry, failure, renewal, replay and cancellation retain data',async()=>{
   await db.exec('reset role');

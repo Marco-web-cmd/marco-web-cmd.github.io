@@ -1502,6 +1502,9 @@ function ctModalCommander(editId) {
 }
 
 function ctModalPrelever(editId) {
+  if(editId&&D.bl_items?.find(b=>b.id===editId)?.mouvement_id){
+    toast('Bon lié au dépôt. Corrigez la quantité par un mouvement de stock.','error');return;
+  }
   CT.photosData = [];
   CT._removeExistingPhoto = false;
   var existing = editId ? (D.bl_items||[]).find(function(b){ return b.id === editId; }) : null;
@@ -1513,7 +1516,8 @@ function ctModalPrelever(editId) {
       '<option value="'+esc(m.id)+'">'+esc(m.libelle)+' ('+bpNumber(m.qte)+' '+esc(m.unite||'u')+')</option>').join('');
 
   var body = '<div class="form-group"><label>Recopier une référence du dépôt (facultatif)</label>'
-    + '<select id="prel-stock" onchange="ctFillFromStock(this.value)">' + stockOpts + '</select><p class="td-muted">Ce bon terrain ne débite pas le dépôt. Enregistrez la sortie dans Stocks.</p></div>'
+    + '<select id="prel-stock" onchange="ctFillFromStock(this.value)">' + stockOpts + '</select><p class="td-muted">Sans débit, ce bon ne change pas le stock.</p></div>'
+    + (isEdit?'':'<label id="prel-debit-label" hidden style="margin-bottom:14px"><input type="checkbox" id="prel-debit" style="width:24px;height:24px"> Débiter le dépôt et créer le bon en une opération</label>')
     + '<div class="form-row form-row-2">'
     + '<div class="form-group"><label>Désignation *</label><input id="prel-des" placeholder="Ciment, ferrailles..." value="' + esc((ex.designation||'')) + '"></div>'
     + '<div class="form-group"><label>Chantier dest.</label><select id="prel-ch">'
@@ -1544,6 +1548,7 @@ function ctModalPrelever(editId) {
 }
 
 function ctFillFromStock(stockId) {
+  if($('prel-debit')){$('prel-debit').checked=false;$('prel-debit-label').hidden=!stockId;}
   if (!stockId) return;
   const s = D.stocks.find(x => x.id === stockId);
   if (!s) return;
@@ -1717,7 +1722,7 @@ function bpSupplyLine(prefix){
   const designation=$(prefix+'-des').value.trim(),qte=Number($(prefix+'-qte').value);
   const price=$(prefix+'-pu'),pu=Number(price.value);
   const chantier_id=$(prefix+'-ch').value;
-  if(!designation||!D.chantiers.some(c=>c.id===chantier_id)||!Number.isFinite(qte)||qte<=0||
+  if(!designation||!D.chantiers.some(c=>c.id===chantier_id)||!Number.isFinite(qte)||qte<=0||Number(qte.toFixed(3))!==qte||
      price.validity.badInput||!Number.isFinite(pu)||pu<0||!Number.isSafeInteger(bpProductCents(qte,pu))){
     toast('Vérifiez le chantier, la désignation, la quantité et le prix.','error');return null;
   }
@@ -1732,6 +1737,16 @@ function ctSaveCommande(editId){
 function ctSavePrelevement(editId){
   const line=bpSupplyLine('prel');
   if(!line)return;
+  if(!editId&&$('prel-debit')?.checked){
+    const stock=D.stocks.find(s=>s.id===$('prel-stock').value);
+    if(!stock||stock.libelle!==line.designation||line.unite!==(stock.unite||'u')||line.pu!==bpNumber(stock.prix_achat)){
+      toast('Recopiez la référence, l’unité et le prix du dépôt pour débiter le stock.','error');return;
+    }
+    if(CT.photosData?.length||$('prel-photo')?.dataset.reading){
+      toast('Ajoutez la photo dans une note séparée pour ce mouvement de stock.','error');return;
+    }
+    return bpMoveStock(stock,-line.qte,line.chantier_id,line.commentaire,$('prel-qte'),true);
+  }
   return bpSaveField('prelevement',editId,line,'prel-des',{statut:'Prélevé'});
 }
 
@@ -2463,8 +2478,8 @@ function today(){return new Date().toISOString().split('T')[0];}
 function etatB(e){const m={Devis:'badge-blue','En cours':'badge-green','En pause':'badge-orange','Terminé':'badge-gray','Annulé':'badge-red'};return`<span class="badge ${m[e]||'badge-gray'}">${esc(e||'—')}</span>`;}
 function statB(s){const m={'À commander':'badge-blue','Commandé':'badge-orange','Livré':'badge-green','Utilisé':'badge-gray'};return`<span class="badge ${m[s]||'badge-gray'}">${esc(s||'—')}</span>`;}
 function etatDevisB(s,dvId=''){const m={Brouillon:'badge-gray','Envoyé':'badge-blue','Accepté':'badge-green','Refusé':'badge-red'};return`<span class="badge ${m[s]||'badge-gray'} badge-clickable" data-quote-id="${esc(dvId)}" onclick="cycleDevisStatut(this.dataset.quoteId)" title="Choisir le statut">${esc(s||'Brouillon')}</span>`;}
-function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams)).map(t=>`<option value="${esc(t)}"${t===sel?' selected':''}>${esc(t)}</option>`).join('');}
-function catOpts(sel=''){return D.settings.categories.map(c=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join('');}
+function teamOpts(sel=''){return(['Non assigné'].concat(D.settings.teams||[])).map(t=>`<option value="${esc(t)}"${t===sel?' selected':''}>${esc(t)}</option>`).join('');}
+function catOpts(sel=''){return (Array.isArray(D.settings.categories)&&D.settings.categories.length?D.settings.categories:[sel||'Matériaux']).map(c=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join('');}
 function toast(msg,type='success'){const c=$('toast-container'),t=document.createElement('div');t.className=`toast ${type}`;t.textContent=(type==='success'?'✓':type==='error'?'✗':'ℹ')+' '+msg;c.appendChild(t);setTimeout(()=>t.remove(),3500);}
 let bpModalTrigger = null;
 function modal(title,body,foot='',large=false){
@@ -2815,6 +2830,8 @@ async function doLogout(){
 }
 function bpClearSessionView(){
   bpSessionRevision++;
+  CT.photosData=[];CT.chantierId=null;CT.page='terrain';CT._removeExistingPhoto=false;
+  D._materialsUnavailable=false;
   _recoveryMode=false;
   _syncQueue=[];
   D._partial=false;
@@ -3667,33 +3684,24 @@ async function saveChantier(id){
     pgChantiers();
   }
 }
-async function delChantier(id){
-  const ch=D.chantiers.find(c=>c.id===id);if(!ch)return;
-  const mats=D.materiaux.filter(m=>m.chantier_id===id);
-  const dvs=D.devis_docs.filter(d=>d.chantier_id===id&&(d.statut==='Accepté'||d.statut==='Facturé'));
-  if(dvs.length>0){
-    modal('🔒 Suppression impossible',
-      '<div class="alert alert-danger"><span>🚫</span><div><strong>Chantier avec devis accepté(s)</strong><br>Ce chantier contient '+dvs.length+' devis accepté(s). Archivez ou annulez les devis avant de supprimer le chantier.</div></div>',
-      '<button class="btn btn-secondary" onclick="closeModal()">Compris</button>');
-    return;
+function delChantierSafe(id){
+  const site=D.chantiers.find(c=>c.id===id);
+  if(!site)return;
+  const linked=[D.devis_docs,D.factures_client,D.materiaux,D.bl_items,D.time_entries,D.ct_docs,D.notes_chantier]
+    .some(rows=>rows?.some(row=>row.chantier_id===id));
+  if(linked||D._partial||!_isOnline){
+    toast('Suppression impossible. Vérifiez la connexion et les éléments liés au chantier.','error');return;
   }
-  var warnMats = mats.length > 0 ? mats.length + ' matériau(x) lié(s) seront aussi supprimés.' : '';
-  confirmDelete({
-    title: '🗑️ Supprimer ce chantier ?',
-    label: ch.nom,
-    icon: '🏗️',
-    warning: warnMats || 'Cette action est irréversible.',
-    onConfirm: async function() {
-      if(!await del('chantiers', id))return;
-      D.chantiers = D.chantiers.filter(function(c){ return c.id !== id; });
-      D.materiaux = D.materiaux.filter(function(m){ return m.chantier_id !== id; });
-      toast('Chantier supprimé','error');
-      pgChantiers();
-    }
-  });
+  confirmDelete({title:'Supprimer ce chantier vide ?',label:site.nom,icon:'🏗️',
+    warning:'Les chantiers avec documents, bons, temps ou coûts doivent être conservés.',
+    onConfirm:async()=>{
+      if(!_isOnline||!await del('chantiers',id))return;
+      D.chantiers=D.chantiers.filter(c=>c.id!==id);
+      toast('Chantier supprimé.');pgChantiers();
+    }});
 }
+function delChantier(id){delChantierSafe(id);}
 
-// Docs chantier (devis + factures liés)
 function openChantierDocs(cid){
   const c=D.chantiers.find(x=>x.id===cid);
   const dvs=D.devis_docs.filter(d=>d.chantier_id===cid);
@@ -4457,32 +4465,73 @@ function pgStock(){
     if(selection[0]!==null)search.setSelectionRange(...selection);
   }
 }
-function modalStock(id=null){const s=id?D.stocks.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label for="st-ref">Référence</label><input id="st-ref" value="${esc(s?.ref)}"></div><div class="form-group"><label for="st-lib">Libellé *</label><input id="st-lib" value="${esc(s?.libelle)}"></div></div><div class="form-row form-row-3"><div class="form-group"><label for="st-cat">Catégorie</label><select id="st-cat">${catOpts(s?.categorie)}</select></div><div class="form-group"><label for="st-qte">Quantité</label><input id="st-qte" type="number" min="0" step="0.01" value="${bpNumber(s?.qte)}"></div><div class="form-group"><label for="st-u">Unité</label><input id="st-u" value="${esc(s?.unite)}"></div></div><div class="form-row form-row-3"><div class="form-group"><label for="st-pu">Prix achat HT</label><input id="st-pu" type="number" min="0" step="0.01" value="${bpNumber(s?.prix_achat)}"></div><div class="form-group"><label for="st-seuil">Seuil alerte</label><input id="st-seuil" type="number" min="0" value="${bpNumber(s?.seuil)}"></div><div class="form-group"><label for="st-fourn">Fournisseur</label><input id="st-fourn" value="${esc(s?.fournisseur)}"></div></div>`;modal(id?'Modifier':'Nouvel article',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" data-stock-id="${esc(id)}" onclick="saveStock(this.dataset.stockId)">💾 Enregistrer</button>`);}
+function modalStock(id=null){const s=id?D.stocks.find(x=>x.id===id):null;const body=`<div class="form-row form-row-2"><div class="form-group"><label for="st-ref">Référence</label><input id="st-ref" value="${esc(s?.ref)}"></div><div class="form-group"><label for="st-lib">Libellé *</label><input id="st-lib" value="${esc(s?.libelle)}"></div></div><div class="form-row form-row-3"><div class="form-group"><label for="st-cat">Catégorie</label><select id="st-cat">${catOpts(s?.categorie)}</select></div><div class="form-group"><label for="st-qte">Quantité</label><input id="st-qte" type="number" min="0" step="0.001" value="${bpNumber(s?.qte)}"></div><div class="form-group"><label for="st-u">Unité</label><input id="st-u" value="${esc(s?.unite)}"></div></div><div class="form-row form-row-3"><div class="form-group"><label for="st-pu">Prix achat HT</label><input id="st-pu" type="number" min="0" step="0.01" value="${bpNumber(s?.prix_achat)}"></div><div class="form-group"><label for="st-seuil">Seuil alerte</label><input id="st-seuil" type="number" min="0" value="${bpNumber(s?.seuil)}"></div><div class="form-group"><label for="st-fourn">Fournisseur</label><input id="st-fourn" value="${esc(s?.fournisseur)}"></div></div>`;modal(id?'Modifier':'Nouvel article',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" data-stock-id="${esc(id)}" onclick="saveStock(this.dataset.stockId)">💾 Enregistrer</button>`);
+  if(s){
+    $('st-qte').readOnly=true;
+    $('st-qte').insertAdjacentHTML('afterend','<small>Pour ajuster la quantité, utilisez Entrée ou Sortie.</small>');
+  }
+}
 async function saveStock(id){const lib=$('st-lib').value.trim();if(!lib){toast('Libellé obligatoire','error');return;}
-  // Bloquer si plan gratuit et limite stock atteinte (création seulement)
-  if(!id && !checkLimit('stocks', D.stocks.length)) return;const data={id:id||uid(),ref:$('st-ref').value.trim(),libelle:lib,categorie:$('st-cat').value,qte:+$('st-qte').value||0,unite:$('st-u').value.trim(),prix_achat:+$('st-pu').value||0,seuil:+$('st-seuil').value||0,fournisseur:$('st-fourn').value.trim()};if(!await upsert('stocks',data))return;closeModal();if(id){const idx=D.stocks.findIndex(x=>x.id===id);if(idx>=0)D.stocks[idx]={...D.stocks[idx],...data};}else D.stocks.push(data);toast(id?'Mis à jour !':'Article ajouté !');pgStock();}
+  if(!id&&!checkLimit('stocks',D.stocks.length))return;
+  const field=$('st-lib');
+  if(bpFieldPending.has(field))return;
+  const data={ref:$('st-ref').value.trim(),libelle:lib,categorie:$('st-cat').value,unite:$('st-u').value.trim(),
+    prix_achat:Number($('st-pu').value),seuil:Number($('st-seuil').value),fournisseur:$('st-fourn').value.trim()};
+  const qte=Number($('st-qte').value);
+  if(![qte,data.prix_achat,data.seuil].every(n=>Number.isFinite(n)&&n>=0)||Number(qte.toFixed(3))!==qte){
+    toast('Vérifiez la quantité, le prix et le seuil.','error');return;
+  }
+  const revision=bpSessionRevision;
+  bpFieldPending.add(field);
+  try{
+    const row=id?await bpUpdateRow('stocks',id,data):await insert('stocks',{...data,qte,id:field.dataset.recordId ||= uid()});
+    if(!row||revision!==bpSessionRevision)return;
+    bpMergeRow(D.stocks,row);
+    if(!field.isConnected)return;
+    closeModal();if(!row._offline)toast(id?'Article modifié.':'Article ajouté.');pgStock();
+  }finally{bpFieldPending.delete(field);}
+}
 function ajuster(id,typeForce=null){
   const s=D.stocks.find(x=>x.id===id);if(!s)return;
-  const chOpts=D.chantiers.map(c=>`<option value="${esc(c.nom)}">${esc(c.nom)} — ${esc(c.client)}</option>`).join('');
-  const body=`<div class="alert alert-info mb-4"><span>📦</span><div><strong>${esc(s.libelle)}</strong><br>Stock actuel : <strong>${bpNumber(s.qte)} ${esc(s.unite)}</strong></div></div><div class="form-row form-row-2"><div class="form-group"><label>Type de mouvement</label><select id="adj-type"><option value="entree" ${typeForce==='entree'?'selected':''}>📥 Entrée (réception)</option><option value="sortie" ${typeForce==='sortie'?'selected':''}>📤 Sortie (chantier)</option></select></div><div class="form-group"><label>Quantité</label><input id="adj-qte" type="number" min="0.01" step="0.01" value="1"></div></div><div class="form-group" id="adj-dest-wrap"><label id="adj-dest-label">Chantier de destination *</label><select id="adj-chantier"><option value="">— Choisir un chantier —</option>${chOpts}</select></div><div class="form-group"><label>Fournisseur / Motif</label><input id="adj-motif" placeholder="Ex: Point P, Réception commande..."></div>`;
+  const chOpts=D.chantiers.map(c=>`<option value="${esc(c.id)}">${esc(c.nom)} — ${esc(c.client)}</option>`).join('');
+  const body=`<div class="alert alert-info mb-4"><span>📦</span><div><strong>${esc(s.libelle)}</strong><br>Stock actuel : <strong>${bpNumber(s.qte)} ${esc(s.unite)}</strong></div></div><div class="form-row form-row-2"><div class="form-group"><label>Type de mouvement</label><select id="adj-type"><option value="entree" ${typeForce==='entree'?'selected':''}>📥 Entrée (réception)</option><option value="sortie" ${typeForce==='sortie'?'selected':''}>📤 Sortie (chantier)</option></select></div><div class="form-group"><label>Quantité</label><input id="adj-qte" type="number" min="0.001" step="0.001" value="1"></div></div><div class="form-group" id="adj-dest-wrap"><label id="adj-dest-label">Chantier de destination *</label><select id="adj-chantier"><option value="">— Choisir un chantier —</option>${chOpts}</select></div><div class="form-group"><label>Fournisseur / Motif</label><input id="adj-motif" placeholder="Ex: Point P, Réception commande..."></div>`;
   modal('Ajuster le stock',body,`<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" data-stock-id="${esc(id)}" onclick="applyAjust(this.dataset.stockId)">✅ Appliquer</button>`);
-  $('adj-type').addEventListener('change',function(){const isSortie=this.value==='sortie';$('adj-dest-label').textContent=isSortie?'Chantier de destination *':'Fournisseur / Provenance';$('adj-chantier').style.display=isSortie?'block':'none';});
-  if(typeForce==='entree')$('adj-chantier').style.display='none';
+  $('adj-type').addEventListener('change',function(){const isSortie=this.value==='sortie';$('adj-dest-wrap').hidden=!isSortie;$('adj-dest-label').textContent=isSortie?'Chantier de destination *':'Fournisseur / Provenance';$('adj-chantier').style.display=isSortie?'block':'none';});
+  $('adj-type').dispatchEvent(new Event('change'));
 }
-async function applyAjust(id){
-  const s=D.stocks.find(x=>x.id===id),type=$('adj-type').value,qte=+$('adj-qte').value||0;
-  if(qte<=0){toast('Quantité invalide','error');return;}
-  const sel=$('adj-chantier'),chantierDest=sel&&sel.style.display!=='none'?sel.value:'';
-  const motif=$('adj-motif')?.value?.trim()||'';
-  if(type==='entree')s.qte=(+s.qte||0)+qte;
-  else{if(+s.qte<qte){toast('Stock insuffisant','error');return;}s.qte=(+s.qte||0)-qte;}
-  closeModal();
-  await SB.from('stocks').update({qte:s.qte}).eq('id',id).eq('user_id',bpWorkspaceOwner());
-  const dest=chantierDest||motif||'—';
-  const mv={id:uid(),date:today(),ref:s.ref,libelle:s.libelle,type:type==='entree'?'Entrée':'Sortie',qte,chantier:dest};
-  D.mouvements.unshift(mv);await insert('mouvements',mv);
-  toast(type==='entree'?`+${qte} ${s.unite} réceptionnés`:`${qte} ${s.unite} sortis → ${dest}`);
-  pgStock();
+function applyAjust(id){
+  const s=D.stocks.find(x=>x.id===id),out=$('adj-type').value==='sortie',field=$('adj-qte');
+  const qte=Number(field.value);
+  if(!s||!(qte>0)){toast('Vérifiez la quantité.','error');return;}
+  return bpMoveStock(s,out?-qte:qte,out?$('adj-chantier').value:null,$('adj-motif').value.trim(),field,false);
+}
+async function bpMoveStock(s,delta,site,reason,field,ticket){
+  if(bpFieldPending.has(field))return;
+  if(!bpCanWriteWorkspace()||!_isOnline){toast('Une connexion et un droit de modification sont requis.','error');return;}
+  if(!Number.isFinite(delta)||delta===0||Math.abs(delta)>1000000||Number(delta.toFixed(3))!==delta||
+     s.qte==null||Number(s.qte)<-delta||reason.length>500){
+    toast('Vérifiez la quantité disponible, les trois décimales maximum et le motif.','error');return;
+  }
+  if(delta<0&&!D.chantiers.some(c=>c.id===site)){toast('Choisissez un chantier de destination.','error');return;}
+  const revision=bpSessionRevision,owner=bpWorkspaceOwner();
+  const movementId=field.dataset.movementId ||= uid();
+  bpFieldPending.add(field);showSync();
+  try{
+    const {data,error}=await SB.rpc('bp_move_stock',{p_stock:s.id,p_movement:movementId,p_expected:Number(s.qte),
+      p_delta:delta,p_site:site,p_reason:reason,p_ticket:ticket});
+    if(revision!==bpSessionRevision||owner!==bpWorkspaceOwner())return;
+    if(error||data?.stock?.id!==s.id||data.stock.user_id!==owner||data.movement?.id!==movementId||
+       data.movement.user_id!==owner||ticket&&(data.ticket?.mouvement_id!==movementId||data.ticket.user_id!==owner))throw Error();
+    bpMergeRow(D.stocks,data.stock);
+    bpMergeRow(D.mouvements ||= [],data.movement);
+    if(ticket)bpMergeRow(D.bl_items ||= [],data.ticket);
+    if(!field.isConnected)return;
+    closeModal();
+    toast(ticket?'Bon et sortie enregistrés.':'Mouvement enregistré.');
+    if(ticket){CT.chantierId=site;ctGo('bl');}else pgStock();
+  }catch{
+    if(revision===bpSessionRevision)toast('Mouvement non confirmé. Actualisez le stock et vérifiez le journal avant de réessayer.','error');
+  }finally{bpFieldPending.delete(field);hideSync();}
 }
 async function delStock(id){ delStockSafe(id); }
 
@@ -7605,6 +7654,9 @@ function confirmDelete(opts) {
 
 // Wrappers pour les 7 suppressions
 function ctDeleteBLItemSafe(itemId) {
+  if(D.bl_items?.find(b=>b.id===itemId)?.mouvement_id){
+    toast('Bon lié au dépôt. Utilisez un mouvement de stock pour le corriger.','error');return;
+  }
   var item = (D.bl_items||[]).find(function(b){ return b.id === itemId; });
   confirmDelete({
     title: '🗑️ Supprimer cette commande terrain ?',
@@ -8359,57 +8411,6 @@ function startWithDemo() {
   loadDemoData();
 }
 
-// ─── 3. ALERTE BUDGET POPUP (validation avant dépassement) ──
-// ─── 5. SÉCURITÉ : confirmations enrichies ──────────────────
-// Remplace delChantier par une version avec warning renforcé
-var _delChantierOriginal = null;
-function patchDelChantier() {
-  window.delChantierSafe = async function(id) {
-    var ch = D.chantiers.find(function(c){ return c.id === id; });
-    if (!ch) return;
-    var mats = D.materiaux.filter(function(m){ return m.chantier_id === id; });
-    var dvs = D.devis_docs.filter(function(d){ return d.chantier_id === id && (d.statut === 'Accepté' || d.statut === 'Facturé'); });
-    var fcs = (D.factures_client||[]).filter(function(f){ return f.chantier_id === id && f.statut !== 'Annulée'; });
-
-    if (dvs.length > 0 || fcs.length > 0) {
-      modal('🔒 Suppression impossible',
-        '<div class="alert alert-danger"><span>🚫</span><div>'
-        + '<strong>Chantier avec engagements actifs</strong><br>'
-        + (dvs.length ? dvs.length + ' devis accepté(s)<br>' : '')
-        + (fcs.length ? fcs.length + ' facture(s) active(s)<br>' : '')
-        + '<br>Annulez ou archivez ces documents avant de supprimer le chantier.'
-        + '</div></div>',
-        '<button class="btn btn-secondary" onclick="closeModal()">Compris</button>'
-      );
-      return;
-    }
-
-    var warningLines = '';
-    if (mats.length) warningLines += '<li>' + mats.length + ' matériau(x) d\'approvisionnement</li>';
-    var allDvs = D.devis_docs.filter(function(d){ return d.chantier_id === id; });
-    if (allDvs.length) warningLines += '<li>' + allDvs.length + ' devis associé(s)</li>';
-
-    modal('🗑️ Supprimer le chantier ?',
-      '<div class="alert alert-warning"><span>⚠️</span><div>'
-      + '<strong>"' + ch.nom + '"</strong><br>'
-      + 'Cette action est <strong>irréversible</strong>.'
-      + (warningLines ? '<br><br>Seront également supprimés :<ul style="margin:6px 0 0;padding-left:20px">' + warningLines + '</ul>' : '')
-      + '</div></div>',
-      '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
-      + '<button class="btn" style="background:#B91C1C;color:white" onclick="closeModal();_execDelChantier(\'' + id + '\')">Oui, supprimer définitivement</button>'
-    );
-  };
-}
-
-async function _execDelChantier(id) {
-  showSync();
-  D.chantiers = D.chantiers.filter(function(c){ return c.id !== id; });
-  D.materiaux = D.materiaux.filter(function(m){ return m.chantier_id !== id; });
-  await SB.from('chantiers').delete().eq('id', id).eq('user_id', bpWorkspaceOwner());
-  await SB.from('materiaux').delete().eq('chantier_id', id).eq('user_id', bpWorkspaceOwner());
-  hideSync(); toast('Chantier supprimé', 'error'); pgChantiers();
-}
-
 // ─── 6. MARGE GLOBALE CENTRALE (injection dans dashboard) ───
 // KPI "alerte budget chantiers" cliquable avec détail
 function renderBudgetAlertWidget() {
@@ -8440,25 +8441,9 @@ function renderBudgetAlertWidget() {
 function initCommercial() {
   initV10();
   initPolish();
-  patchDelChantier();
   renderTrialBanner();
   renderPlanBadgeV9();
 
-  // Patch event delegation chantiers : utiliser delChantierSafe
-  var _pgChantierOriginal = window.pgChantiers || pgChantiers;
-  window.pgChantiers = function() {
-    if (typeof _pgChantierOriginal === 'function') _pgChantierOriginal.call(window);
-    var tbl = document.querySelector('#content .table-wrapper');
-    if (!tbl) return;
-    // Ajouter un handler supplémentaire qui prend la priorité
-    tbl.addEventListener('click', function(e) {
-      var el = e.target.closest('[data-ch-del]');
-      if (el && el.dataset.chDel) {
-        e.stopImmediatePropagation();
-        delChantierSafe(el.dataset.chDel);
-      }
-    }, true); // capture = true pour priorité
-  };
 }
 
 // Appeler initCommercial après launchApp

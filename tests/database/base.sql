@@ -31,3 +31,12 @@ alter table devis_docs add numero text,add date text,add chantier_id uuid,add cl
  add client_ville text,add ref_chantier text,add objet text,add statut text,add tva_pct numeric,add total_ht numeric,
  add total_tva numeric,add total_ttc numeric,add lignes jsonb,add validite int,add mentions text,add acompte int,add conditions text;
 alter table factures_client add numero text;
+alter table stocks add ref text,add libelle text,add unite text,add qte numeric,add prix_achat numeric;
+alter table mouvements add date date,add ref text,add libelle text,add type text,add qte numeric,add chantier text;
+alter table bl_items add chantier_id uuid references chantiers on delete cascade,add type text,add date date,
+  add designation text,add qte numeric(12,3),add unite text,add commentaire text,add statut text,add created_by text;
+alter table factures_client add chantier_id uuid;
+alter table time_entries add chantier_id uuid references chantiers on delete cascade;
+alter table ct_docs add chantier_id uuid references chantiers on delete cascade;
+alter table materiaux add chantier_id uuid references chantiers on delete cascade;
+alter table notes_chantier add chantier_id uuid;

@@ -248,6 +248,45 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("rejectDelete=false;_execDeleteMat(D.materiaux[0].id,'site')")
         self.assertEqual(page.evaluate('D.chantiers[0].marge'),80)
 
+    def test_confirmed_stock_movement_and_guarded_site(self):
+        page=self.open_site()
+        page.evaluate("""() => {
+          window.moves=[];window.rejectMove=true;D.mouvements=[];
+          SB.rpc=async(name,args)=>{
+            if(name!=='bp_move_stock')throw Error('wrong RPC');
+            moves.push(args);
+            if(rejectMove)return {error:{message:'conflict'}};
+            const user_id=USER.id;
+            return {data:{stock:{...D.stocks[0],user_id,qte:args.p_expected+args.p_delta},
+              movement:{id:args.p_movement,user_id,qte:Math.abs(args.p_delta)},
+              ticket:args.p_ticket?{id:args.p_movement,user_id,mouvement_id:args.p_movement,type:'prelevement',
+                designation:'Enduit',chantier_id:args.p_site,date:today()}:null}};
+          };
+          ctModalPrelever();
+        }""")
+        page.locator('#prel-stock').select_option('stock')
+        page.locator('#prel-debit').check()
+        page.locator('#prel-qte').fill('9')
+        page.evaluate('ctSavePrelevement()')
+        self.assertEqual(page.evaluate('moves.length'),0)
+        page.locator('#prel-qte').fill('2.125')
+        page.evaluate('ctSavePrelevement()')
+        expect(page.locator('#prel-qte')).to_have_value('2.125')
+        self.assertEqual(page.evaluate('D.stocks[0].qte'),8)
+        page.evaluate("rejectMove=false;Promise.all([ctSavePrelevement(),ctSavePrelevement()])")
+        self.assertEqual(page.evaluate('moves.length'),2)
+        self.assertTrue(page.evaluate('moves[0].p_movement===moves[1].p_movement'))
+        self.assertEqual(page.evaluate('[D.stocks[0].qte,D.mouvements.length,D.bl_items.length]'),[5.875,1,1])
+        page.go_back()
+        page.evaluate("delChantierSafe('site')")
+        expect(page.locator('#modal-overlay')).to_be_hidden()
+        page.evaluate("D.page='stock';ajuster('stock','entree')")
+        page.locator('#adj-qte').fill('2.125')
+        page.evaluate("applyAjust('stock')")
+        self.assertEqual(page.evaluate('[D.stocks[0].qte,D.mouvements.length,D.bl_items.length]'),[8,2,1])
+        page.evaluate("modalStock('stock')")
+        self.assertTrue(page.locator('#st-qte').evaluate('e=>e.readOnly'))
+
     def test_planning_terrain_back(self):
         page=self.open_quote()
         errors=[]

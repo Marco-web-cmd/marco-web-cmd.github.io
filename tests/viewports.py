@@ -71,6 +71,18 @@ def run():
                         page.evaluate('modalAnalysePlan()')
                         page.locator('#mt-length').wait_for(timeout=4000)
                         data.append(capture(page,'metre',engine,width))
+                        page.evaluate("""() => {
+                          closeModal();_appLoaded=true;D.page='planning';
+                          D.chantiers=[{id:'site',nom:'Rénovation test',etat:'En cours',client:'Client test',
+                            date_debut:today(),date_fin:today(),equipe:'Équipe A',avancement:25,metrics:[]}];
+                          D.materiaux=[];D.bl_items=[];D.stocks=[{id:'stock',libelle:'Enduit',qte:8,unite:'kg'}];
+                          switchMode('conducteur');
+                        }""")
+                        data.append(capture(page,'terrain',engine,width))
+                        for screen,action in [('note','ctModalNote()'),('commande','ctModalCommander()'),
+                                              ('prelevement','ctModalPrelever()')]:
+                            page.evaluate('closeModal();'+action)
+                            data.append(capture(page,screen,engine,width))
                     finally:
                         test.doCleanups()
                         (OUT/'report.json').write_text(json.dumps(dict(data=data,errors=errors),indent=2))
