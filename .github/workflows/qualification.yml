@@ -54,3 +54,21 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+  restoration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Préparer PostgreSQL 17 et Python
+        run: |
+          docker build -t bp-restore - <<'DOCKER'
+          FROM postgres:17-bookworm
+          RUN apt-get update && apt-get install -y --no-install-recommends python3-minimal
+          USER postgres
+          DOCKER
+      - name: Restaurer, tester les accès concurrents et revenir en arrière sans réseau
+        run: |
+          docker run --rm --network none --volume "$GITHUB_WORKSPACE:/src:ro" \
+            --entrypoint python3 bp-restore -B /src/tests/database/restore.py

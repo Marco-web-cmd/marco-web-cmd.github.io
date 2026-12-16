@@ -52,3 +52,14 @@ Les transferts de l’inscription augmentent de 10 614 octets. Les événements 
 | D · administration | Modification, acomptes, arrondis, paiement partiel et aperçu UBL | Avoir, rapprochement, export comptable complet, relance et archivage probant |
 | E · abonnement | Adaptateurs simulés, événements SQL d’essai, échéance, échec, renouvellement, rejeu, résiliation, données conservées | Session Stripe test, webhooks signés et récupération sur service intégré |
 | F · dégradation | SW réel hors connexion, saisie récupérée, double clic, conflit de version, rôle non résolu, réponses tardives, média invalide, quota | Perte de réseau intermittente sur appareil, synchronisation simultanée contre deux sessions réelles |
+
+## PostgreSQL natif · 16 décembre 2026
+
+Sur PostgreSQL 17.12 Debian, exécution locale réussie de la répétition de restauration. Deux bases distinctes dans une instance éphémère. Le contrôle compare les contenus ordonnés de 18 tables par empreintes avant migration. Les rôles de cluster sont communs aux deux bases. La base source reste identique après toutes les opérations.
+
+- Un doublon artificiel avec espaces empêche la création de l’index sans modifier les trois factures. Le test retire sa propre ligne fictive et vérifie le retour à l’état initial.
+- Deux connexions attendent effectivement l’une sur l’autre, vérification via pg_stat_activity. La seconde facture du même numéro normalisé est refusée avec 23505. Une autre entreprise conserve le droit d’utiliser ce numéro.
+- Deux sorties de trois unités depuis un même état initial de huit donnent un solde de cinq, un seul mouvement et un seul bon lié. La seconde tentative est refusée avec STOCK_CHANGED. Le chantier avec historique est protégé.
+- Les scripts inverses retirent la fonction et l’index. Les quantités, le prix du bon et les factures sont conservés après retour et réapplication.
+
+Ces essais complètent les 22 cas PGlite. Aucun export réel, objet Storage, jeton Auth ou service Supabase hébergé dans ce banc.

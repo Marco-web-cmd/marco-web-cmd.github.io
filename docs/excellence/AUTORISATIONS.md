@@ -30,3 +30,13 @@ Le contrôle du catalogue du 16 décembre a confirmé la présence de quatre rel
 La fonction bp_move_stock utilise les droits de l’appelant et verrouille l’article pendant la transaction. L’entreprise et les propriétés du stock proviennent de la ligne. Le chantier doit appartenir à cette entreprise. La quantité précédente est comparée et un identifiant de mouvement réutilisé après erreur empêche un double débit pour la même tentative. La création du bon optionnel, du mouvement et le débit échouent ensemble. Les écritures SQL directes de l’ancienne interface restent possibles selon les politiques en vigueur. Cette RPC seule ne garantit pas l’exhaustivité du journal. Vérifier aussi les rôles, la conservation de la référence et les éditions de stock avec deux vrais clients simultanés.
 
 Appliquer la même préparation de sauvegarde et de restauration que pour les numéros. Vérifier les types de colonnes, droits effectifs, politiques, index de clés étrangères et temps de verrouillage sur la copie restaurée. L’ajout de colonnes prend un verrou exclusif de schéma. Appliquer ce lot avant l’interface, redemander le schéma à PostgREST et tester chaque fonction avec l’ancien et le nouveau client. Pour revenir en arrière, restaurer le client précédent, suspendre les suppressions puis utiliser `rollback_field.sql` si nécessaire. Les colonnes et leurs données restent en place. Retour et réapplication éprouvés localement. Aucune migration appliquée en production.
+
+## Répéter une restauration logique et la concurrence
+
+Avec Python 3 et les binaires PostgreSQL 17 dans le PATH, sous un compte non privilégié, lancer depuis la racine du dépôt.
+
+```sh
+python3 -B tests/database/restore.py
+```
+
+Le script crée son propre cluster dans un dossier privé temporaire, désactive TCP, impose son socket Unix et ne reprend aucune variable de connexion PostgreSQL de l’appelant. Il utilise pg_dump et pg_restore sur la fixture du dépôt, avec des rôles et identités Auth simulés. Le répertoire est temporaire et toutes les écritures concernent le banc local. La CI monte le dépôt en lecture seule et coupe le réseau du conteneur de test. Pour une qualification hébergée, restaurer séparément les rôles globaux, les objets, les paramètres et les fonctions selon le plan de reprise.
