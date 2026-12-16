@@ -1,0 +1,24 @@
+# Matrice des droits et restauration · 16 décembre 2026
+
+Contrôle des métadonnées de production en lecture seule. Les 35 tables publiques ont RLS activée. Les trois vues publiques recensées utilisent security_invoker. Le compartiment photos est privé. Les 15 tables ci-dessous ont les quatre politiques restrictives bp_scope. Les avertissements du conseiller Supabase sur la configuration Auth, les permissions de fonctions, les politiques multiples, les index et les plans d’exécution nécessitent une revue privée. Ne pas supprimer une politique sur la seule foi du conseiller.
+
+## Résultat des tests locaux
+Les quatre opérations sont lecture, création, modification et suppression. Le propriétaire est celui de la société de la ligne. Les rôles d’équipe supposent un contrat collectif actif.
+
+| Ressources | Propriétaire | Admin | Membre | Lecteur | Autre société |
+|---|---|---|---|---|---|
+| chantiers, clients, stocks, materiaux, mouvements, bl_items, ct_docs, conducteur_pins, notes_chantier, time_entries | Quatre | Quatre | Quatre | Lecture | Aucun |
+| employees, factures, factures_client, devis_docs, activity_log | Quatre | Quatre | Aucun | Aucun | Aucun |
+| Photos JPEG au chemin v2 de l’entreprise | Écriture selon accès chantier | Idem | Dépôt testé | Lecture | Aucun |
+| Réservation IA | Oui | Selon contrat | Oui | Refus | Budget distinct |
+| État de facturation Stripe | Traitement par rôle de service uniquement | Aucun | Aucun | Aucun | Aucun |
+
+Le banc PGlite reconstruit un schéma minimal, simule auth.uid() et ajoute un socle permissif pour éprouver l’effet des migrations restrictives 01 et 05. Les modules 02 et 03, les relations client et la RPC de création viennent du dépôt. Le scénario d’expiration conserve la consultation du stock du propriétaire. La recette couvre les règles SQL dans ce modèle, sans authentification GoTrue, API Storage, autres contrôles existants ou appels Stripe. Restent à qualifier en préproduction les rôles réels, la visibilité des coûts et des temps, les invitations, liens signés, CRM, portails, documents fiscaux, révocation, suppression et conservation. Comparer les sources Edge déployées à leurs entrées versionnées avant intervention.
+
+## Numérotation des factures
+L’index unique par société et numéro manque dans les métadonnées initiales. Risque P0 de doublons concurrents. Le candidat supabase/excellence/20261216_invoice_number.sql ne modifie aucune ligne. Il crée un index après suppression logique des espaces de bord, en excluant les numéros vides. Son exécution prend un verrou susceptible de différer les écritures. Limites de 3 s pour le verrou et 30 s pour l’instruction.
+
+1. Vérifier la révision, le volume, les séries et le nombre de doublons par couple entreprise et numéro normalisé en environnement privé. Faire arbitrer tout doublon par le responsable comptable sans renumérotation silencieuse. Prévoir une fenêtre d’intervention.
+2. Confirmer l’existence d’une sauvegarde horodatée, de la restauration de la base et des objets Storage séparément sur un projet isolé. Vérifier les comptages, rôles, fichiers et empreintes. Ne jamais copier les données client dans les tests de ce dépôt.
+3. Sur copie, appliquer le candidat, tester deux écritures concurrentes, le traitement de 23505, l’ancien client et la PA. Vérifier la continuité et la chronologie des séries, que cet index seul ne garantit pas.
+4. Si nécessaire, exécuter supabase/excellence/rollback_invoice_number.sql sur le même environnement et contrôler les droits et la reprise des écritures. Si la création échoue, annuler la transaction. Aucun des deux scripts n’a été exécuté sur le service actif.

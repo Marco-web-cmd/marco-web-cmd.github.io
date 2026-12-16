@@ -21,3 +21,5 @@ Dépôt public Marco-web-cmd/marco-web-cmd.github.io. 17 branches distantes, auc
 - P0 FIN3. Mise à jour de la liste complète des règlements sans détection de concurrence entre onglets.
 - P1 OPS. Écart de couverture des sources Edge et de l’historique SQL local. Contrôler les sauvegardes et la restauration.
 - P2 UX. Évaluer les formulaires étroits et les ressources au démarrage.
+- P0 FIN4. Doublon possible lors de la génération simultanée d’un numéro. Index unique candidat testé localement, déploiement suspendu à la recette et aux sauvegardes.
+- P0 PLAN1. Le dialogue de lecture de plan remplace le formulaire de devis en cours et les lignes importées peuvent prendre une quantité par défaut et un prix estimé. Corriger la conservation du brouillon et exiger une validation explicite.
