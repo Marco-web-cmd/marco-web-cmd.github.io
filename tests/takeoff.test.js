@@ -1,5 +1,5 @@
 const test=require('node:test'),a=require('node:assert/strict');
-const {room,paint,polygon}=require('../assets/bp-takeoff.js');
+const {room,paint,polygon,readSurvey,scaleSensitivity}=require('../assets/bp-takeoff.js');
 const v={length:5,width:4,height:2.5,openings:3,doors:.9};
 const coords=rows=>rows.map(([x,y])=>({x,y}));
 test('5 × 4 m room, 3 m² openings and 90 cm passage',()=>{
@@ -14,6 +14,25 @@ test('ambiguous and impossible geometry rejected',()=>{
   a.throws(()=>polygon(coords([[0,0],[0,0],[0,0],[50,0],[50,50]]),1));
   a.throws(()=>polygon(coords([[0,0],[100,0],[0,0],[50,50],[0,50],[50,0]]),1),/croise/);
   for(const bad of [{height:''},{width:-1},{doors:20},{openings:46}])a.throws(()=>room({...v,...bad}));
+});
+test('one pixel calibration sensitivity decreases on a longer reference',()=>{
+  const [a1,b1]=scaleSensitivity(coords([[0,0],[100,0]]),16);
+  const [a2,b2]=scaleSensitivity(coords([[0,0],[300,400]]),16);
+  a.ok(a1<a2&&a2<16&&16<b2&&b2<b1);
+  a.equal(a1,16*(100/101)**2);
+  a.equal(b1,16*(100/99)**2);
+});
+test('local survey only restores bounded coordinates on the original image, after rotation',()=>{
+  const photo={width:500,height:400,hash:'test'},keys='ref length width height openings doors coats loss primerYield finishYield primerCost finishCost prep work hourly coeff';
+  const inputs=Object.fromEntries(keys.split(' ').map(k=>[k,'']));
+  const raw={format:'batipilot.metre.1',name:'Pièce',points:coords([[400,490],[10,10]]),angle:1,
+    image:'test',paint:false,ceiling:true,inputs};
+  a.deepEqual(readSurvey(raw,photo).points,raw.points);
+  a.throws(()=>readSurvey(raw,null),/originale/);
+  a.throws(()=>readSurvey(raw,{...photo,hash:'other'}),/originale/);
+  for(const bad of [{format:'other'},{points:[null]},{angle:0},{angle:4},{points:Array(203).fill({x:1,y:1})},
+    {inputs:{...inputs,height:'Infinity'}},{inputs:{...inputs,doors:12}},{points:coords([[-1,0]])}])
+    a.throws(()=>readSurvey({...raw,...bad},photo));
 });
 test('paint including ceiling, waste, preparation, labour, HT coefficient',()=>{
   const job={ceiling:true,loss:10,coats:2,primerYield:10,finishYield:11,prep:15,work:10,primerCost:5,finishCost:10,hourly:40,coeff:1.25};

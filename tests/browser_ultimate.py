@@ -513,6 +513,82 @@ class BrowserTests(unittest.TestCase):
         self.assertIsNone(page.evaluate('saveDevis()'))
         expect(page.locator('#dv-client')).to_have_value('Client fictif')
 
+    def test_survey_reference_rotation_and_local_restore(self):
+        import base64
+        import json
+        page=self.open_quote()
+        page.get_by_role('button',name='Plans et métrés').click()
+        page.get_by_text('Mesurer sur une image locale',exact=True).click()
+        # Two synthetic reference plans at 40 px/m with a 2.50 m calibration line.
+        def image(cut):
+            encoded=page.evaluate("""cut=>{
+              const c=document.createElement('canvas');c.width=240;c.height=240;
+              const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,240,240);
+              ctx.strokeStyle='#123';ctx.lineWidth=2;ctx.beginPath();
+              ctx.moveTo(20,20);ctx.lineTo(120,20);ctx.stroke();ctx.beginPath();
+              ctx.moveTo(20,50);ctx.lineTo(220,50);
+              if(cut){ctx.lineTo(220,130);ctx.lineTo(140,130);ctx.lineTo(140,210);}
+              else ctx.lineTo(220,210);
+              ctx.lineTo(20,210);ctx.closePath();ctx.stroke();
+              return c.toDataURL('image/png').split(',')[1];
+            }""",cut)
+            return {'name':'plan.png','mimeType':'image/png','buffer':base64.b64decode(encoded)}
+        plan=image(True)
+        other=image(False)
+        canvas=page.locator('#mt-canvas')
+        page.locator('#mt-file').set_input_files(plan)
+        expect(canvas).to_be_visible()
+        page.locator('#mt-ref').fill('2.5')
+        page.locator('#mt-height').fill('2.5')
+        page.locator('#mt-name').fill('Séjour en L')
+        canvas.evaluate("c=>c.style.width='240px'")
+        for x,y in [(20,20),(120,20),(20,50),(220,50),(220,130),(140,130),(140,210),(20,210)]:
+            canvas.click(position={'x':x,'y':y})
+            canvas.evaluate("c=>c.style.width='240px'")
+        page.locator('#mt-rotate').click()
+        page.locator('#mt-run').click()
+        expect(page.locator('#mt-status')).to_contain_text('±1 pixel')
+        expect(page.locator('#mt-result')).to_contain_text('Sol / plafond (m²) · 16')
+        expect(page.locator('#mt-result')).to_contain_text('Périmètre (m) · 18')
+        page.get_by_text('Enregistrer ou reprendre ce métré',exact=True).click()
+        with page.expect_download() as downloaded:
+            page.locator('#mt-save').click()
+        path=downloaded.value.path()
+        saved=json.loads(path.read_text())
+        self.assertEqual(len(saved['image']),64)
+        self.assertEqual(saved['angle'],1)
+        self.assertLess(path.stat().st_size,2048)
+        page.locator('#bp-plan-back').click()
+        page.get_by_role('button',name='Plans et métrés').click()
+        page.get_by_text('Enregistrer ou reprendre ce métré',exact=True).click()
+        page.locator('#mt-name').fill('À conserver')
+        page.locator('#mt-import').set_input_files(path)
+        page.locator('#mt-restore').click()
+        expect(page.locator('#mt-storage')).to_contain_text('image originale')
+        page.get_by_text('Mesurer sur une image locale',exact=True).click()
+        page.locator('#mt-file').set_input_files(other)
+        expect(canvas).to_be_visible()
+        page.locator('#mt-restore').click()
+        expect(page.locator('#mt-storage')).to_contain_text('image originale')
+        expect(page.locator('#mt-name')).to_have_value('À conserver')
+        page.locator('#mt-file').set_input_files(plan)
+        expect(canvas).to_be_visible()
+        page.locator('#mt-restore').click()
+        expect(page.locator('#mt-storage')).to_contain_text('Relevé chargé')
+        expect(page.locator('#mt-name')).to_have_value('Séjour en L')
+        expect(page.locator('#mt-result')).to_be_empty()
+        page.locator('#mt-height').fill('3')
+        page.locator('#mt-run').click()
+        expect(page.locator('#mt-result')).to_contain_text('Murs nets (m²) · 54')
+        if os.getenv('BP_TEST_PDF'):
+            out=Path(os.environ['BP_TEST_PDF']).parent/'plans'
+            out.mkdir(parents=True,exist_ok=True)
+            (out/'piece-L.png').write_bytes(plan['buffer'])
+            (out/'rectangle.png').write_bytes(other['buffer'])
+            (out/'releve-L.json').write_bytes(path.read_bytes())
+            page.locator('#mt-result').scroll_into_view_if_needed()
+            page.screenshot(path=out/'mesure-apres-reprise.png')
+
     def check_pdf(self, page, name, amounts):
         from io import BytesIO
         from pypdf import PdfReader

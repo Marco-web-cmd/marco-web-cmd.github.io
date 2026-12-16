@@ -51,14 +51,46 @@ function paint(r,v){
   if(!Number.isFinite(sale)||sale>1e9)throw Error('Vérifiez les unités et les coûts.');
   return {primer,finish,prep,work,materials,labor,sale};
 }
-if(typeof module!=='undefined')module.exports={polygon,room,paint};
-if(!root.document)return;
 const fields=[
  ['length','Longueur (m)'],['width','Largeur (m)'],['height','Hauteur (m)'],
  ['openings','Ouvertures (m²)',0],['doors','Passages sans plinthes (m)',0]];
 const costs=[['coats','Couches de finition'],['loss','Pertes (%)'],['primerYield','Impression (m²/L)'],
  ['finishYield','Finition (m²/L)'],['primerCost','Impression HT (€/L)'],['finishCost','Finition HT (€/L)'],
  ['prep','Préparation (min/m²)'],['work','Application (min/m²/couche)'],['hourly','Main-d’œuvre (€/h)'],['coeff','Coefficient de vente']];
+const keys=['ref',...fields.map(([id])=>id),...costs.map(([id])=>id)];
+function readSurvey(raw,photo){
+  const invalid=()=>{throw Error('Fichier de métré incomplet ou incompatible.');};
+  if(!raw||raw.format!=='batipilot.metre.1'||typeof raw.name!=='string'||raw.name.length>80||
+    typeof raw.paint!=='boolean'||typeof raw.ceiling!=='boolean'||!raw.inputs||
+    !Array.isArray(raw.points)||raw.points.length>202||![0,1,2,3].includes(raw.angle))invalid();
+  const inputs={};
+  for(const key of keys){
+    const value=raw.inputs[key];
+    if(typeof value!=='string'||value.length>60||
+      (value!==''&&(!/^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value)||!Number.isFinite(Number(value)))))invalid();
+    inputs[key]=value;
+  }
+  if(raw.points.length&&(!photo||!photo.hash||photo.hash!==raw.image)){
+    throw Error('Sélectionnez d’abord l’image originale du relevé, puis rechargez le fichier de métré.');
+  }
+  const points=raw.points.map(p=>{
+    const w=raw.angle%2?photo.height:photo.width,h=raw.angle%2?photo.width:photo.height;
+    if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.y<0||p.x>w||p.y>h)invalid();
+    return {x:p.x,y:p.y};
+  });
+  return {inputs,points,angle:raw.angle,name:raw.name,paint:raw.paint,ceiling:raw.ceiling};
+}
+// Vary only the length of the calibration segment. This is not a full error bound.
+function scaleSensitivity(points,area){
+  const d=distance(points[0],points[1]);
+  return [area*(d/(d+1))**2,area*(d/(d-1))**2];
+}
+if(typeof module!=='undefined')module.exports={polygon,room,paint,readSurvey,scaleSensitivity};
+if(!root.document)return;
+function download(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
 const labels={area:'Sol / plafond (m²)',perimeter:'Périmètre (m)',gross:'Murs bruts (m²)',net:'Murs nets (m²)',base:'Plinthes (m)',volume:'Volume (m³)',
  primer:'Impression (L)',finish:'Finition (L)',prep:'Préparation (h)',work:'Application (h)',materials:'Peinture HT (€)',labor:'Main-d’œuvre (€)',sale:'Vente HT indicative (€)'};
 const inputs=items=>'<div class="bp-measures">'+items.map(([id,label,value])=>'<label>'+label+'<input id="mt-'+id+'" type="number" step="any" min="0" inputmode="decimal" value="'+(value??'')+'"></label>').join('')+'</div>';
@@ -77,16 +109,55 @@ function html(){return `<section class="bp-takeoff">
  <label><input id="mt-ceiling" type="checkbox"> Inclure le plafond</label>
  ${inputs(costs)}<p>Prix hors autres fournitures et frais annexes. Le coefficient multiplie le coût direct. Vérifiez les conditionnements et les rendements.</p></details>
  <button class="btn btn-primary" id="mt-run">Calculer le métré</button>
- <div role="status" id="mt-status"></div><div id="mt-result"></div></section>`;}
+ <div role="status" id="mt-status"></div><div id="mt-result"></div>
+ <details><summary>Enregistrer ou reprendre ce métré</summary>
+ <p>Gardez ce fichier privé sur votre appareil. Il contient les saisies, les prix et les points. Pour reprendre un tracé, ouvrez d’abord la même image dans « Mesurer sur une image locale ». L’image reste séparée.</p>
+ <button class="btn btn-secondary" id="mt-save" type="button">Télécharger le relevé</button>
+ <label>Relevé BatiPilot (.json)<input id="mt-import" type="file" accept=".json,application/json"></label>
+ <button class="btn btn-secondary" id="mt-restore" type="button">Remplacer la saisie par ce relevé</button>
+ <p role="status" id="mt-storage"></p></details></section>`;}
 function mount(panel,apply){
   const el=id=>panel.querySelector('#mt-'+id),canvas=el('canvas'),result=el('result'),status=el('status');
-  let photo=null,points=[],zoom=1,angle=0,revision=0;
+  let photo=null,points=[],zoom=1,angle=0,revision=0,edits=0;
   function reset(){
+    edits++;el('storage').textContent='';
     status.textContent='';result.replaceChildren();
     el('length').disabled=el('width').disabled=!!points.length;
     el('mode').textContent=points.length?'Contour calibré · estimation à vérifier':'Rectangle saisi en mètres';
   }
-  panel.querySelector('.bp-takeoff').addEventListener('input',e=>{if(!result.contains(e.target))reset();});
+  panel.querySelector('.bp-takeoff').addEventListener('input',e=>{
+    if(e.target===el('import')){edits++;el('storage').textContent='';return;}
+    if(!result.contains(e.target))reset();
+  });
+  el('save').onclick=()=>{
+    try{
+      if(points.length&&!photo?.hash)throw Error('Empreinte de l’image indisponible. Utilisez une connexion sécurisée.');
+      const raw={format:'batipilot.metre.1',name:el('name').value,
+        inputs:Object.fromEntries(keys.map(k=>[k,el(k).value])),paint:el('paint').checked,
+        ceiling:el('ceiling').checked,points,angle:points.length?angle:0,image:points.length?photo.hash:null};
+      readSurvey(raw,photo);
+      download(new Blob([JSON.stringify(raw)],{type:'application/json'}),'metre-batipilot.json');
+      el('storage').textContent='Téléchargement demandé. Conservez le fichier avec le plan original.';
+    }catch(e){el('storage').textContent=e.message;}
+  };
+  el('restore').onclick=async()=>{
+    const file=el('import').files[0],version=edits;
+    if(!file||file.size>65536){el('storage').textContent='Choisissez un relevé JSON de 64 Ko maximum.';return;}
+    try{
+      const raw=JSON.parse(await file.text());
+      if(version!==edits||!panel.isConnected)return;
+      const data=readSurvey(raw,photo);
+      revision++;
+      for(const [key,value] of Object.entries(data.inputs))el(key).value=value;
+      el('paint').checked=data.paint;el('ceiling').checked=data.ceiling;el('name').value=data.name;
+      points=data.points;angle=data.angle;zoom=1;
+      if(!points.length){photo=null;canvas.hidden=true;el('file').value='';el('info').textContent='';}
+      draw();
+      if(points.length)canvas.closest('details').open=true;
+      el('paint').closest('details').open=data.paint;
+      el('storage').textContent='Relevé chargé. Vérifiez le plan et les saisies puis relancez le calcul.';
+    }catch(e){el('storage').textContent=e instanceof SyntaxError?'JSON illisible. Saisie conservée.':e.message;}
+  };
   function draw(){
     reset();if(!photo)return;
     const w=photo.width,h=photo.height;
@@ -110,6 +181,11 @@ function mount(panel,apply){
       const img=new Image();img.src=url;await img.decode();
       if(v!==revision||!panel.isConnected)return;
       if(img.width*img.height>16000000)throw Error();
+      if(root.crypto?.subtle){
+        const digest=await root.crypto.subtle.digest('SHA-256',await f.arrayBuffer());
+        if(v!==revision||!panel.isConnected)return;
+        img.hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      }
       photo=img;draw();
     }catch{if(v===revision)el('info').textContent='Image illisible ou supérieure à 16 mégapixels.';}
     finally{URL.revokeObjectURL(url);}
@@ -133,6 +209,10 @@ function mount(panel,apply){
       const all=el('paint').checked?{...r,...paint(r,v)}:r;
       const origin=points.length?'Tracé calibré sur '+el('ref').value+' m':'Dimensions saisies';
       status.textContent=origin+' · Vérifiez le relevé avant de l’ajouter. Les prix du devis restent à renseigner.';
+      if(points.length){
+        const [low,high]=scaleSensitivity(points,r.area).map(n=>n.toLocaleString('fr-FR',{maximumFractionDigits:3}));
+        status.textContent+=' Un écart de ±1 pixel sur la seule cote de référence donne un sol de '+low+' à '+high+' m². Les erreurs de tracé et les déformations restent à évaluer.';
+      }
       const name=el('name').value.trim(),selected=[];
       for(const [key,value] of Object.entries(all)){
         const line=document.createElement('label');
@@ -152,8 +232,7 @@ function mount(panel,apply){
       const csv=document.createElement('button');csv.className='btn btn-secondary';csv.textContent='Exporter le métré CSV';
       csv.onclick=()=>{
         const lines=Object.entries(all).map(([k,v])=>[labels[k],v.toFixed(3).replace('.',','),origin].join(';'));
-        const url=URL.createObjectURL(new Blob(['\uFEFFMesure;Valeur;Source\r\n'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
-        const a=document.createElement('a');a.href=url;a.download='metre.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+        download(new Blob(['\uFEFFMesure;Valeur;Source\r\n'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'metre.csv');
       };
       result.append(add,csv);
     }catch(e){status.textContent=e.message;}

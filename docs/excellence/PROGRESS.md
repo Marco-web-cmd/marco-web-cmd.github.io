@@ -27,3 +27,5 @@
 - Lot imprimés · aperçu B2B issu du XML, contrôle de l’empreinte et de la ventilation, sécurisation du formulaire et tests de sortie PDF. Les trois PDF fictifs ont été ouverts et relus. Aucune transmission.
 - 7ddec30 · aperçu UBL et imprimés.
 - Lot chantier · app.html, tests/ux-contract.test.js, tests/browser_ultimate.py. Rétablissement des deux impressions manquantes, contrôle de la présence des fonctions de formulaire et mesure comparative dans tests/interaction.py.
+- c3b7f8c · impressions de chantier, contrôle des boutons et banc de comparaison. [CI réussie sur 7ddec30](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49828089235). Nouvelle matrice de 270 vues sur les trois moteurs.
+- Métrés · `assets/bp-takeoff.js`, tests navigateur et géométrie. Fichier JSON local pour reprendre une pièce, ses prix et son tracé sur la même image. Affichage de la sensibilité de la surface à une variation de la longueur d’étalonnage.
