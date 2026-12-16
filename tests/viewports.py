@@ -79,6 +79,14 @@ def run():
                           switchMode('conducteur');
                         }""")
                         data.append(capture(page,'terrain',engine,width))
+                        if page.evaluate('''() => {
+                            const a=$('bp-support-btn').getBoundingClientRect();
+                            return [...document.querySelectorAll('.terrain-btn')].some(btn=>{
+                              const b=btn.getBoundingClientRect();
+                              return a.width>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+                            });
+                        }'''):
+                            errors.append(f'{engine} {width} assistance sur action terrain')
                         for screen,action in [('note','ctModalNote()'),('commande','ctModalCommander()'),
                                               ('prelevement','ctModalPrelever()')]:
                             page.evaluate('closeModal();'+action)

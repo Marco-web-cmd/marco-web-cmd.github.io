@@ -772,6 +772,35 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 </style>
 <style>
 /* Les champs restent visibles sous le titre en défilement et au clavier. */
+.ct-mode #bp-support-btn,.ct-mode #bob-bubble{display:none!important}
+#ct-topbar .bp-terrain-tools{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.bp-terrain-tools button{min-height:44px}
+.bp-terrain-support{display:grid;place-items:center;flex:none;width:44px;border-radius:50%;border:1px solid #53677d;background:#243950;color:#fff;font-size:21px;cursor:pointer}
+#ct-topbar .ct-logo>div>div:last-child,#ct-chantier-tag{color:#c4d2e0!important}
+#ct-company-tag{color:#ffc49c!important}
+.ct-chantier-sel{width:100%;text-align:left;font-family:inherit;overflow-wrap:anywhere}
+#ct-av-slider{min-height:36px}
+#ct-av-val{color:var(--text)!important}
+#ct-content .ct-card{overflow-wrap:anywhere}
+#ct-content .btn-ghost{min-width:36px;min-height:40px}
+.bp-terrain-heading .bp-overline{display:block}
+#bp-draft-status{font-size:12px;line-height:1.55;color:var(--text-muted);margin:0 0 10px}
+#bp-draft-status button{display:inline-block;margin:4px 8px 0 0;min-height:44px}
+@media(max-width:680px){
+  #ct-topbar{min-height:60px;padding:8px 12px;flex-wrap:nowrap}
+  #ct-topbar .ct-logo{font-size:16px;gap:6px;flex-wrap:nowrap}
+  #ct-topbar .ct-logo>div>div:last-child,#ct-topbar .bp-terrain-tools>div{display:none}
+  #ct-topbar .bp-terrain-tools button:last-child{padding:7px 10px!important;white-space:nowrap}
+  #ct-content .bp-terrain-heading{padding:14px 16px;margin:0 0 12px}
+  #ct-content .bp-terrain-heading h1{font-size:24px;margin:4px 0 0}
+  #ct-content .ct-chantier-sel{margin-bottom:12px}
+  #ct-content .bp-terrain-grid .terrain-btn{min-height:112px}
+  #ct-content .bp-terrain-grid .terrain-btn-sub{font-size:12px;line-height:1.35}
+  #ct-content .bp-terrain-grid .terrain-btn-label{overflow-wrap:anywhere}
+  #ct-content .bp-terrain-grid .terrain-btn-ico{height:36px;width:36px}
+  .ct-mode #bp-support-panel{top:calc(68px + env(safe-area-inset-top));bottom:auto;max-height:calc(100dvh - 150px)}
+  #modal-body .bp-quote-prefs{display:grid!important;grid-template-columns:1.4fr 1fr!important;gap:10px!important}
+}
 body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!important}
 .auth-card .pwd-eye{width:44px!important;height:44px}
 .auth-card input:focus-visible,#modal-body :focus-visible{outline:3px solid #185a93;outline-offset:2px}
@@ -1071,8 +1100,9 @@ body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!importan
         <div style="font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:1.5px;text-transform:uppercase">Conducteur de travaux</div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:10px">
+    <div class="bp-terrain-tools">
       <div><span id="ct-company-tag" style="font-size:11px;color:var(--accent);font-weight:700"></span><span id="ct-chantier-tag" style="font-size:11px;color:rgba(255,255,255,0.45);display:block;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
+      <button type="button" class="bp-terrain-support" aria-label="Ouvrir le copilote" aria-controls="bp-support-panel" aria-expanded="false" onclick="bpsToggle()">✦</button>
       <button onclick="switchMode('patron')" style="background:var(--accent);border:none;color:white;padding:7px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;display:flex;align-items:center;gap:5px">← Retour Bureau</button>
     </div>
   </div>
@@ -1316,6 +1346,7 @@ window.addEventListener('popstate', function(event) {
 // ── NAVIGATION INTERNE CONDUCTEUR ─────────────────────────────────
 function ctGo(page) {
   CT.page = page;
+  if($('ct-chantier-tag'))$('ct-chantier-tag').textContent=D.chantiers.find(c=>c.id===CT.chantierId)?.nom||'';
   document.querySelectorAll('.ct-nav-btn').forEach((el, i) => {
     const pages = ['terrain','bl','notes','rdv','docs'];
     el.classList.toggle('active', pages[i] === page);
@@ -1336,26 +1367,26 @@ function ctChantierSelector(onclickFn) {
   const ch = D.chantiers.find(c => c.id === CT.chantierId);
   const nom = ch ? ch.nom : 'Aucun chantier sélectionné';
   const sub = ch ? (ch.client || '') + (ch.equipe && ch.equipe !== 'Non assigné' ? ' · ' + ch.equipe : '') : 'Toucher pour choisir';
-  return '<div class="ct-chantier-sel" onclick="ctModalChantierSelect()">'
+  return '<button type="button" class="ct-chantier-sel" onclick="ctModalChantierSelect()">'
     + '<div>'
       + '<div class="ct-chantier-nom">' + esc(nom) + '</div>'
       + '<div class="ct-chantier-sub">' + esc(sub) + '</div>'
     + '</div>'
     + '<span style="font-size:20px;color:var(--text-muted)">›</span>'
-  + '</div>';
+  + '</button>';
 }
 
 function ctModalChantierSelect() {
   const enCours = D.chantiers.filter(c => c.etat === 'En cours');
   const autres  = D.chantiers.filter(c => c.etat !== 'En cours');
-  const makeItem = c => '<div onclick="CT.chantierId=\''+c.id+'\';closeModal();ctGo(CT.page)" '
-    + 'style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-md);cursor:pointer;border:2px solid '
+  const makeItem = c => '<button type="button" onclick="CT.chantierId=\''+c.id+'\';closeModal();ctGo(CT.page)" '
+    + 'style="width:100%;text-align:left;font:inherit;color:inherit;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--radius-md);cursor:pointer;border:2px solid '
     + (c.id===CT.chantierId?'var(--accent)':'var(--border)')+';margin-bottom:8px;background:'+(c.id===CT.chantierId?'var(--accent-soft)':'var(--bg-card)')+';">'
     + '<span style="font-size:24px">🚧</span>'
-    + '<div><div style="font-weight:700;font-size:14px">'+c.nom+'</div>'
-    + '<div style="font-size:12px;color:var(--text-muted)">'+( c.client||'')+'</div></div>'
+    + '<div><div style="font-weight:700;font-size:14px">'+esc(c.nom)+'</div>'
+    + '<div style="font-size:12px;color:var(--text-muted)">'+esc(c.client||'')+'</div></div>'
     + (c.id===CT.chantierId?'<span style="margin-left:auto;color:var(--accent);font-size:18px">✓</span>':'')
-    + '</div>';
+    + '</button>';
   let body = '';
   if (enCours.length) {
     body += '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:10px">En cours</div>';
@@ -1374,11 +1405,7 @@ function ctModalChantierSelect() {
 // ══════════════════════════════════════════════════════════════════
 function ctPageTerrain() {
   const ch = D.chantiers.find(c => c.id === CT.chantierId);
-  // BL du jour
-  const today_str = new Date().toISOString().split('T')[0];
-  const blAujourdHui = D.bl_items ? D.bl_items.filter(b => b.chantier_id === CT.chantierId && b.date === today_str).length : 0;
-
-  let html = '<div class="bp-terrain-heading"><span class="bp-overline">ESPACE MOBILE</span><h1>Mon chantier</h1><p>Vos actions essentielles, directement sur le terrain.</p></div>'+ctChantierSelector();
+  let html = '<div class="bp-terrain-heading"><span class="bp-overline">MODE TERRAIN</span><h1>Mon chantier</h1></div>'+ctChantierSelector();
 
   // Résumé rapide si chantier sélectionné
   if (ch) {
@@ -1402,7 +1429,7 @@ function ctPageTerrain() {
     + '<span class="terrain-btn-ico">' + bpStudioIcon('cart') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Commander</div>'
-      + '<div class="terrain-btn-sub">Passer une commande fournisseur</div>'
+      + '<div class="terrain-btn-sub">Créer un bon fournisseur</div>'
     + '</div>'
   + '</button>';
 
@@ -1410,7 +1437,7 @@ function ctPageTerrain() {
     + '<span class="terrain-btn-ico">' + bpStudioIcon('box') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Prélever au dépôt</div>'
-      + '<div class="terrain-btn-sub">Préparer un bon de prélèvement</div>'
+      + '<div class="terrain-btn-sub">Préparer une sortie</div>'
     + '</div>'
   + '</button>';
 
@@ -1426,7 +1453,7 @@ function ctPageTerrain() {
     + '<span class="terrain-btn-ico">' + bpStudioIcon('calendar') + '</span>'
     + '<div class="terrain-btn-body">'
       + '<div class="terrain-btn-label">Réunion / RDV</div>'
-      + '<div class="terrain-btn-sub">Planifier une réunion de chantier</div>'
+      + '<div class="terrain-btn-sub">Planifier une visite</div>'
     + '</div>'
   + '</button>';
 
@@ -2822,9 +2849,11 @@ async function doLogout(){
   _syncQueue=[];
   D._partial=false;
   try { await SB.auth.signOut(); } catch(e) {}
-  // Purge complète du cache navigateur
-  try { localStorage.clear(); } catch(e) {}
-  try { sessionStorage.clear(); } catch(e) {}
+  try{
+    localStorage.removeItem('batipilot_auth_v1');
+    localStorage.removeItem('sb-zewyecoxpmycqdziuqzc-auth-token');
+    sessionStorage.removeItem('bp_pending_team_invite');
+  }catch{}
   bpClearSessionView();
   toast('Déconnecté');
 }
@@ -2839,6 +2868,7 @@ function bpClearSessionView(){
   $('modal-body')?.replaceChildren();
   $('content')?.replaceChildren();
   $('ct-content')?.replaceChildren();
+  bpRemoveQuoteDraft();
   if(typeof devisLines!=='undefined')devisLines=[];
   if(typeof _bpsOpen!=='undefined'&&_bpsOpen)bpsToggle();
   if(typeof _bpsHistory!=='undefined')_bpsHistory=[];
@@ -3181,7 +3211,7 @@ async function saveSetting(){
 }
 
 function bpWorkspaceOwner(){return D.team?.is_member ? D.team.owner_id : USER?.id;}
-function bpCanWriteWorkspace(){return !!USER?.id&&!!bpWorkspaceOwner()&&!_readOnlyMode&&D.team?.role!=='viewer';}
+function bpCanWriteWorkspace(){return _isOnline&&!!USER?.id&&!!bpWorkspaceOwner()&&!_readOnlyMode&&D.team?.role!=='viewer';}
 async function insert(table, row) {
   if(!bpCanWriteWorkspace()){toast('Modification non autorisée.','error');return null;}
   // SÉCURITÉ : toujours forcer user_id = USER.id (défense en profondeur, RLS + JS)
@@ -4116,18 +4146,92 @@ function bpKnownClient(selectId,name){const id=$(selectId)?.value;if(!id)return 
 function bpLinkedClient(row){return row?.client_id?(D.clients||[]).find(c=>c.id===row.client_id):null;}
 function bpHasClientName(name){return (D.clients||[]).some(c=>String(c.nom||'').trim().toLowerCase()===String(name||'').trim().toLowerCase());}
 
+function bpQuoteDraftKey(){
+  return USER?.id&&bpWorkspaceOwner()?'bp:new-quote:'+USER.id+':'+bpWorkspaceOwner():null;
+}
+function bpRemoveQuoteDraft(){
+  const key=bpQuoteDraftKey();
+  if(key)try{sessionStorage.removeItem(key);}catch{}
+}
+function bpProtectQuote(){
+  const key=bpQuoteDraftKey(),status=$('bp-draft-status'),lines=$('dv-lines'),revision=bpSessionRevision;
+  if(!key||!status||!lines||_readOnlyMode||D.team?.role==='viewer'||D.team?.role==='member')return;
+  const form=lines.parentElement;
+  const names=['dv-num','dv-date','dv-valid','dv-statut','dv-tva','dv-existing-ch','bp-dv-client','dv-client',
+    'dv-ref','dv-adr','dv-ville','dv-objet','dv-acompte','dv-conditions','dv-mentions'];
+  const current=()=>lines.isConnected&&revision===bpSessionRevision&&key===bpQuoteDraftKey();
+  let active=true,prior;
+  try{
+    prior=JSON.parse(sessionStorage.getItem(key));
+    if(!prior?.fields||!Array.isArray(prior.lines)||prior.lines.length>1000||
+        !Number.isFinite(prior.at)||Date.now()-prior.at>43200000){
+      prior=null;bpRemoveQuoteDraft();
+    }
+  }catch{prior=null;}
+  const say=text=>{if(status.textContent!==text)status.textContent=text;};
+  function keep(){
+    if(!active||!current())return false;
+    try{
+      const fields=Object.fromEntries(names.map(id=>[id,$(id).value]));
+      const rows=devisLines.filter(Boolean).map(({desc,qte,u,pu})=>({desc,qte,u,pu}));
+      sessionStorage.setItem(key,JSON.stringify({at:Date.now(),fields,lines:rows}));
+      say('Copie dans cet onglet · en attente de sauvegarde sur le serveur.');
+      return true;
+    }catch{say('Copie locale indisponible. Gardez cette fenêtre ouverte.');return false;}
+  }
+  if(prior){
+    active=false;
+    const prompt=document.createElement('div');
+    prompt.textContent='Une saisie non envoyée existe dans cet onglet. Vérifiez le numéro et le client avant de sauvegarder.';
+    const resume=document.createElement('button'),discard=document.createElement('button');
+    for(const button of [resume,discard]){button.type='button';button.className='btn btn-secondary btn-sm';}
+    resume.textContent='Reprendre la saisie';discard.textContent='Écarter la copie';
+    status.append(prompt,resume,discard);
+    for(const child of form.children)if(child!==status)child.inert=true;
+    const unlock=()=>{
+      for(const child of form.children)child.inert=false;
+      active=true;status.replaceChildren();
+    };
+    discard.onclick=()=>{if(current()){bpRemoveQuoteDraft();unlock();}};
+    resume.onclick=()=>{
+      if(!current())return;
+      for(const id of ['dv-existing-ch','bp-dv-client']){
+        if(prior.fields[id]&&!Array.from($(id).options).some(o=>o.value===prior.fields[id])){
+          prompt.textContent='Client ou chantier absent. Rechargez les données avant de reprendre cette saisie.';return;
+        }
+      }
+      unlock();
+      for(const id of names)if(typeof prior.fields[id]==='string')$(id).value=prior.fields[id];
+      lines.replaceChildren();devisLines=[];
+      for(const row of prior.lines)if(row&&typeof row==='object')addDevisLine(row);
+      if(!devisLines.length)addDevisLine();
+      $('dv-tva-rate').textContent=$('dv-tva').value;
+      calcDevisTotal();keep();
+    };
+  }
+  form.addEventListener('input',e=>{if(names.includes(e.target.id)||lines.contains(e.target))keep();});
+  form.addEventListener('change',e=>{if(names.includes(e.target.id))keep();});
+  lines.bpKeep=keep;
+  lines.bpComplete=()=>{if(active&&current()){active=false;bpRemoveQuoteDraft();}};
+  lines.bpPending=()=>!active;
+}
+
 function modalDevisCreate(chantierId){
   devisLines=[];
   const chOpts=D.chantiers.map(c=>`<option value="${esc(c.id)}" ${c.id===chantierId?'selected':''}>${esc(c.nom)} — ${esc(c.client)}</option>`).join('');
   const clOpts=D.clients.map(c=>`<option value="${esc(c.nom)}">`).join('');
   const maxNumber=D.devis_docs.reduce((a,d)=>Math.max(a,Number(String(d.numero||'').match(/^DEV-(\d+)$/)?.[1]||0)),0);
   const num='DEV-'+String(maxNumber+1).padStart(3,'0');
-  const body=`<div class="form-row form-row-3">
+  const body=`<div id="bp-draft-status" role="status"></div>
+  <details class="bp-disclosure">
+    <summary>Numéro, date et validité</summary>
+    <div class="bp-disclosure-body form-row form-row-3">
     <div class="form-group"><label>N° Devis</label><input id="dv-num" value="${num}"></div>
     <div class="form-group"><label>Date</label><input id="dv-date" type="date" value="${today()}"></div>
     <div class="form-group"><label>Validité (jours)</label><input id="dv-valid" type="number" value="30"></div>
   </div>
-  <div class="form-row form-row-2">
+  </details>
+  <div class="form-row form-row-2 bp-quote-prefs">
     <div class="form-group"><label>Statut</label><select id="dv-statut"><option>Brouillon</option><option>Envoyé</option><option>Accepté</option><option>Refusé</option></select></div>
     <div class="form-group"><label>TVA (%)</label><input id="dv-tva" type="number" value="${D.settings.tva??20}" min="0" max="100" step="0.1" oninput="$('dv-tva-rate').textContent=this.value;calcDevisTotal()"></div>
   </div>
@@ -4189,6 +4293,7 @@ function modalDevisCreate(chantierId){
       if(c.client_id&&$('bp-dv-client')){$('bp-dv-client').value=c.client_id;bpSelectClient($('bp-dv-client'),'dv-client',true);}
     }
   }
+  bpProtectQuote();
 }
 async function bpQuoteAI(){
   if(!checkPlanPro('Assistant de devis par IA'))return;
@@ -4207,13 +4312,14 @@ async function bpQuoteAI(){
 }
 function dvAutoFill(clientNom){if($('bp-dv-client')?.value){const c=bpKnownClient('bp-dv-client',clientNom);if(!c)$('bp-dv-client').value='';}}
 function addDevisLine(initial={}){
-  const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpProductCents(initial.qte,initial.pu)/100});
+  const i=devisLines.length;devisLines.push({desc:String(initial.desc||''),qte:initial.qte===''?'':initial.qte==null?(initial.desc?'':1):bpNumber(initial.qte),u:String(initial.u||''),pu:initial.pu===''?'':initial.pu==null?(initial.desc?'':0):bpNumber(initial.pu),total:bpProductCents(initial.qte,initial.pu)/100});
   const el=document.createElement('div');el.className='devis-line';el.id='dvl-'+i;
   el.innerHTML=`<input aria-label="Désignation" placeholder="Désignation libre..." oninput="devisLines[${i}].desc=this.value" style="font-size:13px"><input aria-label="Quantité" type="number" min="0" step="0.001" value="1" inputmode="decimal" oninput="devisLines[${i}].qte=this.value===''?'':+this.value;devisLines[${i}].total=bpProductCents(devisLines[${i}].qte,devisLines[${i}].pu)/100;calcDevisTotal()" style="font-size:13px"><input aria-label="Unité" placeholder="m², h, fft..." oninput="devisLines[${i}].u=this.value" style="font-size:13px"><input aria-label="Prix unitaire HT" type="number" min="0" step="0.01" value="0" inputmode="decimal" oninput="devisLines[${i}].pu=this.value===''?'':+this.value;devisLines[${i}].total=bpProductCents(devisLines[${i}].qte,devisLines[${i}].pu)/100;calcDevisTotal()" style="font-size:13px"><button aria-label="Supprimer la ligne" class="btn btn-ghost" onclick="this.closest('.devis-line').remove();devisLines.splice(${i},1,null);calcDevisTotal()" style="padding:4px;color:var(--danger)">×</button>`;
   const inputs=el.querySelectorAll('input');['desc','qte','u','pu'].forEach((key,n)=>{inputs[n].value=devisLines[i][key];});
   $('dv-lines').appendChild(el);
 }
 function calcDevisTotal(){
+  $('dv-lines')?.bpKeep?.();
   const net=(devisLines||[]).filter(Boolean).reduce((a,l)=>a+bpProductCents(l.qte,l.pu),0);
   const {ht,vat,ttc}=bpTotals(net/100,bpNumber($('dv-tva')?.value,D.settings.tva??20));
   for(const key of ['dv-total-','dv-tot-']){
@@ -4237,7 +4343,13 @@ async function ensureClient(nom,adresse,ville){
 let _bpSavingQuote=false;
 function bpMergeRow(collection,row){if(!row?.id)return;const i=collection.findIndex(x=>x.id===row.id);if(i<0)collection.unshift(row);else collection[i]={...collection[i],...row};}
 async function saveDevis(doClose=true){
-  if(_bpSavingQuote)return null;
+  const target=$('dv-lines'),revision=bpSessionRevision;
+  if(_bpSavingQuote||target?.bpPending?.())return null;
+  if(!navigator.onLine){
+    const kept=target?.bpKeep?.();
+    toast(kept?'Hors ligne. Copie dans cet onglet, à sauvegarder après reconnexion.':'Hors ligne. Gardez le formulaire ouvert.','error');
+    return null;
+  }
   if(!checkLimit('devis',D.devis_docs.length))return null;
   if(!USER?.id||_readOnlyMode){toast('Session ou abonnement à vérifier.','error');return null;}
   if((devisLines||[]).some(l=>l&&l.desc?.trim()&&(l.qte===''||l.pu===''||!Number.isFinite(Number(l.qte))||Number(l.qte)<=0||!Number.isFinite(Number(l.pu))||Number(l.pu)<0))){toast('Vérifiez les quantités et renseignez les prix de chaque prestation.','error');return null;}
@@ -4253,29 +4365,17 @@ async function saveDevis(doClose=true){
   const known=bpKnownClient('bp-dv-client',client);if(!known&&bpHasClientName(client)){toast('Sélectionnez le client enregistré dans la liste.','error');return null;}data.client_id=known?.id||null;data.client_selection=known?'selected':'new';
   _bpSavingQuote=true;showSync();
   try{
-    let saved;
-    if(navigator.onLine){
-      const res=await SB.rpc('bp_create_quote',{p_quote:data,p_chantier:selected});
-      if(res.error||!res.data?.devis)throw new Error(res.error?.message||'Réponse incomplète');
-      saved=res.data.devis;bpMergeRow(D.chantiers,res.data.chantier);bpMergeRow(D.clients,res.data.client);
-    }else{
-      const nom=data.ref_chantier||client;
-      let ch=selected?D.chantiers.find(c=>c.id===selected):null;
-      if(!known){toast('Créez ou sélectionnez un client connecté avant le devis hors ligne.','error');return null;}
-      if(ch&&ch.client!==client)throw new Error('Client différent du chantier sélectionné');
-      if(!ch){
-        ch=await insert('chantiers',{id:uid(),nom,client,client_id:known.id,etat:'Devis',equipe:'Non assigné',devis:data.total_ttc,devis_ht:data.total_ht,date_debut:data.date,date_fin:null,metrics:[],cout_mat:0,marge:data.total_ht});
-        if(!ch)throw new Error('Chantier non enregistré');
-        bpMergeRow(D.chantiers,ch);
-      }
-      const {client_selection,...offlineQuote}=data;
-      saved=await insert('devis_docs',{...offlineQuote,chantier_id:ch.id,ref_chantier:ch.nom});
-      if(!saved)throw new Error('Devis non enregistré');
-    }
+    const res=await SB.rpc('bp_create_quote',{p_quote:data,p_chantier:selected});
+    if(revision!==bpSessionRevision)return null;
+    if(res.error||!res.data?.devis)throw new Error(res.error?.message||'Réponse incomplète');
+    const saved=res.data.devis;
+    bpMergeRow(D.chantiers,res.data.chantier);bpMergeRow(D.clients,res.data.client);
     bpMergeRow(D.devis_docs,saved);
+    if(target!==$('dv-lines'))return saved;
+    target?.bpComplete?.();
     if(doClose)closeModal();
     devisLines=[];
-    toast(navigator.onLine?'Devis et chantier enregistrés.':'Devis conservé hors ligne — synchronisation en attente.');
+    toast('Devis et chantier enregistrés.');
     setTimeout(()=>{if(D.page==='devis')pgDevis();else if(D.page==='dashboard')pgDashboardPro();else pgChantiers();},200);
     return saved;
   }catch(e){toast('Devis non enregistré : '+e.message+'. Vos saisies sont conservées.','error');return null;}
@@ -7857,6 +7957,8 @@ function initPolish() {
 
 // ── SUPPORT OFFLINE ─────────────────────────────────
 function initOfflineSupport() {
+  if(_offlineReady){loadOfflineQueue();updateOfflineIndicator();return;}
+  _offlineReady=true;
   // Écouter les changements de connectivité
   window.addEventListener('online', function() {
     _isOnline = true;
@@ -7866,14 +7968,12 @@ function initOfflineSupport() {
   });
   window.addEventListener('offline', function() {
     _isOnline = false;
-    toast('🔴 Hors ligne — les données seront synchronisées à la reconnexion', 'error');
+    toast('Hors ligne. Gardez les formulaires ouverts et sauvegardez après reconnexion.', 'error');
     updateOfflineIndicator();
   });
 
   // Ouvrir IndexedDB pour la file d'attente offline
-  openOfflineDB().then(function() {
-    loadOfflineQueue();
-  });
+  openOfflineDB().then(loadOfflineQueue).catch(()=>toast('Stockage local indisponible.','error'));
 
   updateOfflineIndicator();
 
@@ -7978,17 +8078,7 @@ function dbTransaction(storeName, mode, fn) {
   });
 }
 
-function addToSyncQueue(action) {
-  if(!USER?.id)return;
-  action.bp_user=USER.id;action.bp_owner=D.team?.owner_id||USER.id;
-  action.id         = action.id || uid();
-  action.ts         = Date.now();
-  action.queued_at  = new Date().toISOString(); // Pour la résolution de conflits offline
-  _syncQueue.push(action);
-  dbTransaction('sync_queue', 'readwrite', function(store){ return store.put(action); });
-  updateOfflineIndicator();
-}
-
+// Reprise des opérations locales existantes des anciennes versions.
 function loadOfflineQueue() {
   openOfflineDB().then(function(db) {
     var tx    = db.transaction('sync_queue', 'readonly');
@@ -8011,7 +8101,7 @@ async function syncOfflineQueue() {
   showSync();
   updateOfflineIndicator();
 
-  var toProcess = _syncQueue.slice();
+  var toProcess = _syncQueue.slice().sort((a,b)=>a.ts-b.ts);
   var succeeded = [];
 
   for (var i = 0; i < toProcess.length; i++) {
@@ -8020,7 +8110,7 @@ async function syncOfflineQueue() {
     if(action.bp_user!==syncUser||action.bp_owner!==syncOwner)continue;
     const cleanData=action.data?{...action.data}:null;if(cleanData){delete cleanData._offline;cleanData.user_id=syncOwner;}
     try {
-      var res;
+      var res=null;
       if (action.op === 'insert') {
         res = await SB.from(action.table).insert(cleanData).select().single();
       } else if (action.op === 'update') {
@@ -8056,6 +8146,7 @@ async function syncOfflineQueue() {
       } else if (action.op === 'delete') {
         res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', syncOwner).select('id').single();
       }
+      if(USER?.id!==syncUser||bpWorkspaceOwner()!==syncOwner)break;
       if (res && !res.error) {
         succeeded.push(action.id);
         // Si insert, mettre à jour D avec les données serveur
@@ -8073,6 +8164,7 @@ async function syncOfflineQueue() {
         // Tenter un refresh silencieux avant d'abandonner
         try {
           var refreshed = await SB.auth.refreshSession();
+          if(USER?.id!==syncUser||bpWorkspaceOwner()!==syncOwner)break;
           if (refreshed.data && refreshed.data.session) {
             // Réessayer cette action une fois avec le nouveau token
             if (action.op === 'insert') {
@@ -8082,6 +8174,7 @@ async function syncOfflineQueue() {
             } else if (action.op === 'delete') {
               res = await SB.from(action.table).delete().eq('id', action.id_to_delete).eq('user_id', syncOwner).select('id').single();
             }
+            if(USER?.id!==syncUser||bpWorkspaceOwner()!==syncOwner)break;
             if (res && !res.error) {
               succeeded.push(action.id);
               if (action.op === 'insert' && res && res.data) updateLocalData(action.table, res.data);
@@ -8148,77 +8241,6 @@ function updateLocalData(table, data) {
   else          { D[key].unshift(data); }  // nouvel élément → en tête
 }
 
-// ── Wrappers offline-aware ────────────────────────────────────────────
-// Interceptent insert / upsert / del quand _isOnline === false.
-// Les opérations sont stockées dans IndexedDB et rejouées à la reconnexion.
-var _offlineWrapped = false;
-function initOfflineInsert() {
-  if (_offlineWrapped) return; // idempotent
-  _offlineWrapped = true;
-
-  var origInsert = window.insert;
-  var origUpsert = window.upsert;
-  var origDel    = window.del;
-
-  // ── INSERT ────────────────────────────────────────────────────────
-  if (origInsert) {
-    window.insert = async function(table, data) {
-      if (_isOnline) return origInsert(table, data);
-      var local = Object.assign({}, data);
-      local.id         = local.id || uid();
-      local.user_id    = local.user_id || (USER && USER.id);
-      local._offline   = true;
-      local.created_at = local.created_at || new Date().toISOString();
-      local.updated_at = new Date().toISOString();
-      updateLocalData(table, local);
-      addToSyncQueue({ op: 'insert', table: table, data: local });
-      cacheDataForOffline();
-      showSync(); setTimeout(hideSync, 800);
-      toast('💾 Enregistré hors ligne · ' + _syncQueue.length + ' en attente');
-      return local;
-    };
-  }
-
-  // ── UPSERT (=update) ──────────────────────────────────────────────
-  if (origUpsert) {
-    window.upsert = async function(table, data) {
-      if (_isOnline) return origUpsert(table, data);
-      var local = Object.assign({}, data);
-      local.user_id    = local.user_id || (USER && USER.id);
-      local._offline   = true;
-      local.updated_at = new Date().toISOString();
-      updateLocalData(table, local);
-      addToSyncQueue({ op: 'update', table: table, data: local });
-      cacheDataForOffline();
-      showSync(); setTimeout(hideSync, 800);
-      toast('💾 Modifié hors ligne · ' + _syncQueue.length + ' en attente');
-      return true;
-    };
-  }
-
-  // ── DELETE ────────────────────────────────────────────────────────
-  if (origDel) {
-    window.del = async function(table, id) {
-      if (_isOnline) return origDel(table, id);
-      // Retirer localement dans D
-      var DMAP = {
-        chantiers:'chantiers', clients:'clients', devis_docs:'devis_docs',
-        factures:'factures', factures_client:'factures_client',
-        stocks:'stocks', materiaux:'materiaux', bl_items:'bl_items',
-        ct_docs:'ct_docs', notes_chantier:'notes_chantier',
-        mouvements:'mouvements', employees:'employees',
-        time_entries:'time_entries', conducteur_pins:'conducteur_pins',
-      };
-      var key = DMAP[table];
-      if (key && D[key]) D[key] = D[key].filter(function(x){ return x.id !== id; });
-      addToSyncQueue({ op: 'delete', table: table, id_to_delete: id });
-      cacheDataForOffline();
-      showSync(); setTimeout(hideSync, 800);
-      toast('🗑️ Supprimé hors ligne · sera synchronisé à la reconnexion');
-    };
-  }
-}
-
 // ── Cache des données pour mode offline ───────────────────────────────
 async function cacheDataForOffline() {
   if (!_isOnline || !_offlineDB || !USER || !D._loaded || D._partial) return;
@@ -8253,7 +8275,7 @@ async function loadCachedData() {
     if(!USER||!USER.id)return;
     const user=USER.id,owner=D.team?.owner_id||user;
     var data = await dbTransaction('cached_data','readonly',store=>store.get('app_data:'+user+':'+owner));
-    if (data && data.ts && USER?.id===user && data.user===user && data.owner===owner) {
+    if (data && data.ts && USER?.id===user && data.user===user && data.owner===owner&&bpWorkspaceOwner()===owner) {
       // Priorité aux données serveur : ne remplacer que ce qui est vide
       var fill = function(live, cached) { return (live && live.length) ? live : (cached || []); };
       D.chantiers       = fill(D.chantiers,       data.chantiers);
@@ -8278,46 +8300,6 @@ async function loadCachedData() {
   } catch(e) {}
 }
 
-function getServiceWorkerCode() {
-  return [
-    '"use strict";',
-    'var CACHE_NAME = "batipilot-v14-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'";',
-    'var STATIC_ASSETS = ["/", "/index.html"];',
-    'self.addEventListener("install", function(e) {',
-    '  e.waitUntil(caches.open(CACHE_NAME).then(function(c){ return c.addAll(STATIC_ASSETS).catch(function(){}); }));',
-    '  self.skipWaiting();',
-    '});',
-    'self.addEventListener("activate", function(e) {',
-    '  e.waitUntil(caches.keys().then(function(keys){',
-    '    return Promise.all(keys.filter(function(k){ return k !== CACHE_NAME; }).map(function(k){ return caches.delete(k); }));',
-    '  }));',
-    '  self.clients.claim();',
-    '});',
-    'self.addEventListener("fetch", function(e) {',
-    '  var url = e.request.url;',
-    '  // Pas de cache pour Supabase API',
-    '  if (url.indexOf("supabase.co") >= 0) return;',
-    '  // Cache first pour les assets statiques',
-    '  if (e.request.method !== "GET") return;',
-    '  e.respondWith(',
-    '    caches.match(e.request).then(function(cached) {',
-    '      var netFetch = fetch(e.request).then(function(res) {',
-    '        if (res && res.status === 200) {',
-    '          var resClone = res.clone();',
-    '          caches.open(CACHE_NAME).then(function(c){ c.put(e.request, resClone); });',
-    '        }',
-    '        return res;',
-    '      }).catch(function() { return cached; });',
-    '      return cached || netFetch;',
-    '    })',
-    '  );',
-    '});',
-  ].join('\n');
-}
-
-
-
-// ══════════════════════════════════════════════════════════
 // MODULE COMMERCIALISATION v9
 // 1. Bandeau trial + compte à rebours
 // 2. Onboarding WAOUH avec démo animée
@@ -10160,6 +10142,9 @@ function _bpsSystemPrompt(question) {
 // ── Toggle panel ──────────────────────────────────────────────────────
 function bpsToggle() {
   _bpsOpen = !_bpsOpen;
+  for(const button of document.querySelectorAll('.bp-terrain-support,#bp-support-btn')){
+    button.setAttribute('aria-expanded',String(_bpsOpen));
+  }
   var panel = document.getElementById('bp-support-panel');
   var btn   = document.getElementById('bp-support-btn');
   var icon  = document.getElementById('bp-support-icon');

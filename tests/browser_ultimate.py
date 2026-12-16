@@ -287,6 +287,52 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("modalStock('stock')")
         self.assertTrue(page.locator('#st-qte').evaluate('e=>e.readOnly'))
 
+    def test_new_quote_reload_and_offline(self):
+        page=self.open_quote()
+        page.locator('#dv-client').fill('Client fictif')
+        page.locator('#dv-objet').fill('Rénovation')
+        fields=page.locator('#dv-lines .devis-line').first.locator('input')
+        for n,value in enumerate(['Finition','2.5','m²','']):
+            fields.nth(n).fill(value)
+        expect(page.locator('#bp-draft-status')).to_contain_text('Copie dans cet onglet')
+        page.context.set_offline(True)
+        self.assertIsNone(page.evaluate('saveDevis()'))
+        self.assertEqual(page.evaluate('D.devis_docs.length'),0)
+        page.context.set_offline(False)
+        page.reload()
+        page.locator('#tab-login').wait_for()
+        page.evaluate("""() => {
+          $('auth-screen').style.display='none';$('app').classList.add('visible');
+          D.settings={tva:10,plan:'integral',subscription_status:'active'};
+          D.devis_docs=[];D.chantiers=[];D.clients=[];
+          USER={id:'other'};modalDevisCreate();
+        }""")
+        expect(page.locator('#dv-client')).to_have_value('')
+        self.assertEqual(page.get_by_text('Reprendre la saisie').count(),0)
+        page.evaluate("closeModal();USER.id='owner';modalDevisCreate()")
+        page.get_by_role('button',name='Reprendre la saisie').click()
+        expect(page.locator('#dv-objet')).to_have_value('Rénovation')
+        expect(fields.nth(1)).to_have_value('2.5')
+        expect(fields.nth(3)).to_have_value('')
+        fields.nth(3).fill('4.10')
+        page.evaluate("SB.rpc=async(name,{p_quote})=>({data:{devis:p_quote}});saveDevis()")
+        self.assertEqual(page.evaluate('D.devis_docs[0].total_ttc'),11.28)
+        self.assertIsNone(page.evaluate('sessionStorage.getItem(bpQuoteDraftKey())'))
+
+    def test_terrain_support_and_keyboard(self):
+        page=self.open_site()
+        page.set_viewport_size({'width':320,'height':844})
+        expect(page.locator('#bp-support-btn')).to_be_hidden()
+        page.locator('.bp-terrain-support').click()
+        expect(page.locator('#bp-support-panel')).to_be_visible()
+        page.locator('#bp-support-panel .bps-close').click()
+        page.locator('.ct-chantier-sel').focus()
+        page.keyboard.press('Enter')
+        expect(page.get_by_role('heading',name='Choisir un chantier')).to_be_visible()
+        page.keyboard.press('Escape')
+        page.locator('.terrain-btn.rdv').click()
+        expect(page.locator('#rdv-titre')).to_be_visible()
+
     def test_planning_terrain_back(self):
         page=self.open_quote()
         errors=[]
