@@ -11,3 +11,12 @@ Point de départ public et Git vérifié sur main, 94e4d18 (5.3.9, SW 47). Branc
 7. Évaluer les quatre métiers, les données manquantes, l’isolation, les quotas et les pannes.
 
 Suivre AUDIT, PROGRESS, DECISIONS, TEST_RESULTS et NEXT_ACTIONS. L’autorisation de publier dépend de la recette, du contrôle des sauvegardes et du retour arrière.
+
+## Repères du candidat 5.4.0-rc.1
+
+- [Journal et références Git](PROGRESS.md) · [audit et risques](AUDIT.md) · [choix et hypothèses](DECISIONS.md)
+- [Résultats et méthodes](TEST_RESULTS.md) · [captures, plans et documents fictifs](preuves/README.md)
+- [Rôles, SQL et retour arrière](AUTORISATIONS.md) · [facturation française](FACTURATION.md)
+- [Architecture, installation et exploitation](REPRISE.md) · [prochaine intervention](NEXT_ACTIONS.md)
+
+Le passage en production dépend d’une recette du schéma, des contrats backend et des intégrations. La fusion de la PR publierait un client nécessitant des changements SQL distincts. Aucune fusion pendant cette étape.

@@ -31,3 +31,6 @@
 - Métrés · `assets/bp-takeoff.js`, tests navigateur et géométrie. Fichier JSON local pour reprendre une pièce, ses prix et son tracé sur la même image. Affichage de la sensibilité de la surface à une variation de la longueur d’étalonnage.
 - c6fa1cd · reprise du métré. 26 tests Chromium, 270 contrôles de largeur et banc de performance rejoués.
 - Qualification Deno 2.9.9 · quatre entrées de facturation électronique et deux copies de la souscription corrigées. Ajout du typage à la CI, verrouillage des deux imports distants directs, contrôle des aperçus B2C et du XML avant requête. Seules les annotations TypeScript changent sur les deux copies de souscription.
+- 9eab9cb · qualification Deno et encaissements B2C. 157 tests Node et 22 tests SQL. La vérification des 15 fichiers TypeScript passe localement et dans le workflow GitHub.
+- Dossier de reprise · REPRISE.md, NEXT_ACTIONS.md, preuves fictives, résultats chronométrés et état des six parcours. Branche de travail publiée via la PR nº 12 en brouillon. Vérifier la dernière exécution à partir du SHA de la PR. Aucun changement de main, des fonctions actives, des données de production ou du prix.
+- [Qualification GitHub réussie sur 9eab9cb](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49831025908). Les étapes Deno, SQL, XML, Playwright et conservation de l’artefact ont réussi.

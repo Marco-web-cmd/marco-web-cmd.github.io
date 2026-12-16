@@ -1,0 +1,725 @@
+{
+  "data": [
+    {
+      "cls": 0,
+      "lcp": 360,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1532,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1532,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1532,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 340,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1492,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1492,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1492,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 292,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1516,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1516,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1516,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 308,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1500,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1500,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1500,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 248,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1472,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1472,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1472,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 204,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1500,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1500,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1500,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 344,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1504,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1504,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1504,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 296,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1496,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1496,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1496,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 364,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1512,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1512,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 1512,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "chromium"
+    },
+    {
+      "cls": 0,
+      "lcp": 227,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 680550,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 223,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 223,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 223,
+      "width": 320,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 93,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 680550,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 127,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 127,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 127,
+      "width": 360,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 113,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 680550,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 133,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 133,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 133,
+      "width": 375,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 90,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 680550,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 169,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 169,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 169,
+      "width": 390,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 122,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 680550,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 142,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 142,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 142,
+      "width": 412,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 91,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 680550,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 134,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 134,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 134,
+      "width": 430,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 106,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 152,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 152,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 152,
+      "width": 768,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 78,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 166,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 166,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 166,
+      "width": 1024,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 88,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 708980,
+      "clipped": [],
+      "screen": "accueil",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 142,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "inscription",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 142,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "connexion",
+      "engine": "firefox"
+    },
+    {
+      "cls": 0,
+      "lcp": 142,
+      "width": 1440,
+      "overflow": 0,
+      "bytes": 1180534,
+      "clipped": [],
+      "screen": "facture",
+      "engine": "firefox"
+    }
+  ],
+  "errors": []
+}

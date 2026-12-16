@@ -19,3 +19,36 @@ Base 94e4d18, 16 décembre 2026. Node 24.22.3, Python 3.12, Playwright 1.62, Chr
 - 25 tests Chromium réussis en 31,448 s. Sortie PDF du bon sans prix ni note interne, fiche de gestion avec marge, blocage de la fiche pour le rôle membre simulé. Le contrôle des déclarations vise les références directes des attributs onclick, oninput, onchange entre guillemets doubles. Il ne prouve pas le comportement de chaque bouton.
 - Métré modifiable · six cas Node réussis dans takeoff.test.js et un parcours Chromium supplémentaire. Tracé en L à 40 px/m, cote connue de 2,50 m, rotation, enregistrement et réouverture. 16 m² et 18 m obtenus. Sans image ou avec un rectangle de même nom et taille en pixels, la restauration est refusée sans perdre la nouvelle saisie. Retour sur le plan original puis hauteur portée à 3 m, résultat 54 m² de murs nets sans ouverture.
 - Deno 2.9.9 · 12 diagnostics initiaux corrigés, contrôle statique réussi sur les 15 fichiers TypeScript. Les dépendances directes Stripe et Supabase sont vérifiées par empreinte. Quatre nouveaux cas dans edge-deploy-contract.test.mjs. Aperçu B2C du second règlement à 94,50 €, refus des montants ambigus et des dépassements, absence de choix implicite de paiement, rejet d’un XML manquant ou vide. Environnement Deno et réponses réseau simulés pour les tests fonctionnels, sans aucune transmission.
+
+## Synthèse de la dernière exécution locale
+
+Les nombres ci-dessus suivent les lots et ne s’additionnent pas. Sur 9eab9cb, 157 tests Node réussis, trois scripts de contrôle réussis dont deux comptent respectivement 28 et 18 vérifications, 22 tests sur PostgreSQL embarqué réussis, validation XSD UBL 2.1 et contre-épreuve réussies. 54 scripts analysés, 33 ressources de cache contrôlées et 15 fichiers TypeScript vérifiés sous Deno 2.9.9. Analyse par motifs des fichiers textuels suivis ou candidats, sans garantie d’exhaustivité sur les secrets.
+
+Le dernier rendu frontend c6fa1cd a passé les 26 parcours Chromium en 33,641 s, dont cinq générations et relectures de PDF fictifs. Création automatique simple avec appel simulé en 0,29 s une fois le devis ouvert. Aucun chronométrage humain. Sur 270 vues du candidat, dix écrans × neuf largeurs × trois moteurs, aucun débordement de page, contrôle signalé hors largeur ou exception JS remontée. Les 108 vues de référence ne couvrent que quatre écrans. Les superpositions peuvent échapper à ces mesures. Inspection visuelle d’une sélection, notamment des paires à 320 px. [Captures et mesures](preuves/README.md).
+
+### Performances locales
+
+Banc tests/interaction.py, Chromium, hauteur 844 px, trois répétitions des largeurs 320, 390 et 1440 px, ordre alterné par série. Tiers bloqués et Auth substituée. Médians sur neuf passages par version. Observation après visibilité, polices prêtes et 300 ms d’attente. Utiliser [les données du dernier passage](preuves/interaction.json). Les écarts de quelques millisecondes et les variations d’accueil peuvent relever du bruit de mesure.
+
+| Indicateur | 94e4d18 | c6fa1cd |
+|---|---:|---:|
+| LCP accueil | 392 ms | 340 ms |
+| LCP inscription | 1 536 ms | 148 ms |
+| CLS accueil et inscription | 0 | 0 |
+| Transfert accueil | 708 980 octets | 708 980 octets |
+| Transfert inscription | 1 180 534 octets | 1 191 148 octets |
+| Durée maximale des événements observés, médiane des passages | 56 ms | 40 ms |
+| Saisie automatisée d’une ligne jusqu’au total, sans enregistrement | 129 ms | 148 ms |
+
+Les transferts de l’inscription augmentent de 10 614 octets. Les événements mesurés à partir de 16 ms ne donnent pas l’INP des utilisateurs. Aucun résultat de performance terrain, d’audit WCAG complet ou de consommation mémoire en charge.
+
+### Scénarios de recette
+
+| Parcours | Partie exercée localement | Reste ouvert |
+|---|---|---|
+| A · artisan | Découverte, formulaire, client et devis, métrés, PDF, facture, deux règlements | Inscription réelle, configuration, envoi et acceptation avec identité de recette |
+| B · rénovation | Création liée, fournitures, stock, photos, progression, coûts directs | Affectations synchronisées, travaux supplémentaires, situations cumulées, réception et résultat net |
+| C · conduite | Planning, note, document, rendez-vous, bon imprimé, aller-retour terrain | Aléas, partage sécurisé et caméra physique |
+| D · administration | Modification, acomptes, arrondis, paiement partiel et aperçu UBL | Avoir, rapprochement, export comptable complet, relance et archivage probant |
+| E · abonnement | Adaptateurs simulés, événements SQL d’essai, échéance, échec, renouvellement, rejeu, résiliation, données conservées | Session Stripe test, webhooks signés et récupération sur service intégré |
+| F · dégradation | SW réel hors connexion, saisie récupérée, double clic, conflit de version, rôle non résolu, réponses tardives, média invalide, quota | Perte de réseau intermittente sur appareil, synchronisation simultanée contre deux sessions réelles |
