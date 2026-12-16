@@ -19,7 +19,7 @@
 <meta name="application-name" content="BatiPilot">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<script src="/assets/vendor/supabase-2.120.1.js" crossorigin="anonymous"></script>
 <style>
  :root{--bg:#F6F5F1;--bg-card:#FFFFFF;--bg-sidebar:#19283D;--bg-input:#EFEDE8;--text:#19283D;--text-muted:#626A73;--text-light:#A8A49E;--accent:#C0622A;--accent-soft:#F0DDD2;--accent-dark:#8C4520;--success:#247951;--success-soft:#D4EDDE;--warning:#B8860B;--warning-soft:#FFF3CD;--danger:#9B2335;--danger-soft:#FADADD;--info:#1D4ED8;--info-soft:#DBEAFE;--purple:#7C3AED;--purple-soft:#EDE9FE;--border:#DDD9D2;--border-dark:#C8C4BC;--shadow-sm:0 1px 3px rgba(28,30,34,0.08);--shadow-md:0 4px 16px rgba(28,30,34,0.10);--shadow-lg:0 8px 32px rgba(28,30,34,0.14);--radius-sm:6px;--radius-md:10px;--radius-lg:16px;--sidebar-w:240px;--font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;--transition:all 0.18s cubic-bezier(0.4,0,0.2,1);}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -771,7 +771,27 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 @media(max-width:600px){.bp-start-card{align-items:flex-start;flex-direction:column}.bp-start-card .btn{width:100%}.bp-disclosure-body{padding:10px}.bp-disclosure>summary{padding:12px}.bp-cad-row{min-width:0}}
 </style>
 <style>
-#modal-body>[hidden]{display:none!important}
+/* Les champs restent visibles sous le titre en défilement et au clavier. */
+body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!important}
+.auth-card .pwd-eye{width:44px!important;height:44px}
+.auth-card input:focus-visible,#modal-body :focus-visible{outline:3px solid #185a93;outline-offset:2px}
+#modal-body{scroll-padding-block:88px 24px}
+#modal-body input,#modal-body select,#modal-body textarea{scroll-margin-block:12px}
+#modal-body .modal-close{flex:none}
+#modal-body .modal-title{overflow-wrap:anywhere;line-height:1.2}
+#modal-body .fc-type-btn{flex:1 1 43%!important;min-width:0!important;white-space:normal}
+@media(max-width:768px){
+  #modal-body .modal-header{top:-16px;margin-inline:-16px;padding:14px 16px;align-items:center;z-index:4}
+  #modal-body .form-group input:not([type=checkbox],[type=radio]),#modal-body select,#modal-body .devis-line input{min-height:44px;font-size:16px!important}
+  #modal-body .modal-footer{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #modal-body .devis-line{border-bottom:1px solid var(--border)}
+  .auth-tabs .auth-tab{min-height:44px}
+  .auth-card .auth-sub{display:none}
+  .auth-card .bp-auth-title{margin:8px 0}
+  .auth-card input[type=checkbox]{min-width:24px;min-height:24px}
+  #bp-plan-panel .bp-tools{margin-inline:0}
+}
+@media(max-height:460px){#modal-body .modal-header{position:static}}
 #bp-plan-panel{line-height:1.55;overflow-wrap:anywhere}
 #bp-plan-panel details{border-block-start:1px solid var(--border);margin:14px 0}
 #bp-plan-panel summary{cursor:pointer;font-weight:700;color:var(--text);padding:14px 0}
@@ -779,7 +799,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 #bp-plan-panel input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
 #bp-plan-panel .btn{white-space:normal;min-height:44px;margin:6px 0}
 .bp-measures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:0 12px}
-.bp-tools{display:flex;flex-wrap:wrap;gap:4px}
+#bp-plan-panel .bp-tools{display:flex;flex-wrap:wrap;gap:4px}
 #mt-status{font-weight:600;margin:8px 0}
 </style>
 </head>
@@ -789,7 +809,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
 <div id="loader" style="display:flex"><div class="loader-logo" id="loader-logo-wrap"><img id="loader-logo-img" src="/logo.png" alt="BatiPilot" style="max-height:48px;max-width:160px;object-fit:contain;display:block;filter:brightness(0) invert(1)"><span id="loader-logo-text" style="display:none">Bati<span style="color:var(--accent)">Pilot</span></span></div><div class="spinner"></div><div class="loader-text" id="loader-text">Vérification de la session...</div><div id="loader-retry" style="display:none;margin-top:20px"><button onclick="window.location.reload()" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);padding:10px 24px;border-radius:20px;font-size:13px;cursor:pointer;font-family:inherit">↺ Recharger la page</button><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:8px;text-align:center">Si le problème persiste, vérifiez votre connexion</div></div></div>
 
 <div id="auth-screen" style="display:none">
-  <aside class="bp-auth-brand"><span class="bp-overline">BATIPILOT · ESPACE PROFESSIONNEL</span><h1>Le bâtiment avance.<br>Votre entreprise aussi.</h1><p>Du devis au règlement, une vision claire de votre activité.</p><div class="bp-auth-showcase"><img src="/assets/architecture-v4.svg" alt="" width="900" height="650"><div><small>Votre espace de travail</small><strong>Chantiers & planning</strong><span>Devis · facturation · stocks</span></div></div><span class="bp-auth-caption">Gestion métier · Copilote IA · Mode terrain</span></aside>
+  <aside class="bp-auth-brand"><span class="bp-overline">BATIPILOT · ESPACE PROFESSIONNEL</span><h1>Le bâtiment avance.<br>Votre entreprise aussi.</h1><p>Du devis au règlement, une vision claire de votre activité.</p><div class="bp-auth-showcase"><img loading="lazy" decoding="async" src="/assets/architecture-v4.svg" alt="" width="900" height="650"><div><small>Votre espace de travail</small><strong>Chantiers & planning</strong><span>Devis · facturation · stocks</span></div></div><span class="bp-auth-caption">Gestion métier · Copilote IA · Mode terrain</span></aside>
   <div class="auth-card">
     <div class="auth-logo"><img src="/logo.png" alt="BatiPilot" style="max-width:180px;height:auto;max-height:70px;object-fit:contain"></div>
     <div class="auth-sub">Votre entreprise, vos chantiers, votre copilote.</div><h1 class="bp-auth-title">Votre espace BatiPilot</h1>
@@ -801,22 +821,22 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
       <button class="auth-tab" onclick="switchTab('signup')">Créer un compte</button>
     </div>
 
-    <div id="auth-msg" class="auth-msg"></div>
+    <div id="auth-msg" class="auth-msg" role="alert"></div>
     <div id="bp-google-auth" hidden><label class="auth-consent"><input type="checkbox" id="bp-google-consent"> <span>J’accepte les <a href="#cgv" onclick="event.preventDefault();openAuthLegal('cgv')">CGV</a> et la <a href="#confidentialite" onclick="event.preventDefault();openAuthLegal('privacy')">politique de confidentialité</a>.</span></label><button type="button" class="btn btn-secondary w-full bp-google-btn" onclick="bpGoogleLogin()">Continuer avec Google</button><div class="bp-auth-divider">ou par e-mail</div></div>
 
     <!-- ── Connexion ───────────────────────────────── -->
     <div id="tab-login">
       <div class="form-group">
-        <label>Email</label>
+        <label for="l-email">Email</label>
         <input id="l-email" type="email" placeholder="votre@email.fr" autocomplete="email"
                onkeydown="if(event.key==='Enter')document.getElementById('l-pwd').focus()">
       </div>
       <div class="form-group">
-        <label>Mot de passe</label>
+        <label for="l-pwd">Mot de passe</label>
         <div class="pwd-wrap">
           <input id="l-pwd" type="password" placeholder="••••••••"
                  onkeydown="if(event.key==='Enter')doLogin()" autocomplete="current-password">
-          <button type="button" class="pwd-eye" onclick="togglePwd('l-pwd',this)" tabindex="-1">👁</button>
+          <button type="button" class="pwd-eye" aria-label="Afficher le mot de passe" onclick="togglePwd('l-pwd',this)">👁</button>
         </div>
       </div>
       <button id="btn-login" class="btn btn-primary w-full" onclick="doLogin()" style="padding:12px;font-size:15px;margin-top:8px">
@@ -830,33 +850,33 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
     <!-- ── Inscription ─────────────────────────────── -->
     <div id="tab-signup" style="display:none">
       <div class="form-group">
-        <label>Email</label>
+        <label for="s-email">Email</label>
         <input id="s-email" type="email" placeholder="votre@email.fr" autocomplete="email"
                onkeydown="if(event.key==='Enter')document.getElementById('s-pwd').focus()">
       </div>
       <div class="form-group">
-        <label>Mot de passe <span id="pwd-strength-label" style="font-size:11px;margin-left:6px;font-weight:400"></span></label>
+        <label for="s-pwd">Mot de passe <span id="pwd-strength-label" style="font-size:11px;margin-left:6px;font-weight:400"></span></label>
         <div class="pwd-wrap">
           <input id="s-pwd" type="password" placeholder="Minimum 6 caractères"
                  autocomplete="new-password" oninput="checkPwdStrength(this.value)"
                  onkeydown="if(event.key==='Enter')document.getElementById('s-pwd2').focus()">
-          <button type="button" class="pwd-eye" onclick="togglePwd('s-pwd',this)" tabindex="-1">👁</button>
+          <button type="button" class="pwd-eye" aria-label="Afficher le mot de passe" onclick="togglePwd('s-pwd',this)">👁</button>
         </div>
         <div id="pwd-strength-bar" style="height:3px;border-radius:2px;margin-top:5px;background:var(--border);overflow:hidden">
           <div id="pwd-strength-fill" style="height:100%;width:0%;transition:width 0.3s,background 0.3s"></div>
         </div>
       </div>
       <div class="form-group">
-        <label>Confirmer le mot de passe</label>
+        <label for="s-pwd2">Confirmer le mot de passe</label>
         <div class="pwd-wrap">
           <input id="s-pwd2" type="password" placeholder="••••••••"
                  autocomplete="new-password"
                  onkeydown="if(event.key==='Enter')doSignup()">
-          <button type="button" class="pwd-eye" onclick="togglePwd('s-pwd2',this)" tabindex="-1">👁</button>
+          <button type="button" class="pwd-eye" aria-label="Afficher le mot de passe" onclick="togglePwd('s-pwd2',this)">👁</button>
         </div>
       </div>
       <div class="form-group">
-        <label style="font-size:12px;color:var(--text-muted)">Code partenaire <span style="font-weight:400">(optionnel)</span></label>
+        <label for="s-code" style="font-size:12px;color:var(--text-muted)">Code partenaire <span style="font-weight:400">(optionnel)</span></label>
         <input id="s-code" type="text" placeholder="Ex: PARTENAIRE2024" style="font-size:13px">
       </div>
       <div class="auth-consent">
@@ -905,7 +925,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
           <input id="np-pwd" type="password" placeholder="Minimum 6 caractères"
                  autocomplete="new-password" oninput="checkNewPwdStrength(this.value)"
                  onkeydown="if(event.key==='Enter')document.getElementById('np-pwd2').focus()">
-          <button type="button" class="pwd-eye" onclick="togglePwd('np-pwd',this)" tabindex="-1">👁</button>
+          <button type="button" class="pwd-eye" aria-label="Afficher le mot de passe" onclick="togglePwd('np-pwd',this)">👁</button>
         </div>
         <div id="newpwd-strength-bar" style="height:3px;border-radius:2px;margin-top:5px;background:var(--border);overflow:hidden">
           <div id="newpwd-strength-fill" style="height:100%;width:0%;transition:width 0.3s,background 0.3s"></div>
@@ -917,7 +937,7 @@ body:has(#modal-overlay.open) #bp-support-btn,body:has(#mobile-more-drawer.open)
           <input id="np-pwd2" type="password" placeholder="••••••••"
                  autocomplete="new-password"
                  onkeydown="if(event.key==='Enter')doUpdatePwd()">
-          <button type="button" class="pwd-eye" onclick="togglePwd('np-pwd2',this)" tabindex="-1">👁</button>
+          <button type="button" class="pwd-eye" aria-label="Afficher le mot de passe" onclick="togglePwd('np-pwd2',this)">👁</button>
         </div>
       </div>
       <button class="btn btn-primary w-full" onclick="doUpdatePwd()" style="padding:12px;font-size:15px;margin-top:8px">
@@ -2555,6 +2575,10 @@ function modal(title,body,foot='',large=false){
   dialog.setAttribute('aria-labelledby','modal-heading');
   dialog.className='modal'+(large?' modal-lg':'');
   dialog.innerHTML=`<div class="modal-header"><h2 class="modal-title" id="modal-heading" style="margin:0">${title}</h2><button class="modal-close" onclick="closeModal()" aria-label="Fermer">×</button></div><div>${body}</div>${foot?`<div class="modal-footer" style="margin-top:24px;display:flex;gap:10px;justify-content:flex-end">${foot}</div>`:''}`;
+  dialog.querySelectorAll('.form-group > label:not([for])').forEach(label=>{
+    const field=label.nextElementSibling;
+    if(field?.id&&field.matches('input,select,textarea'))label.htmlFor=field.id;
+  });
   overlay.classList.add('open');
   dialog.scrollTop=0;
   dialog.focus({preventScroll:true});
@@ -2660,6 +2684,7 @@ function togglePwd(id, btn) {
   const isHidden = inp.type === 'password';
   inp.type = isHidden ? 'text' : 'password';
   btn.textContent = isHidden ? '🙈' : '👁';
+  btn.setAttribute('aria-label',isHidden?'Masquer le mot de passe':'Afficher le mot de passe');
 }
 
 // Indicateur de force du mot de passe
@@ -4184,7 +4209,7 @@ function modalDevisCreate(chantierId){
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">P.U. HT</span>
     <span></span>
   </div>
-  <div class="card" style="margin:12px 0"><strong>Copilote commercial</strong><p class="td-muted">Décrivez les travaux. L’IA propose des postes à chiffrer, sans inventer de prix.</p><label for="bp-quote-ai-text">Travaux à prévoir</label><textarea id="bp-quote-ai-text" rows="3" maxlength="4000" placeholder="Ex. rénovation d’une salle de bain de 8 m², dépose et nouveau carrelage"></textarea><button type="button" class="btn btn-secondary" id="bp-quote-ai-btn" onclick="bpQuoteAI()">Proposer les prestations</button><p id="bp-quote-ai-status" role="status" class="td-muted"></p></div>
+  <details class="card" style="margin:12px 0"><summary style="cursor:pointer;font-weight:700">Copilote commercial</summary><p class="td-muted">Décrivez les travaux. L’IA propose des postes à chiffrer, sans inventer de prix.</p><label for="bp-quote-ai-text">Travaux à prévoir</label><textarea id="bp-quote-ai-text" rows="3" maxlength="4000" placeholder="Ex. rénovation d’une salle de bain de 8 m², dépose et nouveau carrelage"></textarea><button type="button" class="btn btn-secondary" id="bp-quote-ai-btn" onclick="bpQuoteAI()">Proposer les prestations</button><p id="bp-quote-ai-status" role="status" class="td-muted"></p></details>
   <div id="dv-lines"></div>
   <button class="btn btn-secondary btn-sm" onclick="addDevisLine()" style="margin-bottom:16px">+ Ajouter une ligne</button>
   <button class="btn btn-secondary btn-sm" onclick="modalAnalyseDocument()" style="margin-bottom:4px;background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(59,130,246,0.15));border-color:rgba(139,92,246,0.4);color:var(--text)">🤖 Analyser un document (IA)</button>
@@ -10204,7 +10229,7 @@ async function confirmLeaveTeam() {
        style="flex:1;min-width:90px;display:flex;align-items:center;justify-content:center;gap:5px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 8px;color:rgba(255,255,255,0.8);font-size:11px;font-weight:600;text-decoration:none;font-family:var(--font-body)">
       📅 Prendre RDV
     </a>
-    <a href="/cdn-cgi/l/email-protection#493a3c3939263b3d6f6a7f7d722b283d2064392025263d672f3b" target="_blank" rel="noopener" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 10px;color:rgba(255,255,255,0.8);font-size:12px;font-weight:600;text-decoration:none;font-family:var(--font-body)">
+    <a href="mailto:support@bati-pilot.fr" target="_blank" rel="noopener" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 10px;color:rgba(255,255,255,0.8);font-size:12px;font-weight:600;text-decoration:none;font-family:var(--font-body)">
       ✉️ Email support
     </a>
     <button onclick="bpsPartageEcran()" title="Partage d'écran avec le support"
@@ -10220,7 +10245,7 @@ async function confirmLeaveTeam() {
   </div>
 </div>
 
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+<script>
 /* ══════════════════════════════════════════════════════════════════
    AGENT IA SUPPORT — Logic
    Utilise le proxy IA authentifié côté serveur

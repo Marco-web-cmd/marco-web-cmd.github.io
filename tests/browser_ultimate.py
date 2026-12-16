@@ -48,7 +48,9 @@ class BrowserTests(unittest.TestCase):
 
         def route(request_route):
             url = request_route.request.url
-            if url.startswith(self.base + "/") and "/cdn-cgi/" not in url:
+            if "/assets/vendor/supabase-" in url:
+                request_route.fulfill(content_type="text/javascript", body=AUTH_STUB)
+            elif url.startswith(self.base + "/") and "/cdn-cgi/" not in url:
                 request_route.continue_()
             elif "cdn.jsdelivr.net/npm/@supabase/supabase-js@" in url:
                 request_route.fulfill(content_type="text/javascript", body=AUTH_STUB)
@@ -105,6 +107,45 @@ class BrowserTests(unittest.TestCase):
           modalDevisCreate();
         }""")
         return page
+
+    def test_planning_terrain_back(self):
+        page=self.open_quote()
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.evaluate("""() => {
+          closeModal();_appLoaded=true;D.page='planning';
+          D.chantiers=[{id:'site',nom:'Rénovation test',etat:'En cours',client:'Client test',
+             date_debut:today(),date_fin:today(),equipe:'Équipe A',avancement:25,metrics:[]}];
+          pgPlanning();switchMode('conducteur');
+        }""")
+        expect(page.locator('#conducteur-app')).to_be_visible()
+        expect(page.locator('#ct-chantier-tag')).to_contain_text('Rénovation test')
+        page.go_back()
+        expect(page.locator('#app')).to_be_visible()
+        self.assertEqual(page.evaluate('D.page'),'planning')
+        self.assertFalse(page.evaluate("document.body.classList.contains('ct-mode')"))
+        self.assertEqual(errors,[])
+
+    def test_pwa_offline_reload(self):
+        context=self.browser.new_context(service_workers='allow')
+        self.addCleanup(context.close)
+        context.route("**/*",lambda r:r.continue_() if r.request.url.startswith(self.base+'/') else r.abort())
+        page=context.new_page()
+        page.set_default_timeout(10000)
+        page.goto(self.base+'/app.html?intent=signup')
+        page.locator('#tab-signup').wait_for()
+        page.evaluate("navigator.serviceWorker.register('/sw.js')")
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        keys=page.evaluate("""async()=> {
+          const cache=await caches.open('batipilot-v48');
+          return (await cache.keys()).map(x=>new URL(x.url).pathname)
+        }""")
+        self.assertIn('/assets/vendor/supabase-2.120.1.js',keys)
+        context.set_offline(True)
+        page.reload()
+        expect(page.locator('#tab-signup')).to_be_visible(timeout=8000)
+        self.assertEqual(page.evaluate('typeof supabase.createClient'),'function')
+        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v48')).keys()).some(x=>x.url.includes('?'))"""))
 
     def test_edit_quote_once(self):
         page=self.open_quote()
