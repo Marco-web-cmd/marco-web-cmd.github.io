@@ -39,7 +39,7 @@ Dépôt public Marco-web-cmd/marco-web-cmd.github.io. 17 branches distantes, auc
 
 ## Lecture transversale du candidat
 
-Les identifiants P0 du registre décrivent 13 risques ou défauts distincts. Les changements de code et les essais isolés sont dans le [journal](PROGRESS.md). Les réserves de production restent ouvertes, en particulier FIN4, TERRAIN2, STOCK1 et SITE1 qui nécessitent les migrations. Les pièces historiques ne sont pas corrigées automatiquement. Réévaluer les droits de lecture des coûts indépendamment des contrôles d’affichage.
+Les identifiants P0 du registre décrivent 13 risques ou défauts distincts. Les changements de code et les essais isolés sont dans le [journal](PROGRESS.md). Les migrations FIN4, TERRAIN2, STOCK1 et SITE1 ont été appliquées le 16 décembre. Le catalogue est vérifié, les écritures concurrentes ont été exercées uniquement en environnement isolé. Les pièces historiques ne sont pas corrigées automatiquement. Réévaluer les droits de lecture des coûts indépendamment des contrôles d’affichage.
 
 | Perspective de revue | Contrôle du candidat | Preuve ou limite déterminante |
 |---|---|---|

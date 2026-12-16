@@ -1,6 +1,6 @@
 # Reprise technique de BatiPilot
 
-État du 16 décembre 2026. La [PR nº 12](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/pull/12) reste en brouillon. La version publique vérifiée est 5.3.9. Le candidat 5.4.0-rc.1 n’a pas été déployé. Commencer par [les actions de reprise](NEXT_ACTIONS.md) et [l’inventaire](AUDIT.md).
+Version 5.4.0 en ligne le 16 décembre 2026, cache 48. [PR nº 12 fusionnée](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/pull/12), commit applicatif 670b907, fusion c5d2e06. Voir [le journal de livraison](PROGRESS.md#livraison-540). Lire [les actions de reprise](NEXT_ACTIONS.md) et [l’inventaire](AUDIT.md).
 
 ## Architecture et frontières de confiance
 

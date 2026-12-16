@@ -64,3 +64,11 @@ Sur PostgreSQL 17.12 Debian, exécution locale réussie de la répétition de re
 
 Ces essais complètent les 22 cas PGlite. Aucun export réel, objet Storage, jeton Auth ou service Supabase hébergé dans ce banc.
 - Paiement · tests/webhook.deno.mjs lance les deux points d’entrée de facturation avec Deno et le vrai vérificateur de signature Stripe sur des messages fictifs. Démarrage, rejet sans signature, corps modifié, signature expirée, mode incompatible, acceptation d’un événement catalogue et traitement sans attribution de droits d’une session impayée. Zéro appel réseau. Reproduction après le typage avec `deno test --no-config --lock=tests/deno.lock --frozen --cached-only tests/webhook.deno.mjs`. Aucun paiement réel vérifié.
+
+## Contrôle du domaine après publication
+
+Le 16 décembre 2026, 35 fichiers sur 35 identiques à la livraison sur les URL publiques, puis nouvelle comparaison avec paramètre de version. Ce lot comprend les 33 ressources du cache, sw.js et version.json. Chromium, 390 px, contexte vierge et requêtes limitées aux lectures du domaine. Accueil, devis de démonstration fictif, ouverture des formulaires d’inscription et de connexion vérifiés sans envoi. Aucun débordement de page ou exception JavaScript observé sur le passage final.
+
+Dans un profil vierge non connecté, le rechargement déconnecté échoue avant installation du service worker. L’application initialise normalement le mode hors connexion après authentification. Sur la recette publique, enregistrement explicite de sw.js dans le profil de test, vérification des 33 entrées du cache 48 et rechargement réussi hors réseau. Ce test ne qualifie ni la session connectée ni la synchronisation.
+
+Les tests de paiement signés restent fictifs. L’activation des fonctions et les contrôles HTTP ne constituent pas une preuve de règlement. Aucune facture émise et aucun envoi à un client pendant ces tests.

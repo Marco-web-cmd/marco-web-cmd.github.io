@@ -19,4 +19,4 @@ Suivre AUDIT, PROGRESS, DECISIONS, TEST_RESULTS et NEXT_ACTIONS. L’autorisatio
 - [Rôles, SQL et retour arrière](AUTORISATIONS.md) · [facturation française](FACTURATION.md)
 - [Architecture, installation et exploitation](REPRISE.md) · [prochaine intervention](NEXT_ACTIONS.md)
 
-Le passage en production dépend d’une recette du schéma, des contrats backend et des intégrations. La fusion de la PR publierait un client nécessitant des changements SQL distincts. Aucune fusion pendant cette étape.
+Version 5.4.0 en ligne le 16 décembre 2026, cache 48. [PR nº 12 fusionnée](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/pull/12), commit applicatif 670b907, fusion c5d2e06. Voir [le journal de livraison](PROGRESS.md#livraison-540). Les contrôles de production restants figurent dans NEXT_ACTIONS.md.
