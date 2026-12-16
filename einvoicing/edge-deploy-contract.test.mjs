@@ -125,3 +125,60 @@ for (const [info, expected, production] of [
     assert.ok(!seen.some(url => url.includes('/invoices') || url.endsWith('_save')));
   });
 }
+
+test('PA validation refuses a missing or empty generated XML before any network call', async () => {
+  for (const xml of [null,undefined,'  ',{}]) {
+    let calls=0;
+    const mock=edge('./validation-edge.ts',{
+      mapBatiPilotInvoice:()=>({ok:true,xml}),sandboxInvoiceFixture:()=>({}),
+      fetch:async()=>{calls++;throw Error('unexpected');}
+    });
+    const res=await mock(new Request('https://example.test/',{method:'POST',
+      headers:{authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY}}));
+    assert.equal(res.status,422);
+    assert.equal((await res.json()).invoice_sent,false);
+    assert.equal(calls,0);
+  }
+});
+
+async function previewPayment(changes={},index=0) {
+  const invoice={id:other,numero:'TEST-1',statut:'Partiellement payée',date:'2026-10-01',
+    type_facture:'Facture libre',acompte:0,total_ht:'100.00',total_tva:'20.00',total_ttc:'120.00',
+    tva_pct:20,reglements:[{montant:'25.50',date:'2026-10-02'},{montant:'94.5000',date:'2026-10-04'}],...changes};
+  const calls=[];
+  const route=edge('./production-reporting-edge.ts',{TextEncoder,crypto,fetch:async(url,init)=>{
+    calls.push([url,init.method||'GET']);
+    if(url.endsWith('/auth/v1/user'))return Response.json({id:owner});
+    if(url.includes('/bp_einvoice_reporting?'))return Response.json([
+      {kind:'transaction',source_key:0,state:'submitted',payload:{category_code:'TPS1'}}]);
+    if(url.includes('/factures_client?'))return Response.json([invoice]);
+    if(url.includes('/settings?'))return Response.json([{siret:'12345678901234'}]);
+    if(url.includes('/bp_einvoice_issued?'))return Response.json([]);
+    throw Error('unexpected request');
+  }});
+  const response=await route(request('preview',true,{invoice_id:other,confirm_scope:true,
+    category:'TPS1',kind:'payment',vat_basis:'collection',payment_index:index}));
+  assert.ok(calls.every(([url,verb])=>url.startsWith(db+'/')&&verb==='GET'));
+  return {status:response.status,body:await response.json()};
+}
+test('e-reporting preview uses exact cents of the selected partial settlement',async()=>{
+  const {status,body}=await previewPayment({},1);
+  assert.equal(status,200);
+  assert.equal(body.source_key,2);
+  assert.equal(body.payload.subtotals[0].amount,'94.50');
+  assert.match(body.fingerprint,/^[a-f0-9]{64}$/);
+});
+test('e-reporting rejects ambiguous payments and an excess of one cent',async()=>{
+  for(const montant of [null,true,{},' ','25.001','25.000000001',0,-1,'1e1','95.01']){
+    const reglements=[{montant,date:'2026-10-03'},{montant:25,date:'2026-10-02'}];
+    const {status,body}=await previewPayment({reglements});
+    assert.equal(status,422);
+    assert.equal(body.error,'PAYMENT_TOTAL_MISMATCH');
+  }
+});
+test('e-reporting does not guess the payment position, the rate or an unknown deposit',async()=>{
+  for(const index of [null,false,'0',-1,0.5,2])
+    assert.equal((await previewPayment({},index)).status,422);
+  for(const changes of [{acompte:null},{acompte:false},{tva_pct:[20]},{total_tva:'20.01'}])
+    assert.equal((await previewPayment(changes)).status,422);
+});

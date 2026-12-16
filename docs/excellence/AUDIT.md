@@ -36,3 +36,25 @@ Dépôt public Marco-web-cmd/marco-web-cmd.github.io. 17 branches distantes, auc
 - P1 UX1. La bulle du copilote recouvrait le rendez-vous à 320 px. Correction dans l’en-tête du mode terrain et test géométrique de non-superposition. La récupération de saisie concerne le nouveau devis dans l’onglet.
 - P0 PA1. Ancien défaut de présentation potentiellement trompeur en l’absence de taux unique. Le PDF de gestion indique le taux à vérifier si absent. La vue B2B issue du XML vérifie la ventilation et l’empreinte sur le sous-ensemble supporté. Les autres formats et l’acceptation réglementaire restent à prouver.
 - P1 SITE2. Deux fonctions manquaient aux boutons Bon et Fiche. Le contrôle des appels directs des attributs de formulaire les aurait détectées. Nouveau test CI, impression du bon sans coûts et de la fiche de gestion réservée aux responsables. Vérifier les droits réels du backend pour la confidentialité des coûts.
+
+## Lecture transversale du candidat
+
+Les identifiants P0 du registre décrivent 13 risques ou défauts distincts. Les changements de code et les essais isolés sont dans le [journal](PROGRESS.md). Les réserves de production restent ouvertes, en particulier FIN4, TERRAIN2, STOCK1 et SITE1 qui nécessitent les migrations. Les pièces historiques ne sont pas corrigées automatiquement. Réévaluer les droits de lecture des coûts indépendamment des contrôles d’affichage.
+
+| Perspective de revue | Contrôle du candidat | Preuve ou limite déterminante |
+|---|---|---|
+| Artisan débutant | Accès à l’essai, premier devis, reprise de saisie | Chronométrage humain et configuration complète de l’entreprise à faire |
+| Artisan expérimenté | Calculs, peinture, relevé avec échelle et reprise locale | Géométrie connue et images synthétiques, vérification sur site indispensable |
+| Conducteur | Planning, note, progression, PDF, retour bureau | Recette de synchronisation entre deux téléphones à faire |
+| Dirigeant de PME | Budget, main-d’œuvre, marge sur coûts directs | Rentabilité nette et frais indirects à rapprocher en comptabilité |
+| Assistante administrative | Acomptes, soldes, impression et règlements partiels | Avoirs, envoi et archivage à valider |
+| Expert-comptable | Cohérence XML et lisible sur une pièce fictive | Continuité des séries, TVA, réception et conformité à instruire |
+| Responsable informatique | Tests d’accès, cache, sauvegarde et retour SQL local | Restauration réelle et inventaire Edge à terminer |
+| Distributeur | Préparation et suivi des fournitures | Aucun engagement ni disponibilité fournisseur déduits d’un bon interne |
+| Acquéreur | CI, composants, architecture et exemple économique | Droits et contrats tiers, coûts réels et déploiement à documenter en privé |
+
+Ces angles de revue ne remplacent ni des entretiens utilisateurs ni la validation d’un professionnel.
+
+## Contrôle des fonctions Edge
+
+- P1 EDGE1. Six diagnostics de type sur les fonctions de facturation et six sur les deux copies identiques de souscription. La conversion numérique de valeurs ambiguës pouvait aussi sélectionner le premier règlement ou interpréter un booléen comme une somme. Le candidat refuse ces entrées avant soumission. Les fonctions publiées restent à comparer et à tester séparément.

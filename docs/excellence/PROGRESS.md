@@ -29,3 +29,5 @@
 - Lot chantier · app.html, tests/ux-contract.test.js, tests/browser_ultimate.py. Rétablissement des deux impressions manquantes, contrôle de la présence des fonctions de formulaire et mesure comparative dans tests/interaction.py.
 - c3b7f8c · impressions de chantier, contrôle des boutons et banc de comparaison. [CI réussie sur 7ddec30](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49828089235). Nouvelle matrice de 270 vues sur les trois moteurs.
 - Métrés · `assets/bp-takeoff.js`, tests navigateur et géométrie. Fichier JSON local pour reprendre une pièce, ses prix et son tracé sur la même image. Affichage de la sensibilité de la surface à une variation de la longueur d’étalonnage.
+- c6fa1cd · reprise du métré. 26 tests Chromium, 270 contrôles de largeur et banc de performance rejoués.
+- Qualification Deno 2.9.9 · quatre entrées de facturation électronique et deux copies de la souscription corrigées. Ajout du typage à la CI, verrouillage des deux imports distants directs, contrôle des aperçus B2C et du XML avant requête. Seules les annotations TypeScript changent sur les deux copies de souscription.

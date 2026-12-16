@@ -29,6 +29,10 @@ jobs:
           node tools/check-release.cjs
           node --test --test-isolation=none tests/*.test.js einvoicing/*.test.mjs
           for script in tests/*.cjs; do node "$script"; done
+      - name: Types des fonctions Edge
+        run: |
+          npm install --prefix "$RUNNER_TEMP/deno" --ignore-scripts --no-fund --no-audit @deno/linux-x64-glibc@2.9.9
+          git ls-files -z '*.ts' | xargs -0 "$RUNNER_TEMP/deno/node_modules/@deno/linux-x64-glibc/deno" check --lock=tests/deno.lock --frozen --no-config
       - name: Rôles, calculs et migrations sur base temporaire
         run: |
           npm ci --prefix tests/database --ignore-scripts --no-audit --no-fund

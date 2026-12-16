@@ -4,7 +4,13 @@ const BASE="https://api.superpdp.tech",origins=new Set(["https://bati-pilot.fr",
 const req=(url:string,init:RequestInit={})=>fetch(url,{...init,redirect:"error",signal:AbortSignal.timeout(20000)});
 const uuid=(x:unknown)=>typeof x==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 const digits=(x:unknown)=>String(x??"").replace(/\s/g,"");
-const money=(x:unknown)=>x!==null&&x!==undefined&&x!==""&&Number.isFinite(Number(x))&&Number(x)>=0&&Number(x)<=1e9&&Math.abs(Number(x)*100-Math.round(Number(x)*100))<1e-5?Math.round(Number(x)*100):null;
+function money(x:unknown):number|null{
+ if(typeof x!=="number"&&typeof x!=="string")return null;
+ const parts=/^(\d{1,10})(?:\.(\d{1,2})0*)?$/.exec(String(x));
+ if(!parts)return null;
+ const cents=Number(parts[1])*100+Number((parts[2]||"").padEnd(2,"0"));
+ return cents<=100_000_000_000?cents:null;
+}
 const date=(x:unknown)=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const euros=(c:number)=>(c/100).toFixed(2);
 Deno.serve(async(request:Request)=>{
@@ -35,7 +41,9 @@ Deno.serve(async(request:Request)=>{
   if(action==="status")return reply(200,{ok:true,entries:entries.map((x:any)=>({kind:x.kind,source_key:x.source_key,state:x.state,provider_id:x.provider_id,updated_at:x.updated_at}))});
   if(input.confirm_scope!==true||!["transaction","payment"].includes(input.kind)||!["TLB1","TPS1"].includes(input.category)||!["collection","debits","delivery"].includes(input.vat_basis))return reply(422,{ok:false,error:"CONFIRM_DOMESTIC_B2C_TAXABLE_SCOPE"});
   if((input.category==="TLB1"&&input.vat_basis!=="delivery")||(input.category==="TPS1"&&!["collection","debits"].includes(input.vat_basis)))return reply(422,{ok:false,error:"CATEGORY_TAX_BASIS_MISMATCH"});
-  kind=input.kind;key=kind==="transaction"?0:Number(input.payment_index)+1;
+  kind=input.kind;
+  if(kind==="payment"&&!Number.isSafeInteger(input.payment_index))return reply(422,{ok:false,error:"PAYMENT_REPORT_SCOPE"});
+  key=kind==="transaction"?0:input.payment_index+1;
   if(!Number.isSafeInteger(key)||key<0||(kind==="payment"&&(key<1||input.category!=="TPS1"||input.vat_basis!=="collection")))return reply(422,{ok:false,error:"PAYMENT_REPORT_SCOPE"});
   selector="owner_id=eq."+owner+"&invoice_id=eq."+invoiceId+"&kind=eq."+kind+"&source_key=eq."+key;
   const previous=entries.find((x:any)=>x.kind===kind&&x.source_key===key);
@@ -45,9 +53,9 @@ Deno.serve(async(request:Request)=>{
   if(b2b.length)return reply(409,{ok:false,error:"B2B_INVOICE_ALREADY_IN_EINVOICE_JOURNAL"});
   const f=invoices[0],siret=digits(settings[0].siret),siren=siret.slice(0,9);
   if(!/^\d{14}$/.test(siret)||/^00000000[12]$/.test(siren))return reply(422,{ok:false,error:"COMPLETE_COMPANY_SIRET"});
-  if(!["Envoyée","Partiellement payée","Payée"].includes(f.statut)||f.type_facture!=="Facture libre"||Number(f.acompte)!==0||!date(f.date)||typeof f.numero!=="string"||!f.numero.trim())return reply(422,{ok:false,error:"FINALIZED_STANDARD_INVOICE_REQUIRED"});
+  if(!["Envoyée","Partiellement payée","Payée"].includes(f.statut)||f.type_facture!=="Facture libre"||money(f.acompte)!==0||!date(f.date)||typeof f.numero!=="string"||!f.numero.trim())return reply(422,{ok:false,error:"FINALIZED_STANDARD_INVOICE_REQUIRED"});
   const rate=Number(f.tva_pct),net=money(f.total_ht),vat=money(f.total_tva),gross=money(f.total_ttc);
-  if(![5.5,10,20].includes(rate)||net===null||net<=0||vat===null||gross===null||vat!==Math.round(net*rate/100)||gross!==net+vat)return reply(422,{ok:false,error:"SINGLE_RATE_TOTALS_MISMATCH"});
+  if(![5.5,10,20].includes(rate)||money(f.tva_pct)!==rate*100||net===null||net<=0||vat===null||gross===null||vat!==Math.round(net*rate/100)||gross!==net+vat)return reply(422,{ok:false,error:"SINGLE_RATE_TOTALS_MISMATCH"});
   let payload:any;
   if(kind==="transaction"){
    payload={date:f.date,currency:"EUR",role_code:"SE",category_code:input.category,tax_exclusive_amount:euros(net),tax_total:euros(vat),tax_subtotals:[{tax_percent:String(rate),taxable_amount:euros(net),tax_total:euros(vat)}]};
@@ -56,9 +64,14 @@ Deno.serve(async(request:Request)=>{
    if(!transaction||transaction.payload?.category_code!=="TPS1")return reply(422,{ok:false,error:"REPORT_TRANSACTION_FIRST"});
    const payments=f.reglements;
    if(!Array.isArray(payments)||!payments[key-1])return reply(422,{ok:false,error:"PAYMENT_NOT_FOUND"});
-   const amounts=payments.map((p:any)=>money(p?.montant));
-   if(amounts.some((v:any)=>v===null||v<=0)||amounts.reduce((sum:number,v:number)=>sum+v,0)>gross)return reply(422,{ok:false,error:"PAYMENT_TOTAL_MISMATCH"});
-   const payment=payments[key-1],amount=amounts[key-1];if(!date(payment.date)||payment.date<f.date)return reply(422,{ok:false,error:"PAYMENT_DATE_REVIEW_REQUIRED"});
+   let total=0,amount=0;
+   for(const [index,row] of payments.entries()){
+    const cents=money(row?.montant);
+    if(cents===null||cents<=0||total+cents>gross)return reply(422,{ok:false,error:"PAYMENT_TOTAL_MISMATCH"});
+    total+=cents;
+    if(index===key-1)amount=cents;
+   }
+   const payment=payments[key-1];if(!date(payment.date)||payment.date<f.date)return reply(422,{ok:false,error:"PAYMENT_DATE_REVIEW_REQUIRED"});
    payload={date:payment.date,subtotals:[{category_code:"TPS1",tax_percent:String(rate),amount:euros(amount),currency_code:"EUR"}]};
   }
   const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({invoice:f.id,kind,key,payload,vat_basis:input.vat_basis}))))).map(x=>x.toString(16).padStart(2,"0")).join("");

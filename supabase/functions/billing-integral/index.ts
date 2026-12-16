@@ -30,7 +30,7 @@ Deno.serve(async(req)=>{
   const check=new Stripe(key,{apiVersion:"2023-10-16",httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:0,timeout:10000});
   const [pr,portal]=await Promise.all([check.prices.retrieve(priceId),check.billingPortal.configurations.list({active:true,is_default:true,limit:1})]);
   const tariff=pr.active&&pr.currency==="eur"&&pr.unit_amount===2990&&pr.recurring?.interval==="month"&&pr.recurring.interval_count===1&&pr.livemode===(mode==="live");
-  const cancellation=portal.data.some(x=>x.features.subscription_cancel.enabled&&x.features.subscription_cancel.mode==="at_period_end"&&x.features.invoice_history.enabled);
+  const cancellation=portal.data.some((x:Stripe.BillingPortal.Configuration)=>x.features.subscription_cancel.enabled&&x.features.subscription_cancel.mode==="at_period_end"&&x.features.invoice_history.enabled);
   return reply(tariff&&cancellation?200:503,{ok:tariff&&cancellation,tariff,portal:cancellation,webhook_secret_present:true,enabled:enabled&&configured,live:mode==="live"});
  }
  if(!enabled||!configured)return reply(503,{error:"Paiement en cours de validation"});
@@ -59,9 +59,9 @@ Deno.serve(async(req)=>{
  const customer=await stripe.customers.retrieve(cid);
  if(customer.deleted||customer.metadata.bp_owner!==user.id)return reply(409,{error:"Compte de facturation à vérifier"});
  const subs=await stripe.subscriptions.list({customer:cid,status:"all",limit:100});
- if(subs.data.some(s=>!["canceled","incomplete_expired"].includes(s.status)))return reply(409,{error:"Un abonnement existe déjà. Utilisez le portail de facturation."});
+ if(subs.data.some((s:Stripe.Subscription)=>!["canceled","incomplete_expired"].includes(s.status)))return reply(409,{error:"Un abonnement existe déjà. Utilisez le portail de facturation."});
  const open=await stripe.checkout.sessions.list({customer:cid,status:"open",limit:10});
- const existing=open.data.find(s=>s.client_reference_id===user.id&&s.metadata?.bp_offer==="integral"&&s.url);
+ const existing=open.data.find((s:Stripe.Checkout.Session)=>s.client_reference_id===user.id&&s.metadata?.bp_offer==="integral"&&s.url);
  if(existing)return reply(200,{url:existing.url});
  // Apply invoice defaults to the verified Stripe customer, before Checkout.
  await stripe.customers.update(cid,{name:company,invoice_settings:{

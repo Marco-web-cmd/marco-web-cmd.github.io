@@ -15,7 +15,8 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return reply(405,{ok:false,error:"METHOD_NOT_ALLOWED"});
  if(!admin(req))return reply(403,{ok:false,error:"FORBIDDEN"});
  const generated=mapBatiPilotInvoice(sandboxInvoiceFixture());
- if(!generated.ok)return reply(422,{ok:false,stage:"local_generation",issues:generated.issues,invoice_sent:false});
+ if(!generated.ok||!("xml" in generated)||typeof generated.xml!=="string"||!generated.xml.trim())
+  return reply(422,{ok:false,stage:"local_generation",issues:generated.issues,invoice_sent:false});
  const xml=generated.xml;
  try{
   const form=new FormData();form.append("file",xml);

@@ -1,0 +1,7 @@
+{
+  "version": "5",
+  "remote": {
+    "https://esm.sh/@supabase/supabase-js@2.49.1": "947c71e163ca8bb5b538eccb5ee86fbc8da6bcb916a861586db5fad1af4701bb",
+    "https://esm.sh/stripe@13.3.0?target=deno": "cdc379230c191a6256583ff9bda352b8e4f4e392bd426824b5fda7a1f6b7f36c"
+  }
+}

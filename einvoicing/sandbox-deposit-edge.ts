@@ -30,7 +30,9 @@ Deno.serve(async(req:Request)=>{
   if(previous)return reply(409,{ok:false,error:"DUPLICATE_BLOCKED",state:previous.state,provider_document_id:previous.provider_document_id,do_not_retry:true});
   stage="local_generation";const fixture=sandboxInvoiceFixture();
   if(fixture.invoice.numero!==FIXTURE||fixture.settings.company!=="Burger Queen"||fixture.client.nom!=="Tricatel"||!fixture.settings.siret.startsWith("000000002")||!fixture.client.siret.startsWith("000000001"))return reply(409,{ok:false,stage,error:"FIXTURE_GUARD"});
-  const result=mapBatiPilotInvoice(fixture);if(!result.ok)return reply(422,{ok:false,stage,issues:result.issues});
+  const result=mapBatiPilotInvoice(fixture);
+  if(!result.ok||!("xml" in result)||typeof result.xml!=="string"||!result.xml.trim())
+   return reply(422,{ok:false,stage,issues:result.issues});
   const xml=result.xml;hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(xml)))).map(x=>x.toString(16).padStart(2,"0")).join("");
   const id=Deno.env.get("SUPERPDP_CLIENT_ID"),secret=Deno.env.get("SUPERPDP_CLIENT_SECRET");
   if(id!==CLIENT||!secret)return reply(409,{ok:false,error:"SANDBOX_CLIENT_REQUIRED"});
