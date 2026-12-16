@@ -1,0 +1,52 @@
+name: Qualification BatiPilot
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Scripts, fichiers publics et tests locaux
+        run: |
+          node tools/check-release.cjs
+          node --test --test-isolation=none tests/*.test.js einvoicing/*.test.mjs
+          for script in tests/*.cjs; do node "$script"; done
+      - name: Rôles, calculs et migrations sur base temporaire
+        run: |
+          npm ci --prefix tests/database --ignore-scripts --no-audit --no-fund
+          npm --prefix tests/database test
+      - name: Validation UBL 2.1
+        run: |
+          python -m pip install lxml==6.1.1 playwright==1.62.0
+          curl --retry 2 -fsSL https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.zip -o "$RUNNER_TEMP/ubl.zip"
+          python tests/validate_ubl.py "$RUNNER_TEMP/ubl.zip"
+      - name: Recette locale et captures
+        run: |
+          python -m playwright install --with-deps chromium firefox webkit
+          python -B tests/browser_ultimate.py -v
+          BP_ENGINES=chromium,firefox,webkit python -B tests/viewports.py test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-recette
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

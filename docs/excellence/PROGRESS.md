@@ -14,3 +14,4 @@
 - Facturation électronique · contrôle documentaire, précontrôle des liens client, statut, TVA imprimée, précision des quantités, validation de structure XSD. Voir FACTURATION.md.
 - c5f8f02 · UBL, sources officielles et contrôles métier.
 - Copilote · bilan manuel sans requête, synthèse automatique, contexte par métier, signal de droits limités, six messages conservés, rejet des réponses périmées, temporisation et repli local. Le candidat Edge chat-proxy-v2 signale une enveloppe basse avant épuisement. Aucun déploiement Edge.
+- Intégration continue · qualification.yml et tools/check-release.cjs. Workflow en lecture seule sur PR et main. Contrôles de scripts, motifs de secrets, version SDK, cache, tests isolés, schéma UBL et navigateurs. Vérifier le statut GitHub après publication.
