@@ -1,6 +1,6 @@
 {
-  "version": "5.4.0",
+  "version": "5.5.0",
   "release": "2026-12-16",
-  "service_worker": 48,
-  "scope": "Fiabilité des devis et règlements, plans et métrés, parcours mobiles"
+  "service_worker": 49,
+  "scope": "Accueil et démos, priorités du bureau, devis, thème et mode terrain"
 }

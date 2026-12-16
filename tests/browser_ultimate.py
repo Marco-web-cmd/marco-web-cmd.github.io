@@ -85,6 +85,83 @@ class BrowserTests(unittest.TestCase):
                 expect(page.locator("#tab-login")).to_be_visible()
                 page.close()
 
+    def dashboard_fixture(self, page):
+        page.evaluate("""() => {
+          $('auth-screen').style.display='none';$('app').classList.add('visible');
+          USER={id:'owner',email:'exemple@example.test'};
+          Object.assign(D.settings,{company:'Atelier Mercier',plan:'integral',subscription_status:'active',trade:'Peinture'});
+          D.clients=[{id:'p',nom:'Famille Bernard'}];
+          D.chantiers=['Maison Bernard','Appartement Rivoli','Bureaux Atlas'].map((nom,i)=>({
+            id:'c'+i,nom,etat:'En cours',avancement:[72,45,20][i],client:['Famille Bernard','M. Petit','Atelier Atlas'][i],
+            equipe:'Équipe A',date_debut:today(),date_fin:today(),budget_mat:3500,devis_ht:8000,devis:9600,
+            cout_mat:1200,cout_mo:1700,metrics:[]}));
+          D.devis_docs=['Mme Roux','M. Martin','Mme Durand'].map((client,i)=>({id:'d'+i,numero:'DEV-00'+(7-i),
+            statut:'Envoyé',client,objet:'Rénovation',total_ht:2000,total_ttc:2400,date:today()}));
+          const overdue=new Date(Date.now()-5*86400000).toISOString().slice(0,10);
+          D.factures_client=[
+            {id:'f',numero:'FAC-042',date:overdue,echeance:overdue,client:'M. Leroy',statut:'Partiellement payée',
+             total_ttc:3000,total_ht:2500,acompte:400,reglements:[{montant:200}]},
+            {id:'f2',numero:'FAC-043',date:today(),echeance:today(),client:'M. Martin',statut:'Envoyée',
+             total_ttc:6000,total_ht:5000,reglements:[]}];
+          D.stocks=[{id:'s',libelle:'Enduit',qte:2,unite:'kg',seuil:4}];
+          D._loaded=true;D._partial=false;bpV2AutomationTick=()=>{};
+          $('mode-switcher').classList.add('visible'); $('sidebar-company').textContent=D.settings.company;
+          renderPlanBadgeV9(); initCommercial();go('dashboard');
+        }""")
+
+    def test_graphic_priority_theme_and_draft(self):
+        page=self.visit({'viewport':{'width':390,'height':844}})
+        page.goto(self.base+'/app.html')
+        page.locator('#tab-login').wait_for()
+        self.dashboard_fixture(page)
+        outbound=[]
+        page.on("request", lambda r: outbound.append(r.url) if r.method=="POST" else None)
+        page.locator('#topbar .bp-appearance').click()
+        expect(page.locator("html")).to_have_class("bp-night")
+        expect(page.locator("#bp-support-btn")).not_to_be_visible()
+        page.locator('.bp-focus button').click()
+        draft=page.locator('#bp-reminder').input_value().replace(' ','').replace(chr(8239),'').replace(chr(160),'')
+        self.assertIn('2400',draft)
+        self.assertIn('FAC-042',draft)
+        page.keyboard.press('Escape')
+        page.evaluate("D.factures_client[0].reglements.push({montant:2400}); pgDashboardPro()")
+        expect(page.locator('[data-invoice]')).to_have_count(0)
+        page.evaluate("D.factures_client[0].reglements.pop(); D._partial=true; pgDashboardPro()")
+        expect(page.locator('.bp-focus,.bp-metrics,.bp-new-quote')).to_have_count(0)
+        page.evaluate("D._partial=false; D.team={is_member:true,role:'viewer'}; pgDashboardPro()")
+        expect(page.locator('[data-invoice],.bp-new-quote')).to_have_count(0)
+        page.evaluate("D.team=null; pgDashboardPro()")
+        page.locator('.bp-new-quote').click()
+        expect(page.locator('#dv-client')).to_be_visible()
+        page.get_by_text('Adresse du client',exact=True).click()
+        expect(page.locator('#dv-adr')).to_be_visible()
+        self.assertEqual(outbound,[])
+        page.reload()
+        expect(page.locator('#topbar .bp-appearance')).to_have_attribute('aria-pressed','true')
+
+    def test_dashboard_to_field_photo_note(self):
+        page=self.visit({'viewport':{'width':320,'height':800}})
+        page.goto(self.base+'/app.html')
+        page.locator('#tab-login').wait_for()
+        self.dashboard_fixture(page)
+        page.evaluate('_appLoaded=true')
+        page.locator('.bp-field-shortcut').click()
+        with page.expect_file_chooser(timeout=5000) as pending:
+            page.locator('.bp-note-photo').click()
+        self.assertEqual(pending.value.element.get_attribute('capture'),'environment')
+        expect(page.locator('#ct-note')).to_be_visible()
+        page.keyboard.press('Escape')
+        page.locator('#ct-topbar .bp-terrain-tools button').last.click()
+        expect(page.locator('.bp-today')).to_be_visible()
+
+    def test_direct_demos_on_home(self):
+        page=self.visit({'viewport':{'width':360,'height':800}})
+        for route,title in [('chantiers','Chantiers'),('factures','Factures')]:
+            page.goto(self.base+'/?'+CAMPAIGN)
+            page.locator('.bp-gallery a[href$="#'+route+'"]').click()
+            self.assertEqual(urlsplit(page.url).query,CAMPAIGN)
+            expect(page.locator('#nav [aria-current]')).to_have_text(title)
+
     def open_quote(self):
         page = self.visit({"viewport":{"width":390,"height":844},"locale":"fr-FR"})
         page.set_default_timeout(6000)
@@ -392,7 +469,7 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("navigator.serviceWorker.register('/sw.js')")
         page.wait_for_function('!!navigator.serviceWorker.controller')
         keys=page.evaluate("""async()=> {
-          const cache=await caches.open('batipilot-v48');
+          const cache=await caches.open('batipilot-v49');
           return (await cache.keys()).map(x=>new URL(x.url).pathname)
         }""")
         self.assertIn('/assets/vendor/supabase-2.120.1.js',keys)
@@ -400,7 +477,7 @@ class BrowserTests(unittest.TestCase):
         page.reload()
         expect(page.locator('#tab-signup')).to_be_visible(timeout=8000)
         self.assertEqual(page.evaluate('typeof supabase.createClient'),'function')
-        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v48')).keys()).some(x=>x.url.includes('?'))"""))
+        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v49')).keys()).some(x=>x.url.includes('?'))"""))
 
     def test_password_recovery_requires_valid_callback(self):
         page=self.visit()

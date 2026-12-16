@@ -91,6 +91,14 @@ def run():
                                               ('prelevement','ctModalPrelever()')]:
                             page.evaluate('closeModal();'+action)
                             data.append(capture(page,screen,engine,width))
+                        page.goto(test.base+'/app.html')
+                        page.locator('#tab-login').wait_for()
+                        test.dashboard_fixture(page)
+                        data.append(capture(page,'bureau',engine,width))
+                        page.locator('#topbar .bp-appearance').click(timeout=5000)
+                        data.append(capture(page,'nuit',engine,width))
+                        page.evaluate("go('chantiers')")
+                        data.append(capture(page,'chantiers',engine,width))
                     finally:
                         test.doCleanups()
                         (OUT/'report.json').write_text(json.dumps(dict(data=data,errors=errors),indent=2))

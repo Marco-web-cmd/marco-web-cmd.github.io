@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="BatiPilot">
 <meta name="application-name" content="BatiPilot">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+
 <script src="/assets/vendor/supabase-2.120.1.js" crossorigin="anonymous"></script>
 <style>
  :root{--bg:#F6F5F1;--bg-card:#FFFFFF;--bg-sidebar:#19283D;--bg-input:#EFEDE8;--text:#19283D;--text-muted:#626A73;--text-light:#A8A49E;--accent:#C0622A;--accent-soft:#F0DDD2;--accent-dark:#8C4520;--success:#247951;--success-soft:#D4EDDE;--warning:#B8860B;--warning-soft:#FFF3CD;--danger:#9B2335;--danger-soft:#FADADD;--info:#1D4ED8;--info-soft:#DBEAFE;--purple:#7C3AED;--purple-soft:#EDE9FE;--border:#DDD9D2;--border-dark:#C8C4BC;--shadow-sm:0 1px 3px rgba(28,30,34,0.08);--shadow-md:0 4px 16px rgba(28,30,34,0.10);--shadow-lg:0 8px 32px rgba(28,30,34,0.14);--radius-sm:6px;--radius-md:10px;--radius-lg:16px;--sidebar-w:240px;--font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;--transition:all 0.18s cubic-bezier(0.4,0,0.2,1);}
@@ -831,6 +831,8 @@ body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!importan
 #bp-plan-panel .bp-tools{display:flex;flex-wrap:wrap;gap:4px}
 #mt-status{font-weight:600;margin:8px 0}
 </style>
+<link rel="stylesheet" href="/assets/bp-design.css">
+<link rel="stylesheet" href="/assets/bp-work.css">
 </head>
 <body>
 <div id="offline-indicator"></div>
@@ -838,7 +840,7 @@ body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!importan
 <div id="loader" style="display:flex"><div class="loader-logo" id="loader-logo-wrap"><img id="loader-logo-img" src="/logo.png" alt="BatiPilot" style="max-height:48px;max-width:160px;object-fit:contain;display:block;filter:brightness(0) invert(1)"><span id="loader-logo-text" style="display:none">Bati<span style="color:var(--accent)">Pilot</span></span></div><div class="spinner"></div><div class="loader-text" id="loader-text">Vérification de la session...</div><div id="loader-retry" style="display:none;margin-top:20px"><button onclick="window.location.reload()" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);padding:10px 24px;border-radius:20px;font-size:13px;cursor:pointer;font-family:inherit">↺ Recharger la page</button><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:8px;text-align:center">Si le problème persiste, vérifiez votre connexion</div></div></div>
 
 <div id="auth-screen" style="display:none">
-  <aside class="bp-auth-brand"><span class="bp-overline">BATIPILOT · ESPACE PROFESSIONNEL</span><h1>Le bâtiment avance.<br>Votre entreprise aussi.</h1><p>Du devis au règlement, une vision claire de votre activité.</p><div class="bp-auth-showcase"><img loading="lazy" decoding="async" src="/assets/architecture-v4.svg" alt="" width="900" height="650"><div><small>Votre espace de travail</small><strong>Chantiers & planning</strong><span>Devis · facturation · stocks</span></div></div><span class="bp-auth-caption">Gestion métier · Copilote IA · Mode terrain</span></aside>
+  <aside class="bp-auth-brand"><span class="bp-overline">BATIPILOT · ESPACE PROFESSIONNEL</span><h1>Le bâtiment avance.<br>Votre entreprise aussi.</h1><p>Du devis au règlement, une vision claire de votre activité.</p><div class="bp-auth-showcase"><img loading="lazy" decoding="async" src="/assets/maison.svg" alt="" width="700" height="505"><div><small>Votre espace de travail</small><strong>Chantiers & planning</strong><span>Devis · facturation · stocks</span></div></div><span class="bp-auth-caption">Gestion métier · Copilote IA · Mode terrain</span></aside>
   <div class="auth-card">
     <div class="auth-logo"><img src="/logo.png" alt="BatiPilot" style="max-width:180px;height:auto;max-height:70px;object-fit:contain"></div>
     <div class="auth-sub">Votre entreprise, vos chantiers, votre copilote.</div><h1 class="bp-auth-title">Votre espace BatiPilot</h1>
@@ -1069,7 +1071,8 @@ body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!importan
         <div class="bp-topbar-stack"><small>ESPACE DE TRAVAIL</small><div class="topbar-title" id="topbar-title">Tableau de bord</div></div>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-secondary btn-sm bp-topbar-ai" onclick="bpStudioOpenCopilot()" aria-label="Ouvrir le copilote">✦ <span>Copilote</span></button><button class="btn btn-secondary btn-sm" onclick="bpQuickCreate()" aria-label="Créer rapidement">＋ Créer</button>
+<button type="button" class="bp-appearance" aria-label="Mode sombre" aria-pressed="false" onclick="bpToggleAppearance()"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button><button class="btn bp-field-shortcut" onclick="switchMode('conducteur')">Mode terrain</button>
+        <button class="btn btn-secondary btn-sm bp-topbar-ai" onclick="bpsToggle()" aria-controls="bp-support-panel" aria-expanded="false" aria-label="Ouvrir le copilote">✦ <span>Copilote</span></button><button class="btn btn-secondary btn-sm bp-create-menu" onclick="bpQuickCreate()" aria-label="Créer rapidement">＋ <span>Créer</span></button>
         <span class="sync-dot" id="sync" style="display:none">⟳ Sync...</span>
         <button class="btn btn-secondary btn-sm" id="t-sec" style="display:none"></button>
         <button class="btn btn-primary btn-sm" id="t-pri" style="display:none"></button>
@@ -1100,7 +1103,7 @@ body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!importan
         <div style="font-size:9px;color:rgba(255,255,255,0.4);letter-spacing:1.5px;text-transform:uppercase">Conducteur de travaux</div>
       </div>
     </div>
-    <div class="bp-terrain-tools">
+    <div class="bp-terrain-tools"><button type="button" class="bp-appearance" aria-label="Mode sombre" aria-pressed="false" onclick="bpToggleAppearance()"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button>
       <div><span id="ct-company-tag" style="font-size:11px;color:var(--accent);font-weight:700"></span><span id="ct-chantier-tag" style="font-size:11px;color:rgba(255,255,255,0.45);display:block;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
       <button type="button" class="bp-terrain-support" aria-label="Ouvrir le copilote" aria-controls="bp-support-panel" aria-expanded="false" onclick="bpsToggle()">✦</button>
       <button onclick="switchMode('patron')" style="background:var(--accent);border:none;color:white;padding:7px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;display:flex;align-items:center;gap:5px">← Retour Bureau</button>
@@ -1406,13 +1409,13 @@ function ctModalChantierSelect() {
 // ══════════════════════════════════════════════════════════════════
 function ctPageTerrain() {
   const ch = D.chantiers.find(c => c.id === CT.chantierId);
-  let html = '<div class="bp-terrain-heading"><span class="bp-overline">MODE TERRAIN</span><h1>Mon chantier</h1></div>'+ctChantierSelector();
+  let html = '<div class="bp-terrain-heading"><h1>Mode terrain</h1></div>'+ctChantierSelector();
 
   // Résumé rapide si chantier sélectionné
   if (ch) {
     const av = +ch.avancement || 0;
     const avColor = av>=100?'var(--success)':av>=50?'var(--accent)':'var(--warning)';
-    html += '<div class="ct-card" style="margin-bottom:16px;padding:14px 16px">'
+    html += '<div class="ct-card bp-site-progress" style="margin-bottom:16px;padding:14px 16px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
         + '<span style="font-size:13px;font-weight:700">Avancement</span>'
         + '<span id="ct-av-val" style="font-size:18px;font-weight:900;color:'+avColor+'">'+av+'%</span>'
@@ -1426,6 +1429,15 @@ function ctPageTerrain() {
 
   // Actions terrain
   html += '<h2 class="bp-terrain-section">Actions rapides</h2><div class="bp-terrain-grid">';
+  html += '<button class="terrain-btn note" onclick="ctModalNote()">'
+    + '<span class="terrain-btn-ico">' + bpStudioIcon('note') + '</span>'
+    + '<div class="terrain-btn-body">'
+      + '<div class="terrain-btn-label">Note rapide</div>'
+      + '<div class="terrain-btn-sub">Remarque, problème, PV, constat</div>'
+    + '</div>'
+  + '</button>';
+
+  if(ch)html+='<button type="button" class="terrain-btn bp-note-photo" onclick="bpFieldPhoto()"><span class="terrain-btn-ico">'+bpStudioIcon('camera')+'</span><span class="terrain-btn-body"><span class="terrain-btn-label">Prendre une photo</span><span class="terrain-btn-sub">Joindre à une note</span></span></button>';
   html += '<button class="terrain-btn cmd" onclick="ctModalCommander()">'
     + '<span class="terrain-btn-ico">' + bpStudioIcon('cart') + '</span>'
     + '<div class="terrain-btn-body">'
@@ -1442,14 +1454,6 @@ function ctPageTerrain() {
     + '</div>'
   + '</button>';
 
-  html += '<button class="terrain-btn note" onclick="ctModalNote()">'
-    + '<span class="terrain-btn-ico">' + bpStudioIcon('note') + '</span>'
-    + '<div class="terrain-btn-body">'
-      + '<div class="terrain-btn-label">Note rapide</div>'
-      + '<div class="terrain-btn-sub">Remarque, problème, PV, constat</div>'
-    + '</div>'
-  + '</button>';
-
   html += '<button class="terrain-btn rdv" onclick="ctModalRdv()">'
     + '<span class="terrain-btn-ico">' + bpStudioIcon('calendar') + '</span>'
     + '<div class="terrain-btn-body">'
@@ -1458,7 +1462,7 @@ function ctPageTerrain() {
     + '</div>'
   + '</button>';
 
-  if(ch)html+='<button class="btn btn-secondary w-full" style="margin-bottom:10px" onclick="bpV2PhotoAnalysis()">Décrire une photo avec l’IA</button>';
+  if(ch)html+='<button class="btn btn-secondary w-full bp-photo-analysis" onclick="bpV2PhotoAnalysis()">Décrire une photo avec l’IA</button>';
   if(ch)html+='<button class="terrain-btn" style="background:var(--bg-sidebar);color:white" onclick="bpV2Report()"><span class="terrain-btn-ico">📄</span><div class="terrain-btn-body"><div class="terrain-btn-label">Compte rendu</div><div class="terrain-btn-sub">Préparer, modifier et exporter</div></div></button>';
   html += '</div>';
   // Dernières actions du jour
@@ -1805,7 +1809,7 @@ function ctModalNote(editId) {
     + cats.map(function(c){ return '<option' + (c===catVal?' selected':'') + '>' + c + '</option>'; }).join('')
     + '</select></div>'
     + '<div class="form-group">'
-    + '<label>Note *</label>'
+    + '<label for="ct-note">Note *</label>'
     + '<textarea id="ct-note" placeholder="Décrivez l\'observation..." style="min-height:80px">' + esc(noteVal) + '</textarea>'
     + ((window.SpeechRecognition||window.webkitSpeechRecognition)?'<button type="button" class="btn btn-secondary btn-sm" onclick="bpVoiceInput(\'ct-note\',this)">Dicter la note</button>':'')
     + '</div>'
@@ -2409,7 +2413,7 @@ function setContent(h){
     h=h.replace(/<div class="page-header"><div class="page-title">[^<]*<\/div><\/div>/,'');
     h=mast+(D.page==='chantiers'?bpV5SiteOverview():'')+h;
   }else h=bpContextualAssistant(D.page)+h;
-  if(['dashboard','finances','chantiers','clients'].includes(D.page)&&D.chantiers?.length)h=bpMarginNotice()+h;
+  if(['finances','chantiers','clients'].includes(D.page)&&D.chantiers?.length)h=bpMarginNotice()+h;
   if(D._partial)h='<div class="alert alert-warning" role="status">⚠️ Certaines données n’ont pas pu être chargées. Les chiffres peuvent être incomplets. <button class="btn btn-secondary btn-sm" onclick="loadAll()">Réessayer</button></div>'+h;
   const active = document.activeElement;
   const search = active && ['f-search','stock-search'].includes(active.id) ? active : null;
@@ -3620,17 +3624,17 @@ function pgChantiers(){
   const metrics=(D.settings.metrics||[]).filter(m=>m.label?.trim());
   function chRow(c){
     const r=bpSiteBase(c)>0?Math.round(bpSiteMargin(c)/bpSiteBase(c)*100):0;
-    const av=+c.avancement||0;
+    const av=Math.max(0,Math.min(100,bpNumber(c.avancement)));
     const avColor=av>=100?'var(--success)':av>=50?'var(--accent)':'var(--warning)';
     const md=metrics.length&&c.metrics?metrics.map((m,i)=>m.label+':'+(c.metrics[i]??0)+(m.unit?' '+m.unit:'')).join(' · '):'';
     const dvCount=D.devis_docs.filter(d=>d.chantier_id===c.id).length;
     const dvBadge=dvCount?'<span class="badge badge-blue" style="font-size:10px;margin-left:4px">'+dvCount+' devis</span>':'';
     const avHtml='<div style="margin-top:6px"><div style="background:var(--bg-input);border-radius:20px;height:5px;overflow:hidden;margin-bottom:2px"><div style="height:100%;border-radius:20px;background:'+avColor+';width:'+av+'%;transition:width 0.4s"></div></div>'
-      +'<span style="font-size:10px;color:var(--text-muted);font-weight:600">'+av+'% réalisé'+(c.reste_a_faire?'<span style="color:var(--warning);margin-left:6px">• RAF : '+c.reste_a_faire.substring(0,30)+(c.reste_a_faire.length>30?'…':'')+'</span>':'')+'</span></div>';
+      +'<span style="font-size:10px;color:var(--text-muted);font-weight:600">'+av+'% réalisé'+(c.reste_a_faire?'<span style="color:var(--warning);margin-left:6px">• RAF : '+esc(c.reste_a_faire.substring(0,30))+(c.reste_a_faire.length>30?'…':'')+'</span>':'')+'</span></div>';
     return'<tr>'
-      +'<td><strong class="ch-nom-link" data-cid="'+c.id+'" style="cursor:pointer;color:var(--accent)">'+c.nom+'</strong>'+dvBadge
-      +'<br><span class="td-muted">'+(c.client||'—')+'</span>'
-      +(md?'<br><span class="td-muted text-sm">'+md+'</span>':'')
+      +'<td><button type="button" class="ch-nom-link" data-cid="'+esc(c.id)+'" style="cursor:pointer;color:var(--accent)">'+esc(c.nom)+'</button>'+dvBadge
+      +'<br><span class="td-muted">'+esc(c.client||'—')+'</span>'
+      +(md?'<br><span class="td-muted text-sm">'+esc(md)+'</span>':'')
       +avHtml
       +(function(){
         var bm=+c.budget_mat||0,co=+c.cout_mat||0;
@@ -3641,7 +3645,7 @@ function pgChantiers(){
       })()
       +'</td>'
       +'<td>'+etatB(c.etat)+'</td>'
-      +'<td class="td-muted td-hide-mobile">'+(c.equipe||'—')+'</td>'
+      +'<td class="td-muted td-hide-mobile">'+esc(c.equipe||'—')+'</td>'
       +'<td class="td-muted td-hide-mobile" style="font-size:12px">'+(c.date_debut||c.date_fin ? fdate(c.date_debut)+' → '+fdate(c.date_fin) : '—')+'</td>'
       +'<td class="td-mono">'+eur(c.devis)+'</td>'
       // Badge marge couleur (promesse produit centrale)
@@ -3650,9 +3654,9 @@ function pgChantiers(){
       +'<br><span style="font-size:12px;font-weight:700;color:'+(r>=25?'var(--success)':r>=10?'var(--warning)':'var(--danger)')+'">'+eur(bpSiteMargin(c))+'</span>'
       +'</td>'
       +'<td style="white-space:nowrap;min-width:100px;width:100px">'
-        +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-fiche="'+c.id+'" title="Fiche complète">👁️</button>'
-        +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-edit="'+c.id+'" title="Modifier">✏️</button>'
-        +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-del="'+c.id+'" title="Supprimer">🗑️</button>'
+        +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-fiche="'+esc(c.id)+'" title="Fiche complète">👁️</button>'
+        +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-edit="'+esc(c.id)+'" title="Modifier">✏️</button>'
+        +'<button class="btn btn-ghost btn-icon btn-sm" data-ch-del="'+esc(c.id)+'" title="Supprimer">🗑️</button>'
       +'</td>'
     +'</tr>';
   }
@@ -4238,30 +4242,28 @@ function modalDevisCreate(chantierId){
   <details class="bp-disclosure">
     <summary>Numéro, date et validité</summary>
     <div class="bp-disclosure-body form-row form-row-3">
-    <div class="form-group"><label>N° Devis</label><input id="dv-num" value="${num}"></div>
-    <div class="form-group"><label>Date</label><input id="dv-date" type="date" value="${today()}"></div>
-    <div class="form-group"><label>Validité (jours)</label><input id="dv-valid" type="number" value="30"></div>
+    <div class="form-group"><label for="dv-num">N° Devis</label><input id="dv-num" value="${num}"></div>
+    <div class="form-group"><label for="dv-date">Date</label><input id="dv-date" type="date" value="${today()}"></div>
+    <div class="form-group"><label for="dv-valid">Validité (jours)</label><input id="dv-valid" type="number" value="30"></div>
   </div>
   </details>
   <div class="form-row form-row-2 bp-quote-prefs">
-    <div class="form-group"><label>Statut</label><select id="dv-statut"><option>Brouillon</option><option>Envoyé</option><option>Accepté</option><option>Refusé</option></select></div>
-    <div class="form-group"><label>TVA (%)</label><input id="dv-tva" type="number" value="${D.settings.tva??20}" min="0" max="100" step="0.1" oninput="$('dv-tva-rate').textContent=this.value;calcDevisTotal()"></div>
+    <div class="form-group"><label for="dv-statut">Statut</label><select id="dv-statut"><option>Brouillon</option><option>Envoyé</option><option>Accepté</option><option>Refusé</option></select></div>
+    <div class="form-group"><label for="dv-tva">TVA (%)</label><input id="dv-tva" type="number" value="${D.settings.tva??20}" min="0" max="100" step="0.1" oninput="$('dv-tva-rate').textContent=this.value;calcDevisTotal()"></div>
   </div>
-  <div style="font-family:var(--font-display);font-size:14px;font-weight:700;margin:14px 0 10px;padding-bottom:8px;border-bottom:2px solid var(--accent)">👤 Client & Chantier</div>
-  <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;background:var(--accent-soft);padding:8px 12px;border-radius:var(--radius-sm)">
-    ✨ <strong>Le chantier est créé automatiquement</strong> depuis ce devis. Renseignez le client et la référence.
-  </div>
+  <h3 class="bp-quote-heading">Client et chantier</h3>
+  <p class="bp-quote-note">Choisissez un chantier existant ou indiquez la référence du nouveau chantier.</p>
   <div class="form-group"><label for="dv-existing-ch">Chantier associé</label><select id="dv-existing-ch"><option value="">Créer un nouveau chantier</option>${chOpts}</select></div><div class="form-group"><label for="bp-dv-client">Client enregistré</label><select id="bp-dv-client" onchange="bpSelectClient(this,'dv-client',true)">${bpClientOptions(D.chantiers.find(c=>c.id===chantierId)?.client_id)}</select></div>
   <div class="form-row form-row-2">
-    <div class="form-group"><label>Nom client *</label><input id="dv-client" placeholder="Nom du client / entreprise" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">${clOpts}</datalist></div>
-    <div class="form-group"><label>Référence chantier (nom)</label><input id="dv-ref" placeholder="Ex: Coliving Bordeaux, Villa Martin..."></div>
+    <div class="form-group"><label for="dv-client">Nom client *</label><input id="dv-client" placeholder="Nom du client / entreprise" list="cl-dv" oninput="dvAutoFill(this.value)"><datalist id="cl-dv">${clOpts}</datalist></div>
+    <div class="form-group"><label for="dv-ref">Référence chantier (nom)</label><input id="dv-ref" placeholder="Ex: Coliving Bordeaux, Villa Martin..."></div>
   </div>
   
-  <div class="form-row form-row-2">
-    <div class="form-group"><label>Adresse client</label><input id="dv-adr" placeholder="200 Route de Grimard"></div>
-    <div class="form-group"><label>CP / Ville client</label><input id="dv-ville" placeholder="33670 La Sauve"></div>
-  </div>
-  <div class="form-group"><label>Objet du devis</label><input id="dv-objet" placeholder="Ex: Pose de sol, Installation électrique..."></div>
+  <details class="bp-disclosure bp-address"><summary>Adresse du client</summary><div class="bp-disclosure-body form-row form-row-2">
+    <div class="form-group"><label for="dv-adr">Adresse client</label><input id="dv-adr" placeholder="200 Route de Grimard"></div>
+    <div class="form-group"><label for="dv-ville">CP / Ville client</label><input id="dv-ville" placeholder="33670 La Sauve"></div>
+  </div></details>
+  <div class="form-group"><label for="dv-objet">Objet du devis</label><input id="dv-objet" placeholder="Ex: Pose de sol, Installation électrique..."></div>
   <div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin:12px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)">Lignes du devis <span style="font-size:11px;font-weight:400;color:var(--text-muted)">— Désignation libre, unité libre</span></div>
   <div class="bp-quote-line-head" style="display:grid;grid-template-columns:3fr 70px 80px 100px 34px;gap:6px;margin-bottom:6px;padding:0 10px">
     <span style="font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Désignation</span>
@@ -9065,6 +9067,86 @@ function bpOpenSubcontract(){
   remove:async(id,owner)=>{if(!bpV2CanImport()||USER.id!==owner)throw Error('Modification non autorisée.');const {error}=await SB.from('bp_subcontract_checks').delete().eq('id',id).eq('user_id',owner).select('id').single();if(error)throw Error('Suppression non confirmée.');}
  });
 }
+// Préférence locale de présentation. Aucun identifiant d’entreprise ni donnée métier.
+function bpSetAppearance(night, persist=false){
+ document.documentElement.classList.toggle('bp-night',night);
+ for(const button of document.querySelectorAll('.bp-appearance')){
+   button.setAttribute('aria-pressed',String(night));
+   button.title=night?'Passer en mode clair':'Passer en mode sombre';
+ }
+ if(persist)try{localStorage.setItem('bp.appearance',night?'night':'day');}catch{}
+}
+function bpToggleAppearance(){bpSetAppearance(!document.documentElement.classList.contains('bp-night'),true);}
+try{bpSetAppearance(localStorage.getItem('bp.appearance')==='night');}catch{bpSetAppearance(false);}
+
+function bpTodayWritable(){return bpCanWriteWorkspace()&&D.team?.role!=='member'&&D._loaded&&!D._partial;}
+function bpNewQuoteToday(){
+ if(!bpTodayWritable()){go('devis');return;}
+ go('devis');
+ if(!_readOnlyMode && D.page==='devis')modalDevisCreate();
+}
+// Les montants utilisent le même solde en centimes que la facturation.
+function bpDueForReview(invoices,day){
+ return invoices.filter(f=>f.id && f.statut!=='Payée' && /^\d{4}-\d{2}-\d{2}$/.test(f.echeance)
+    && bpInvoiceSummary([f],day).overdueCount===1)
+   .sort((a,b)=>a.echeance.localeCompare(b.echeance));
+}
+function bpReviewDraft(id){
+ const bill=bpDueForReview(D.factures_client||[],today()).find(f=>String(f.id)===id);
+ if(!bill||!bpTodayWritable()){
+   toast('Vérifiez les données de facturation avant de préparer la relance.','error');return;
+ }
+ const amount=eur(bpInvoiceBalance(bill)),due=fdate(bill.echeance);
+ const draft='Bonjour,\n\nSauf erreur de notre part, un solde de '+amount+' reste à régler sur la facture '+(bill.numero||'')+' échue le '+due+'. Pourriez-vous nous confirmer la date de règlement prévue ? Si vous avez déjà effectué le règlement, merci de ne pas tenir compte de ce message.\n\nCordialement,\n'+(D.settings?.company||'');
+ modal('Préparer la relance','<p class="bp-reminder-for">'+esc(bill.client||'Client à confirmer')+' · '+esc(bill.numero||'Facture')+'</p>'+
+   '<label for="bp-reminder">Message modifiable</label><textarea rows="9" id="bp-reminder">'+esc(draft)+'</textarea>'+
+   '<p class="td-muted" role="status" id="bp-copy-info">Vérifiez les règlements, les avoirs et le destinataire. Ce brouillon ne sera ni enregistré ni envoyé.</p>',
+   '<button class="btn btn-secondary" onclick="closeModal()">Fermer</button><button class="btn btn-primary" onclick="bpCopyDraft()">Copier le texte</button>');
+}
+async function bpCopyDraft(){
+ const box=$('bp-reminder'),status=$('bp-copy-info');
+ try{await navigator.clipboard.writeText(box.value);status.textContent='Texte copié. Aucun message envoyé.';}
+ catch{box.focus();box.select();status.textContent='Texte sélectionné. Copiez-le depuis votre appareil.';}
+}
+function bpTodayHeader(now,summary,invoices,active){
+ const date=now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+ const ready=D._loaded&&!D._partial;
+ const canCreate=bpTodayWritable();
+ const header='<header class="bp-today"><div><h1>Aujourd’hui</h1><p>'+esc(date)+'</p></div>'+
+   (canCreate?'<button class="btn bp-new-quote" onclick="bpNewQuoteToday()">'+bpStudioIcon('plus')+' Nouveau devis</button>':'')+'</header>';
+ if(!ready)return header;
+ const day=today(),bill=bpDueForReview(invoices,day)[0];
+ let tag='Planning',title='Votre journée de travail',detail='Consultez les interventions et rendez-vous à venir.',action='Voir le planning',route='planning';
+ if(bill){
+   const days=Math.round((Date.parse(day)-Date.parse(bill.echeance))/86400000);
+   tag=Number.isFinite(days)&&days>0?days+' jour'+(days>1?'s':'')+' de retard':'Échéance dépassée';
+   title=eur(bpInvoiceBalance(bill))+(canCreate?' à relancer':' en retard');
+   detail=[bill.client,bill.numero,'Échéance du '+fdate(bill.echeance)].filter(Boolean).join(' · ');
+   action='Voir les factures';route='facturation';
+ }else if(summary.sitesLate){
+   tag='Planning à vérifier';title=summary.sitesLate===1?'Un chantier en retard':summary.sitesLate+' chantiers en retard';
+   detail='Les dates de fin prévues sont dépassées.';route='chantiers';action='Voir les chantiers';
+ }else if(summary.stockLow){
+   tag='Approvisionnement';title=summary.stockLow===1?'Un stock à vérifier':summary.stockLow+' stocks à vérifier';
+   detail='Le seuil de réapprovisionnement est atteint.';route='stock';action='Vérifier le stock';
+ }else if(summary.quotesWaiting){
+   tag='Suivi commercial';title=summary.quotesWaiting===1?'Un devis en attente':summary.quotesWaiting+' devis en attente';
+   detail='Retrouvez les devis envoyés et leurs destinataires.';route='devis';action='Consulter les devis';
+ }else if(active.length){
+   tag='Sur le terrain';title=active.length===1?'Un chantier en cours':active.length+' chantiers en cours';
+   detail='Retrouvez le planning et les prochaines étapes de vos travaux.';
+ }else if(!D.chantiers?.length&&!invoices.length&&!D.devis_docs?.length)return header;
+ const button=bill&&canCreate?'<button data-invoice="'+esc(String(bill.id))+'" onclick="bpReviewDraft(this.dataset.invoice)">Préparer la relance':
+   '<button data-route="'+route+'" onclick="go(this.dataset.route)">'+action;
+ return header+'<section class="bp-focus"><div><span class="bp-overline">'+esc(tag)+'</span><h2>'+esc(title)+'</h2><p>'+esc(detail)+'</p></div>'+button+bpStudioIcon('arrow')+'</button></section>';
+}
+function bpFieldPhoto(){
+ if(!CT.chantierId){ctModalChantierSelect();return;}
+ ctModalNote();
+ const file=$('ct-photo-note');
+ if(file)file.click();
+}
+
 function pgDashboardPro(){
  const ch=D.chantiers||[],quotes=D.devis_docs||[],invoices=D.factures_client||[],stocks=D.stocks||[];
  if(!D._loaded&&!ch.length){setContent('<div class="bp-studio-empty">Chargement de votre espace…</div>');return;}
@@ -9072,16 +9154,17 @@ function pgDashboardPro(){
  const now=new Date(),active=ch.filter(c=>c.etat==='En cours'),stats=bpInvoiceSummary(invoices,today()),m=bpAssistantSummary();
  const base=active.reduce((a,c)=>a+bpSiteBase(c),0),margin=active.reduce((a,c)=>a+bpSiteMargin(c),0);
  const money=n=>eur(n);
- const metrics=[['site','Chantiers en cours',active.length,ch.length+' chantiers au total','chantiers'],['wallet','À encaisser',money(stats.receivable/100),m.overdue+' facture(s) échue(s)','facturation'],['file','Devis en attente',m.quotesWaiting,'Envoyés, en attente de réponse','devis'],['chart','Marge estimée',base>0?Math.round(margin/base*100)+' %':'—',base>0?money(margin)+' de marge indicative':'Aucun budget exploitable','chantiers']];
+ const metrics=[['site','Chantiers en cours',active.length,ch.length+' chantiers au total','chantiers'],['wallet','À encaisser',money(stats.receivable/100),stats.overdueCount?'Dont '+money(stats.overdueAmount/100)+' échus':'Aucune échéance dépassée','facturation'],['file','Devis en attente',m.quotesWaiting,'Envoyés, en attente de réponse','devis'],['chart','Marge estimée',base>0?Math.round(margin/base*100)+' %':'—',base>0?money(margin)+' de marge indicative':'Aucun budget exploitable','chantiers']];
  const months=bpStudioMetrics(invoices,now),max=Math.max(1,...months.map(x=>Math.abs(x.gross))),total=months.reduce((a,x)=>a+x.gross,0);
  const chart=months.map(x=>'<div class="bp-bar-col"><span class="bp-bar-val">'+esc(money(x.gross))+'</span><div class="bp-bar-track"><div class="bp-bar-fill '+(x.gross<0?'negative':'')+'" style="height:'+Math.max(0,Math.abs(x.gross)/max*100)+'%"></div></div><small>'+esc(x.label)+'</small></div>').join('');
  const priorities=[['file',m.quotesWaiting,'Devis envoyés','devis'],['wallet',m.overdue,'Factures échues','facturation'],['box',m.stockLow,'Stocks bas','stock'],['site',m.sitesLate,'Chantiers en retard','chantiers']];
- const cards=active.slice(0,4).map(c=>{const progress=Math.max(0,Math.min(100,bpNumber(c.avancement))),risk=bpNumber(c.budget_mat)>0&&bpNumber(c.cout_mat)>=.8*bpNumber(c.budget_mat);return '<button class="bp-site-row" onclick="openFicheChantier(\''+esc(c.id)+'\')"><span class="bp-studio-icon">'+bpStudioIcon('site')+'</span><span class="bp-site-info"><strong>'+esc(c.nom)+'</strong><small>'+esc(c.client||'Client non renseigné')+'</small><span class="bp-track"><i style="width:'+progress+'%"></i></span></span><span class="bp-site-right"><strong>'+progress+' %</strong><small class="'+(risk?'bp-risk':'')+'">'+(risk?'Budget à surveiller':'En cours')+'</small></span></button>';}).join('');
+ const cards=active.slice(0,4).map(c=>{const progress=Math.max(0,Math.min(100,bpNumber(c.avancement))),risk=bpNumber(c.budget_mat)>0&&bpNumber(c.cout_mat)>=.8*bpNumber(c.budget_mat);return '<button class="bp-site-row" data-site="'+esc(c.id)+'" onclick="openFicheChantier(this.dataset.site)"><span class="bp-studio-icon">'+bpStudioIcon('site')+'</span><span class="bp-site-info"><strong>'+esc(c.nom)+'</strong><small>'+esc(c.client||'Client non renseigné')+'</small><span class="bp-track"><i style="width:'+progress+'%"></i></span></span><span class="bp-site-right"><strong>'+progress+' %</strong><small class="'+(risk?'bp-risk':'')+'">'+(risk?'Budget à surveiller':'En cours')+'</small></span></button>';}).join('');
  const recent=quotes.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,5).map(q=>'<div class="bp-quote-row"><span class="bp-studio-icon">'+bpStudioIcon('file')+'</span><span class="bp-site-info"><strong>'+esc(q.objet||q.client||'Devis')+'</strong><small>'+esc(q.client||'')+' · '+esc(fdate(q.date))+'</small></span><span class="bp-site-right"><strong>'+money(bpNumber(q.total_ttc))+'</strong><small>'+esc(q.statut||'')+'</small></span></div>').join('');
  const panel=(title,body,action,label)=>'<section class="bp-panel"><header class="bp-panel-head"><h2>'+title+'</h2>'+(action?'<button class="bp-text-button" onclick="go(\''+action+'\')">'+label+' '+bpStudioIcon('arrow')+'</button>':'')+'</header>'+body+'</section>';
- const greeting='<section class="bp-welcome"><div><span class="bp-overline">ESPACE DE PILOTAGE</span><h1>Bonjour'+(D.settings?.company?' '+esc(D.settings.company):'')+'.</h1><p>'+esc(now.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+' · Retrouvez l’essentiel de votre activité.</p><div class="bp-welcome-actions"><button class="btn btn-primary" onclick="bpQuickCreate()">'+bpStudioIcon('plus')+' Créer</button><button class="bp-hero-secondary" onclick="go(\'conducteur\')">'+bpStudioIcon('site')+' Mode terrain</button></div></div><div class="bp-welcome-mark" aria-hidden="true">'+bpStudioIcon('site')+'</div></section>';
- const kpis='<div class="bp-metrics">'+metrics.map(([i,t,v,d,p])=>'<button class="bp-metric" onclick="go(\''+p+'\')"><span class="bp-metric-top"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span>'+bpStudioIcon('arrow')+'</span><span class="bp-metric-label">'+t+'</span><strong>'+esc(String(v))+'</strong><small>'+esc(d)+'</small></button>').join('')+'</div>';
- const priority=panel('À traiter',priorities.map(([i,n,t,p])=>'<button class="bp-priority-row" onclick="go(\''+p+'\')"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span><span>'+t+'</span><strong>'+n+'</strong>'+bpStudioIcon('arrow')+'</button>').join('')+'<button class="bp-full-link" onclick="bpV2AlertCenter()">Centre des priorités '+bpStudioIcon('arrow')+'</button>');
+ const greeting=bpTodayHeader(now,m,invoices,active);
+ const kpis=D._partial?'':'<div class="bp-metrics">'+[metrics[1],metrics[2],metrics[0],metrics[3]].map(([i,t,v,d,p])=>'<button class="bp-metric" data-route="'+p+'" onclick="go(this.dataset.route)"><span class="bp-metric-label">'+bpStudioIcon(i)+t+'</span><strong>'+esc(String(v))+'</strong><small>'+esc(d)+'</small></button>').join('')+'</div>'+
+ (active.length?'<details class="bp-margin-detail"><summary>Comment lire la marge estimée ?</summary>'+bpMarginNotice()+'</details>':'');
+ const priority=D._partial?'':panel('À suivre',(priorities.some(row=>row[1])?priorities.filter(row=>row[1]):[['calendar','', 'Consulter le planning','planning']]).map(([i,n,t,p])=>'<button class="bp-priority-row" onclick="go(\''+p+'\')"><span class="bp-studio-icon">'+bpStudioIcon(i)+'</span><span>'+t+'</span><strong>'+n+'</strong>'+bpStudioIcon('arrow')+'</button>').join('')+'<button class="bp-full-link" onclick="bpV2AlertCenter()">Centre des priorités '+bpStudioIcon('arrow')+'</button>');
  const finance=panel('Facturation · 6 derniers mois','<div class="bp-fin-summary"><div><small>Total TTC net des avoirs</small><strong>'+money(total)+'</strong></div><div><small>Encaissé · tous les documents</small><strong>'+money(stats.paid/100)+'</strong></div></div><div class="bp-bar-chart" role="img" aria-label="Montants nets de facturation par mois">'+chart+'</div><p class="bp-chart-note">Selon la date des factures, hors brouillons et annulations. Barre rouge : montant net négatif.</p>','finances','Finances');
  const ai='<section class="bp-copilot-card"><div class="bp-copilot-head"><span class="bp-studio-icon">'+bpStudioIcon('spark')+'</span><div><span class="bp-overline">ASSISTANT INTELLIGENT</span><h2>Votre copilote est prêt.</h2></div></div><p>Préparez vos devis, analysez vos budgets ou retrouvez les priorités de votre entreprise.</p><div class="bp-copilot-prompts"><button onclick="bpOpenAgent(\'commercial\')">Préparer mes devis '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'chantier\')">Analyser mes chantiers '+bpStudioIcon('arrow')+'</button><button onclick="bpOpenAgent(\'admin\')">Suivre mes factures '+bpStudioIcon('arrow')+'</button></div><button class="btn btn-primary" onclick="bpStudioOpenCopilot()">Ouvrir le copilote '+bpStudioIcon('spark')+'</button></section>';
  const collapsed=(title,body)=>'<details class="bp-disclosure bp-dashboard-disclosure"><summary>'+title+'</summary><div class="bp-disclosure-body">'+body+'</div></details>';
@@ -10293,7 +10376,7 @@ function _bpsSystemPrompt(question) {
 // ── Toggle panel ──────────────────────────────────────────────────────
 function bpsToggle() {
   _bpsOpen = !_bpsOpen;
-  for(const button of document.querySelectorAll('.bp-terrain-support,#bp-support-btn')){
+  for(const button of document.querySelectorAll('.bp-terrain-support,#bp-support-btn,.bp-topbar-ai')){
     button.setAttribute('aria-expanded',String(_bpsOpen));
   }
   var panel = document.getElementById('bp-support-panel');
