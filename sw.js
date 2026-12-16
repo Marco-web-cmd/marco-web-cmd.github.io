@@ -29,6 +29,7 @@ var STATIC_ASSETS = [
   '/demo.html',
   '/assets/bp-demo-devis.webp',
   '/logo.png',
+  '/assets/batipilot.webp',
   '/assets/bp-design.css',
   '/assets/bp-work.css',
   '/assets/maison.svg',

@@ -13,7 +13,7 @@ body[data-bp-page=home] .top{background:var(--bp-night);color:#f3f7fd;border-bot
 .top .logo{text-decoration:none;min-width:0}
 .bp-sign{display:inline-flex;align-items:center;font-size:27px;font-weight:700;letter-spacing:-.06em;line-height:1;color:white}
 .bp-sign b{color:var(--bp-copper);font-weight:inherit}
-.bp-sign>span{display:inline-block;width:1.62em;height:1.72em;background:url(/logo.png) no-repeat 0 center/4.64em auto;filter:brightness(1.45) saturate(.84);margin-right:.17em}
+.bp-sign>span{display:inline-block;width:1.62em;height:1.72em;background:url(/assets/batipilot.webp) no-repeat 0 center/4.64em auto;filter:brightness(1.45) saturate(.84);margin-right:.17em}
 .bp-hero,.bp-gallery{color:#fff;background:var(--bp-night)}
 .bp-hero{background:radial-gradient(ellipse at 74% 40%,#1d405c,transparent 47%),radial-gradient(ellipse at 13% 0%,#142b46,transparent 54%),var(--bp-night)}
 .bp-scene{display:grid;grid-template-columns:48% 52%;align-items:center;min-height:clamp(510px,43vw,635px);padding-block:48px}
