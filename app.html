@@ -2457,6 +2457,12 @@ function bpTotals(net,rate){
   const ht=bpCents(net),vat=bpProductCents(ht/100,rate,true);
   return {ht:ht/100,vat:vat/100,ttc:(ht+vat)/100};
 }
+// Le TTC saisi doit pouvoir être reconstruit au centime par le calcul HT + TVA.
+function bpNetFromGross(gross,rate){
+  if(!bpIsAmount(gross)||gross<=0||!Number.isFinite(rate)||rate<0||rate>100)return null;
+  const amount=bpTotals(gross/(1+rate/100),rate);
+  return bpCents(amount.ttc)===bpCents(gross)?amount:null;
+}
 function bpQuoteDeposit(dv,pct){
   return bpTotals(bpProductCents(dv.total_ht,pct,true)/100,dv.tva_pct??D.settings.tva??20);
 }
@@ -4002,6 +4008,7 @@ function modalDevisEdit(dvId) {
     + '<button class="btn btn-primary" onclick="saveDevisEdit()">💾 Enregistrer</button>',
     true);
 
+  $('dv-edit-id').bpExpected={statut:dv.statut,updated_at:dv.updated_at};
   // Charger les lignes existantes
   (dv.lignes||[]).filter(Boolean).forEach(l=>addDevisLine(l));
   setTimeout(calcDevisTotal, 50);
@@ -4036,13 +4043,16 @@ async function saveDevisEdit() {
   };
   const known=bpKnownClient('bp-dv-client',updates.client);if(!known&&bpHasClientName(updates.client)){toast('Sélectionnez le client enregistré.','error');return;}const site=D.chantiers.find(c=>c.id===dv.chantier_id);if(site?.client_id&&known?.id!==site.client_id){toast('Le client doit correspondre au chantier lié.','error');return;}updates.client_id=known?.id||null;
   if(!updates.numero||!updates.client||!lignes.length||!bpIsAmount(ht)||tva<0||tva>100||updates.acompte<0||updates.acompte>100){toast('Vérifiez le numéro, le client, les lignes et la TVA.','error');return;}
-  showSync();
+  const field=$('dv-edit-id');
+  if(!field?.bpExpected||bpFieldPending.has(field))return;
+  bpFieldPending.add(field);showSync();
   try{
-    const res=await SB.from('devis_docs').update(updates).eq('id',dvId).eq('user_id',bpWorkspaceOwner()).select().single();
-    if(res.error)throw res.error;
-    Object.assign(dv,res.data);closeModal();
-  }catch(e){toast('Enregistrement impossible. Vos saisies sont conservées.','error');return;}
-  finally{hideSync();}
+    const saved=await bpUpdateRow('devis_docs',dvId,updates,field.bpExpected);
+    if(!saved)return;
+    bpMergeRow(D.devis_docs,saved);
+    if(!field.isConnected)return;
+    closeModal();
+  }finally{bpFieldPending.delete(field);hideSync();}
   toast('Devis modifié !');
   pgDevis();
 }
@@ -6993,6 +7003,7 @@ function bpEIssueModal(invoiceId){
 // Detailed draft lines; saves the actual legacy source record before generating a document.
 function bpELinesModal(invoiceId){
   const f=(D.factures_client||[]).find(x=>x.id===invoiceId);if(!f||f.statut!=='Brouillon'){toast('Seul un brouillon peut être modifié.','error');return;}
+  const expected={statut:'Brouillon',updated_at:f.updated_at};
   const existing=(Array.isArray(f.lignes)?f.lignes:[]).filter(l=>l&&typeof l==='object');
   const body='<p>Renseignez uniquement les prestations réellement facturées sur ce document. Les montants seront recalculés. Ce formulaire prend en charge un taux de TVA unique.</p><label>TVA<select id="bp-el-rate">'+[0,5.5,10,20].map(v=>'<option value="'+v+'"'+(Number(f.tva_pct)===v?' selected':'')+'>'+v+' %</option>').join('')+'</select></label><div id="bp-el-lines"></div><button class="btn btn-secondary" id="bp-el-add">Ajouter une ligne</button><p id="bp-el-status" role="status"></p>';
   modal('Lignes détaillées du brouillon',body,'<button class="btn btn-secondary" onclick="closeModal()">Annuler</button><button class="btn btn-primary" id="bp-el-save">Enregistrer</button>',true);
@@ -7002,12 +7013,17 @@ function bpELinesModal(invoiceId){
   (existing.length?existing:[{desc:f.objet||'',qte:1,pu:f.total_ht,u:'fft'}]).forEach(add);
   document.getElementById('bp-el-add').onclick=()=>{if(list.children.length<200)add();};
   save.onclick=async()=>{if(busy)return;const rate=Number(document.getElementById('bp-el-rate').value);
-    const lines=Array.from(list.children).map(row=>{const get=k=>row.querySelector('[data-k="'+k+'"]').value;const qte=Number(get('qte')),pu=Number(get('pu'));return {desc:get('desc').trim(),qte,u:get('u').trim(),pu,total:bpProductCents(qte,pu)/100};});
+    const lines=Array.from(list.children).map(row=>{const get=k=>row.querySelector('[data-k="'+k+'"]').value;const qte=Number(get('qte')),pu=get('pu')===''?NaN:Number(get('pu'));return {desc:get('desc').trim(),qte,u:get('u').trim(),pu,total:bpProductCents(qte,pu)/100};});
     if(!lines.length||lines.some(l=>!l.desc||!l.u||!Number.isFinite(l.qte)||l.qte<=0||!Number.isFinite(l.pu)||l.pu<0||Math.abs(l.pu*100-Math.round(l.pu*100))>1e-5)){status.textContent='Complétez la description, l’unité, les quantités et prix.';return;}
     const net=lines.reduce((n,l)=>n+bpCents(l.total),0),vat=bpProductCents(net/100,rate,true);if(!Number.isSafeInteger(net+vat)||net<=0||net+vat<bpCents(f.acompte)){status.textContent='Montant ou acompte incohérent.';return;}
     if(!confirm('Enregistrer '+eur(net/100)+' HT et '+eur((net+vat)/100)+' TTC pour ce brouillon ?'))return;
-    busy=true;save.disabled=true;try{const r=await SB.from('factures_client').update({lignes:lines,total_ht:net/100,total_tva:vat/100,total_ttc:(net+vat)/100,tva_pct:rate}).eq('id',f.id).eq('user_id',bpWorkspaceOwner()).eq('statut','Brouillon').select().single();
-    if(r.error){status.textContent='Modification refusée : '+r.error.message;return;}const i=D.factures_client.findIndex(x=>x.id===f.id);if(i>=0)D.factures_client[i]=r.data;bpEIssueModal(f.id);}catch(e){status.textContent='Enregistrement indisponible.';}finally{busy=false;save.disabled=false;}
+    busy=true;save.disabled=true;
+    try{
+      const saved=await bpUpdateRow('factures_client',f.id,{lignes:lines,total_ht:net/100,total_tva:vat/100,total_ttc:(net+vat)/100,tva_pct:rate},expected);
+      if(!saved){status.textContent='Enregistrement non confirmé. Vérifiez la version du brouillon.';return;}
+      bpMergeRow(D.factures_client,saved);
+      if(save.isConnected)bpEIssueModal(f.id);
+    }finally{busy=false;save.disabled=false;}
   };
 }
 function bpEReportingModal(invoiceId){
@@ -7320,11 +7336,13 @@ async function saveFactureClient() {
       toast('Le HT doit correspondre aux lignes du devis. Modifiez ensuite le détail du brouillon.','error');return;
     }
   }
+  const revision=bpSessionRevision,field=$('fc-num');
   bpSavingInvoice=true;showSync();
   try{
     const res=await SB.from('factures_client').insert(data).select().single();
+    if(revision!==bpSessionRevision)return;
     if(res.error||!res.data)throw res.error||Error();
-    closeModal();
+    if(field.isConnected)closeModal();
     D.factures_client=D.factures_client||[];
     bpMergeRow(D.factures_client,res.data);
     bpBillingTab='clients';toast('Brouillon de facture créé.');
@@ -7367,6 +7385,11 @@ async function modalFactureClientEdit(fcId) {
     '<button class="btn btn-secondary" onclick="closeModal()">Annuler</button>'
     + '<button class="btn btn-primary" onclick="updateFactureClient(\'' + fcId + '\')">Enregistrer</button>',
     true);
+  $('fce-num').bpExpected={statut:f.statut,updated_at:f.updated_at};
+  if(f.statut!=='Brouillon'){
+    for(const id of ['num','date','client','ch','objet','ttc','statut','echeance'])$('fce-'+id).disabled=true;
+    $('bp-fce-client').disabled=true;
+  }
 }
 
 async function updateFactureClient(fcId) {
@@ -7383,24 +7406,36 @@ async function updateFactureClient(fcId) {
   };
   const previous=(D.factures_client||[]).find(f=>f.id===fcId);
   if(!previous)return;
-  if(previous.statut==='Brouillon'&&!['Brouillon','Envoyée','Annulée'].includes(updates.statut)){toast('Enregistrez les règlements depuis la facture.','error');return;}if(previous.statut!=='Brouillon'){const protectedKeys=['numero','date','client','chantier_id','objet','total_ttc','statut'];if(protectedKeys.some(k=>k==='total_ttc'?bpCents(updates[k])!==bpCents(previous[k]):String(updates[k]||'')!==String(previous[k]||''))){toast('Une facture émise ne peut plus être modifiée ici.','error');return;}}
+  if(previous.statut==='Brouillon'&&!['Brouillon','Envoyée','Annulée'].includes(updates.statut)){toast('Enregistrez les règlements depuis la facture.','error');return;}if(previous.statut!=='Brouillon'){const protectedKeys=['numero','date','client','chantier_id','objet','total_ttc','statut','echeance'];if(protectedKeys.some(k=>k==='total_ttc'?bpCents(updates[k])!==bpCents(previous[k]):String(updates[k]||'')!==String(previous[k]||''))){toast('Une facture émise ne peut plus être modifiée ici.','error');return;}}
   const selectedClient=bpKnownClient('bp-fce-client',updates.client);if(!selectedClient&&bpHasClientName(updates.client)&&previous.statut==='Brouillon'){toast('Sélectionnez le client enregistré.','error');return;}if(previous.statut==='Brouillon')updates.client_id=selectedClient?.id||null;else if(previous.client!==updates.client){toast('Le client d’une facture émise ne peut pas être modifié ici.','error');return;}
   if(!updates.numero||!updates.client||!updates.date||!bpIsAmount(updates.total_ttc)||updates.total_ttc<=0||bpCents(updates.total_ttc)<bpPrepaid(previous)||(updates.echeance&&updates.echeance<updates.date)){toast('Vérifiez le numéro, le client, la date et le montant.','error');return;}
   if(bpCents(updates.total_ttc)!==bpCents(previous.total_ttc)){
     if(previous.statut!=='Brouillon'||(previous.lignes||[]).length||(previous.reglements||[]).length){toast('Le montant ne peut pas être modifié ici : conservez la cohérence des lignes et règlements.','error');return;}
-    const rate=bpNumber(previous.tva_pct,20)/100;
-    updates.total_ht=bpCents(updates.total_ttc/(1+rate))/100;
-    updates.total_tva=(bpCents(updates.total_ttc)-bpCents(updates.total_ht))/100;
+    const amount=bpNetFromGross(updates.total_ttc,bpNumber(previous.tva_pct,NaN));
+    if(!amount){toast('Ce TTC ne correspond pas à un HT en centimes au taux choisi. Vérifiez le détail du brouillon.','error');return;}
+    updates.total_ht=amount.ht;
+    updates.total_tva=amount.vat;
   }
-  showSync();
-  var res = await SB.from('factures_client').update(updates).eq('id', fcId).eq('user_id', bpWorkspaceOwner()).select().single();
-  hideSync();
-  if (res.error) { toast('Erreur : ' + res.error.message, 'error'); return; }
-  closeModal();
-  var idx = (D.factures_client||[]).findIndex(function(f){ return f.id === fcId; });
-  if (idx >= 0) D.factures_client[idx] = res.data;
-  toast('Facture mise à jour');
-  pgFacturation();
+  if(previous.statut==='Brouillon'&&previous.devis_id){
+    const quote=D.devis_docs.find(d=>d.id===previous.devis_id);
+    if(!quote||quote.client!==updates.client||(quote.client_id&&quote.client_id!==updates.client_id)){
+      toast('Vérifiez le lien avec le client du devis.','error');return;
+    }
+  }
+  if(D.factures_client.some(f=>f.id!==fcId&&f.numero?.trim()===updates.numero)){
+    toast('Ce numéro de facture existe déjà.','error');return;
+  }
+  const field=$('fce-num');
+  if(!field?.bpExpected||bpFieldPending.has(field))return;
+  bpFieldPending.add(field);showSync();
+  try{
+    const patch=previous.statut==='Brouillon'?updates:{notes:updates.notes};
+    const saved=await bpUpdateRow('factures_client',fcId,patch,field.bpExpected);
+    if(!saved)return;
+    bpMergeRow(D.factures_client,saved);
+    if(!field.isConnected)return;
+    closeModal();toast('Facture mise à jour');pgFacturation();
+  }finally{bpFieldPending.delete(field);hideSync();}
 }
 
 async function deleteFactureClient(fcId) { deleteFactureClientSafe(fcId); }
@@ -7459,6 +7494,7 @@ async function saveReglement(fcId) {
 
   const reglements=(f.reglements||[]).concat(newReg);
   const statut=bpPaymentStatus(f.total_ttc,reglements,f.statut,f.acompte);
+  const revision=bpSessionRevision,field=$('rg-montant');
   bpPaymentPending.add(fcId);showSync();
   try{
     // updated_at est maintenu par le trigger factures_client_updated_at.
@@ -7466,12 +7502,13 @@ async function saveReglement(fcId) {
       .eq('id',fcId).eq('user_id',bpWorkspaceOwner()).eq('statut',f.statut);
     const guarded=f.updated_at?query.eq('updated_at',f.updated_at):query.is('updated_at',null);
     const res=await guarded.select().maybeSingle();
+    if(revision!==bpSessionRevision)return;
     if(res.error)throw res.error;
     if(!res.data){
       toast('La facture a changé ou n’est plus accessible. Actualisez-la avant de vérifier ce règlement.','error');return;
     }
     bpMergeRow(D.factures_client,res.data);
-    closeModal();toast(statut==='Payée'?'Facture soldée !':'Règlement enregistré');
+    if(field.isConnected)closeModal();toast(statut==='Payée'?'Facture soldée !':'Règlement enregistré');
     pgFacturation();
   }catch{
     toast('Enregistrement non confirmé. Vérifiez l’historique avant de réessayer.','error');

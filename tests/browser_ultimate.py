@@ -333,6 +333,36 @@ class BrowserTests(unittest.TestCase):
         page.locator('.terrain-btn.rdv').click()
         expect(page.locator('#rdv-titre')).to_be_visible()
 
+    def test_invoice_edit_rejects_stale_version_and_bad_vat(self):
+        page=self.open_site()
+        page.go_back()
+        page.evaluate("""() => {
+          D.factures_client=[{id:'bill',numero:'F-TEST',client:'Client test',statut:'Brouillon',
+            date:today(),updated_at:'v1',total_ht:10,total_tva:2,total_ttc:12,tva_pct:20}];
+          window.filters={};window.stale=true;
+          SB.from=()=>({
+            update(patch){this.patch=patch;writes.push(patch);return this;},
+            eq(k,v){filters[k]=v;return this;},select(){return this;},
+            maybeSingle(){return {data:stale?null:{...D.factures_client[0],...this.patch,updated_at:'v2'}};}
+          });
+          modalFactureClientEdit('bill');
+        }""")
+        page.locator('#fce-ttc').fill('0.03')
+        page.evaluate("updateFactureClient('bill')")
+        self.assertEqual(page.evaluate('writes.length'),0)
+        page.locator('#fce-ttc').fill('24')
+        page.evaluate("updateFactureClient('bill')")
+        expect(page.locator('#fce-ttc')).to_have_value('24')
+        self.assertEqual(page.evaluate('D.factures_client[0].total_ttc'),12)
+        self.assertEqual(page.evaluate('filters.updated_at'),'v1')
+        self.assertEqual(page.evaluate('filters.statut'),'Brouillon')
+        page.evaluate("stale=false;updateFactureClient('bill')")
+        self.assertEqual(page.evaluate('D.factures_client[0].total_ht'),20)
+        self.assertEqual(page.evaluate('D.factures_client[0].total_tva'),4)
+        page.evaluate("D.factures_client[0].statut='Envoyée';modalFactureClientEdit('bill')")
+        expect(page.locator('#fce-echeance')).to_be_disabled()
+        expect(page.locator('#fce-ttc')).to_be_disabled()
+
     def test_planning_terrain_back(self):
         page=self.open_quote()
         errors=[]

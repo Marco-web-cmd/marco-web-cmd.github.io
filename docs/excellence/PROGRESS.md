@@ -21,3 +21,5 @@
 - Lot SQL terrain et stock · app.html, supabase/excellence/20261216_field.sql, rollback_field.sql et tests/database. Protection des chantiers avec historique, colonnes facultatives, mouvement atomique et débit sur choix explicite. Le client exige la RPC pour le mouvement. Ne pas déployer le client avant la migration. Matrice navigateur élargie à dix vues.
 - 953ea56 · migration terrain et mouvement de stock. [CI réussie](https://github.com/Marco-web-cmd/marco-web-cmd.github.io/actions/runs/49825154014). Aucun déploiement.
 - Lot mobile · le copilote rejoint l’en-tête du mode terrain. Retour et sélection du chantier utilisables au clavier. Nouveau devis avec paramètres de date repliés et récupération après actualisation. Suppression du générateur de worker obsolète et des surcharges hors ligne jamais installées. L’ancienne file reste lisible.
+- c2af669 · reprise du devis et terrain mobile.
+- Lot FIN6 · app.html, tests/browser_ultimate.py et tests/finance.test.js. Contrôle du TTC inverse et de la version des pièces à l’édition. Échéance verrouillée sur une pièce émise. Réponses de création de facture et de règlement écartées après changement de session.

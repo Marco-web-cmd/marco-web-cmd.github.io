@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const src = fs.readFileSync(require.resolve('../app.html'),'utf8');
 const range = (a,b) => src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 const core = range('function bpNumber(', 'function bpSiteHT(');
-const {bpProductCents:product,bpTotals:totals,bpInvoiceSummary:summary,
+const {bpProductCents:product,bpTotals:totals,bpNetFromGross:netFromGross,bpInvoiceSummary:summary,
   bpInvoiceBalance:balance,bpInvoicePaid:paid,bpPaymentStatus:status} =
-  new Function(core+';return {bpProductCents,bpTotals,bpInvoiceSummary,bpInvoiceBalance,bpInvoicePaid,bpPaymentStatus}')();
+  new Function(core+';return {bpProductCents,bpTotals,bpNetFromGross,bpInvoiceSummary,bpInvoiceBalance,bpInvoicePaid,bpPaymentStatus}')();
 test('same cent rounding as PostgreSQL numeric, including half cents and negatives',()=>{
   assert.equal(product(10.075),1008);
   assert.equal(product(-10.075),-1008);
@@ -51,7 +51,7 @@ function payments(){
   };
   const fields={'rg-date':'2026-01-04','rg-montant':'50'};
   const save=new Function('D','SB','$','toast','bpWorkspaceOwner','showSync','hideSync','closeModal','pgFacturation',
-    core+range('function bpMergeRow(','async function saveDevis(')+
+    'let bpSessionRevision=1;'+core+range('function bpMergeRow(','async function saveDevis(')+
     range('const bpPaymentPending=', '// ── GÉNÉRATION PDF FACTURE')+';return saveReglement')(
       D,{from:()=>query},k=>({value:fields[k]??''}),m=>events.push(m),()=>'a',()=>{},()=>{},()=>{},()=>{});
   return {D,events,fields,filters,save:()=>save('f'),mode:m=>mode=m,calls:()=>calls};
@@ -73,4 +73,13 @@ test('invalid payments do not trigger a write',async()=>{
   const p=payments();
   for(const amount of ['0','-1','50.01','49.999','']){p.fields['rg-montant']=amount;await p.save();}
   assert.equal(p.calls(),0);
+});
+test('draft edit reconstructs net and VAT only for a representable gross total',()=>{
+  assert.equal(netFromGross(0.03,20),null);
+  assert.equal(netFromGross(0.03,NaN),null);
+  assert.equal(netFromGross(-1,20),null);
+  for(const rate of [0,5.5,10,20])for(let cents=1;cents<=10000;cents++){
+    const original=totals(cents/100,rate);
+    assert.deepEqual(netFromGross(original.ttc,rate),original);
+  }
 });
