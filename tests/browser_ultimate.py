@@ -484,7 +484,7 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("navigator.serviceWorker.register('/sw.js')")
         page.wait_for_function('!!navigator.serviceWorker.controller')
         keys=page.evaluate("""async()=> {
-          const cache=await caches.open('batipilot-v49');
+          const cache=await caches.open('batipilot-v50');
           return (await cache.keys()).map(x=>new URL(x.url).pathname)
         }""")
         self.assertIn('/assets/vendor/supabase-2.120.1.js',keys)
@@ -492,7 +492,7 @@ class BrowserTests(unittest.TestCase):
         page.reload()
         expect(page.locator('#tab-signup')).to_be_visible(timeout=8000)
         self.assertEqual(page.evaluate('typeof supabase.createClient'),'function')
-        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v49')).keys()).some(x=>x.url.includes('?'))"""))
+        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v50')).keys()).some(x=>x.url.includes('?'))"""))
 
     def test_password_recovery_requires_valid_callback(self):
         page=self.visit()
