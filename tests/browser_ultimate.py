@@ -133,8 +133,23 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("D.team=null; pgDashboardPro()")
         page.locator('.bp-new-quote').click()
         expect(page.locator('#dv-client')).to_be_visible()
+        # Contraste effectivement rendu, y compris les règles de saisie du formulaire d’origine.
+        for field in ('#dv-tva', '#dv-client'):
+            contrast = page.locator(field).evaluate("""el=>{
+              const css=getComputedStyle(el);
+              const light=rgb=>rgb.match(/[0-9.]+/g).slice(0,3).map(v=>v/255)
+                .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+                .reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0)+.05;
+              const a=light(css.color), b=light(css.backgroundColor);
+              return Math.max(a,b)/Math.min(a,b);
+            }""")
+            self.assertGreaterEqual(contrast,4.5)
         page.get_by_text('Adresse du client',exact=True).click()
         expect(page.locator('#dv-adr')).to_be_visible()
+        page.keyboard.press('Escape')
+        page.evaluate("bpOpenAgent('commercial')")
+        expect(page.locator('#bps-messages .bps-msg.bot')).to_have_count(1)
+        page.locator('#bp-support-panel .bps-close').click()
         self.assertEqual(outbound,[])
         page.reload()
         expect(page.locator('#topbar .bp-appearance')).to_have_attribute('aria-pressed','true')

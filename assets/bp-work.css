@@ -227,3 +227,25 @@ body:has(#app.visible #content[data-bp-page=dashboard]) #bp-support-btn{display:
 @media(prefers-reduced-motion:reduce){
  #app *,#conducteur-app *,#modal-body *{transition:none!important;animation-duration:0s!important}
 }
+/* Contrastes des saisies et des en-têtes de cartes hérités. */
+@media screen{
+ .bp-night #modal-body input:not([type=checkbox]):not([type=radio]):not([type=range]),
+ .bp-night #modal-body textarea,.bp-night #modal-body select,.bp-night #content .bp-tools :is(input,select){
+   background-color:var(--bg-input);color:var(--text);border-color:var(--border-dark)
+ }
+ .bp-night #modal-body input:disabled,.bp-night #modal-body select:disabled{opacity:.82}
+ .bp-night #content :is(.bp-tools,.bp-filter-info,.btn-icon,.bp-v5-cards tbody tr:hover){
+   background:var(--bg-card);border-color:var(--border)
+ }
+ .bp-night #content .kpi-label,.bp-night #content .bp-v5-cards tbody td[data-label]:not([data-label=""])::before,
+ .bp-night #content .bp-filter-info{color:var(--text-muted)}
+ .bp-night #content .bp-v5-cards tbody td:first-child strong{color:var(--text)}
+ .bp-night #content .bp-v5-cards tbody td:first-child,.bp-night #content .bp-v5-cards tbody td:last-child{border-color:var(--border)}
+ .bp-night #content .bp-tabs button[aria-current=page]{color:#241508}
+ .bp-night #content .bp-v5-view-switch button[aria-pressed=true]{color:#ffc18d;border:1px solid #ffc18d80}
+ body:has(#bp-support-panel.open) #bp-support-btn{visibility:hidden;pointer-events:none}
+}
+@media(max-width:500px){
+ #content .bp-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content .bp-tabs button{font-size:14px}
+}

@@ -10393,7 +10393,7 @@ function bpsToggle() {
     if (bubble) { bubble.style.opacity = '0'; bubble.style.pointerEvents = 'none'; }
     if (badge) badge.style.display = 'none';
     _bpsBadgeSeen = true;
-    if (_bpsHistory.length === 0) _bpsWelcome();else bpRefreshAssistantActions();
+    if (!_bpsHistory.length && !document.querySelector('#bps-messages .bps-msg')) _bpsWelcome();else bpRefreshAssistantActions();
     if(matchMedia('(pointer:fine)').matches)setTimeout(function(){ var inp = document.getElementById('bps-input'); if(inp) inp.focus(); }, 300);
   } else {
     panel.classList.remove('open');
