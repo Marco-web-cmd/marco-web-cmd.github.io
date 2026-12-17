@@ -60,6 +60,17 @@ class BrowserTests(unittest.TestCase):
         context.route("**/*", route)
         return context.new_page()
 
+    def test_mobile_loading_brand(self):
+        # Keep the initial loading screen visible before session resolution.
+        page = self.visit({"viewport": {"width": 390, "height": 844}, "java_script_enabled": False})
+        page.goto(self.base + "/app.html")
+        logo = page.locator("#loader-logo-img")
+        expect(logo).to_be_visible()
+        expect(logo).to_have_css("filter", "none")
+        self.assertGreater(logo.evaluate("img => img.naturalWidth"), 0)
+        expect(page.locator("#loader-logo-text b")).to_have_css("color", "rgb(255, 128, 0)")
+        expect(page.locator("#loader .spinner")).to_have_css("border-top-color", "rgb(255, 128, 0)")
+
     def test_trial_and_login_on_multiple_viewports(self):
         for device, options in [
             ("desktop", {"viewport": {"width": 1440, "height": 900}}),
@@ -484,7 +495,7 @@ class BrowserTests(unittest.TestCase):
         page.evaluate("navigator.serviceWorker.register('/sw.js')")
         page.wait_for_function('!!navigator.serviceWorker.controller')
         keys=page.evaluate("""async()=> {
-          const cache=await caches.open('batipilot-v50');
+          const cache=await caches.open('batipilot-v51');
           return (await cache.keys()).map(x=>new URL(x.url).pathname)
         }""")
         self.assertIn('/assets/vendor/supabase-2.120.1.js',keys)
@@ -492,7 +503,7 @@ class BrowserTests(unittest.TestCase):
         page.reload()
         expect(page.locator('#tab-signup')).to_be_visible(timeout=8000)
         self.assertEqual(page.evaluate('typeof supabase.createClient'),'function')
-        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v50')).keys()).some(x=>x.url.includes('?'))"""))
+        self.assertFalse(page.evaluate("""async()=> (await (await caches.open('batipilot-v51')).keys()).some(x=>x.url.includes('?'))"""))
 
     def test_password_recovery_requires_valid_callback(self):
         page=self.visit()

@@ -28,7 +28,7 @@
 input,textarea,select,button,a{touch-action:manipulation;}
 html{font-size:15px;color-scheme:light;}body{font-family:var(--font-body);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
 #loader{position:fixed;inset:0;background:var(--bg-sidebar);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3000;}
-.loader-logo{font-family:var(--font-display);font-size:28px;font-weight:900;color:#fff;margin-bottom:20px;}.loader-logo span{color:var(--accent);}
+.loader-logo{font-family:var(--font-display);font-size:28px;font-weight:900;color:#fff;margin-bottom:20px;}
 .spinner{width:36px;height:36px;border:3px solid rgba(255,255,255,0.15);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;will-change:transform;}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slideDown{from{transform:translateY(-100%)}to{transform:translateY(0)}}
@@ -52,7 +52,7 @@ html{font-size:15px;color-scheme:light;}body{font-family:var(--font-body);backgr
 .ob-chip{background:var(--bg-input);border:1.5px solid var(--border);border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:var(--font-body);color:var(--text);transition:all 0.15s;white-space:nowrap;}
 .ob-chip:hover{border-color:var(--accent);background:rgba(192,98,42,0.08);color:var(--accent);}
 .ob-chip.selected{background:var(--accent);border-color:var(--accent);color:white;font-weight:600;}
-.ob-logo{font-family:var(--font-display);font-size:36px;font-weight:900;margin-bottom:6px;}.ob-logo span{color:var(--accent);}
+.ob-logo{font-family:var(--font-display);font-size:36px;font-weight:900;margin-bottom:6px;}.ob-logo span{color:var(--bp-copper);}
 .ob-sub{font-size:13px;color:var(--text-muted);margin-bottom:36px;}
 .step-dots{display:flex;gap:6px;justify-content:center;margin-bottom:28px;}
 .step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:var(--transition);}
@@ -838,7 +838,7 @@ body:not(:has(#app.visible)):not(.ct-mode) #bp-support-btn{display:none!importan
 <body>
 <div id="offline-indicator"></div>
 <div id="offline-badge" role="alert" aria-live="assertive">📵 Hors-ligne — Lecture seule</div>
-<div id="loader" style="display:flex"><div class="loader-logo" id="loader-logo-wrap"><img id="loader-logo-img" src="/assets/batipilot.webp" alt="BatiPilot" style="max-height:48px;max-width:160px;object-fit:contain;display:block;filter:brightness(0) invert(1)"><span id="loader-logo-text" style="display:none">Bati<span style="color:var(--accent)">Pilot</span></span></div><div class="spinner"></div><div class="loader-text" id="loader-text">Vérification de la session...</div><div id="loader-retry" style="display:none;margin-top:20px"><button onclick="window.location.reload()" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);padding:10px 24px;border-radius:20px;font-size:13px;cursor:pointer;font-family:inherit">↺ Recharger la page</button><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:8px;text-align:center">Si le problème persiste, vérifiez votre connexion</div></div></div>
+<div id="loader" style="display:flex"><div class="loader-logo" id="loader-logo-wrap"><img id="loader-logo-img" src="/icons/phoenix.png" alt="" width="62" height="62" fetchpriority="high"><span id="loader-logo-text">Bati<b>Pilot</b></span></div><div class="spinner"></div><div class="loader-text" id="loader-text">Vérification de la session...</div><div id="loader-retry" style="display:none;margin-top:20px"><button onclick="window.location.reload()" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);padding:10px 24px;border-radius:20px;font-size:13px;cursor:pointer;font-family:inherit">↺ Recharger la page</button><div style="font-size:11px;color:rgba(255,255,255,0.3);margin-top:8px;text-align:center">Si le problème persiste, vérifiez votre connexion</div></div></div>
 
 <div id="auth-screen" style="display:none">
   <aside class="bp-auth-brand"><span class="bp-overline">BATIPILOT · ESPACE PROFESSIONNEL</span><h1>Le bâtiment avance.<br>Votre entreprise aussi.</h1><p>Du devis au règlement, une vision claire de votre activité.</p><div class="bp-auth-showcase"><img loading="lazy" decoding="async" src="/assets/maison.svg" alt="" width="700" height="505"><div><small>Votre espace de travail</small><strong>Chantiers & planning</strong><span>Devis · facturation · stocks</span></div></div><span class="bp-auth-caption">Gestion métier · Copilote IA · Mode terrain</span></aside>

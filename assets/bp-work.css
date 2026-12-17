@@ -1,11 +1,18 @@
 /* Espaces de travail · base claire pour le chantier, thème nuit sur demande. */
 :root{
  --bg:#f3f6fa;--bg-card:#fff;--bg-input:#f2f6fa;--text:#10233c;--text-muted:#51647b;
- --border:#dfe6ee;--bg-sidebar:#0d2038;--accent:#a74618;--accent-dark:#893712;
+ --border:#dfe6ee;--bg-sidebar:#0d2038;--accent:#ac4800;--accent-dark:#893600;--accent-soft:#fff0df;
  --font-display:var(--bp-title);--font-body:var(--bp-copy);--font-mono:ui-monospace,monospace;
  --bp-surface:radial-gradient(ellipse at 82% 13%,#214362,transparent 65%),#0f233e;
- --bp-btn:linear-gradient(110deg,#ffbd80,#ff945a)
 }
+#loader{background:var(--bp-night)}
+#loader-logo-wrap{display:flex;align-items:center;gap:7px;letter-spacing:-.06em;font-size:32px}
+#loader-logo-img{border-radius:50%}
+#loader-logo-text b{color:var(--bp-copper);font-weight:inherit}
+#loader .spinner{border-top-color:var(--bp-copper)}
+#loader .loader-text{color:#bdcada}
+.btn.btn-primary,.btn.btn-primary:hover{background:var(--bp-btn);color:#231708;border-color:transparent}
+.btn.btn-primary:hover{box-shadow:0 4px 14px #ff800040}
 #app,#conducteur-app,#modal-body,#auth-screen,#bp-support-panel{font-family:var(--font-body)}
 #app :is(h1,h2,h3,.page-title,.kpi-value),#modal-heading,#auth-screen h1,.bp-metric>strong,.topbar-title,.ct-chantier-nom{
  font-family:var(--bp-title);font-weight:700;letter-spacing:-.04em
@@ -17,14 +24,14 @@
 #sidebar{background:linear-gradient(172deg,#102440,#09172b 75%);border:0}
 #sidebar .nav-label{font-size:10px;color:#a0b6d0;letter-spacing:.13em}
 #sidebar .nav-item{min-height:44px;font-weight:600;letter-spacing:-.01em}
-#sidebar .nav-item.active{color:#ffc18d;background:#ffffff13;font-weight:800}
+#sidebar .nav-item.active{color:var(--bp-copper);background:#ffffff13;font-weight:800}
 #sidebar .sidebar-foot button{color:#ccdaeb!important}
-#sidebar .company-tag{color:#ffbc87}
+#sidebar .company-tag{color:var(--bp-copper)}
 #mobile-nav,#ct-nav,#ct-topbar{background-color:#0d2038}
-#mobile-nav .mob-nav-item.active,#ct-nav .active{color:#ffb786}
+#mobile-nav .mob-nav-item.active,#ct-nav .active{color:var(--bp-copper)}
 #topbar .btn,#ct-topbar button,#modal-body .modal-footer .btn,.bp-appearance{min-height:44px;border-radius:11px}
 .bp-appearance{width:44px;min-width:44px;align-items:center;justify-content:center;display:inline-flex;cursor:pointer;background:var(--bg-card);color:var(--text);border:1px solid var(--border)}
-.bp-appearance[aria-pressed=true]{color:#ffbc84;border-color:#ffc18d66;background:#263a51}
+.bp-appearance[aria-pressed=true]{color:var(--bp-copper);border-color:#ffc18d66;background:#263a51}
 .bp-appearance:hover,.btn:hover{box-shadow:0 3px 12px #0f24451c}
 #topbar .bp-field-shortcut{display:none}
 #main:has(#content[data-bp-page=dashboard]) .bp-field-shortcut{display:inline-flex;background:var(--bg-card);color:var(--text);border:1px solid var(--border);font-size:13px;font-weight:750}
@@ -52,7 +59,7 @@
 .bp-focus{isolation:isolate;position:relative;overflow:hidden;background:var(--bp-surface);color:white;border-radius:19px;padding:28px 30px}
 .bp-focus:after{content:'';position:absolute;inset:0;background-image:linear-gradient(#8eb9e418 1px,transparent 1px),linear-gradient(90deg,#8eb9e418 1px,transparent 1px);background-size:27px 27px;mask-image:linear-gradient(70deg,transparent 12%,#000);z-index:-1}
 .bp-focus>div,.bp-today>div{min-width:0;overflow-wrap:anywhere}
-.bp-focus .bp-overline{font-size:11px;color:#ffc18d;letter-spacing:.13em;text-transform:uppercase}
+.bp-focus .bp-overline{font-size:11px;color:var(--bp-copper);letter-spacing:.13em;text-transform:uppercase}
 #content .bp-focus h2{font-size:clamp(26px,2.4vw,36px);line-height:1.15;letter-spacing:-.045em;color:white;margin:8px 0 6px}
 .bp-focus p{color:#dae6f3}
 .bp-focus button{justify-content:center;flex:none;border:0;border-radius:12px;min-height:47px;cursor:pointer;padding:0 19px;font-size:14px;font-weight:800;background:var(--bp-btn);color:#231708;box-shadow:0 6px 20px #df782420}
@@ -85,7 +92,7 @@
 #ct-content .ct-chantier-sel>span{display:none}
 #ct-content .ct-chantier-nom{font-size:24px;color:white;line-height:1.15}
 #ct-content .ct-chantier-sub{color:#d5e4f5;line-height:1.4;margin-top:5px}
-#ct-content .ct-chantier-sub:after{content:'Changer de chantier ›';display:block;color:#ffbe87;font-weight:700;margin-top:6px}
+#ct-content .ct-chantier-sub:after{content:'Changer de chantier ›';display:block;color:var(--bp-copper);font-weight:700;margin-top:6px}
 #ct-content .bp-site-progress{border:1px solid var(--border);border-radius:15px}
 #ct-content .avancement-slider{min-height:12px;margin:12px 0;accent-color:var(--accent)}
 #ct-content .terrain-btn{border-radius:16px;min-height:114px;gap:9px}
@@ -186,7 +193,7 @@ body:has(#app.visible #content[data-bp-page=dashboard]) #bp-support-btn{display:
  .bp-night :is(#app,#modal-body,#conducteur-app){
   color-scheme:dark;--bg:#0a1424;--bg-card:#14253b;--bg-input:#1c314b;--text:#f2f6fd;
   --text-muted:#bbccdf;--text-light:#a6bad3;--border:#30445d;--border-dark:#46617d;
-  --accent:#ffb882;--accent-dark:#ffcb9c;--accent-soft:#392e30;
+  --accent:var(--bp-copper);--accent-dark:#ffcb9c;--accent-soft:#392e30;
   --success:#7be2bc;--success-soft:#113e38;--warning:#ffcd83;--warning-soft:#423527;
   --danger:#ffacb7;--danger-soft:#472938;--info:#a0caff;--info-soft:#183456;--purple:#d9bcff;--purple-soft:#372a50;
   color:var(--text)
@@ -216,8 +223,8 @@ body:has(#app.visible #content[data-bp-page=dashboard]) #bp-support-btn{display:
  .bp-night #ct-content .bp-photo-analysis{background:var(--bg-input);color:var(--text)}
  .bp-night #modal-body .bp-quote-heading{color:var(--text)}
  .bp-night #modal-body :is(.alert,.bp-quote-line,.bp-quote-row){border-color:var(--border)}
- .bp-night #content .bp-overline{color:#ffc18d}
- .bp-night :is(#app,#modal-body,#conducteur-app) :focus-visible{outline-color:#ffc18d}
+ .bp-night #content .bp-overline{color:var(--bp-copper)}
+ .bp-night :is(#app,#modal-body,#conducteur-app) :focus-visible{outline-color:var(--bp-copper)}
 }
 @media(max-width:760px){
  #main:has(#content[data-bp-page=dashboard]) #topbar>div:first-child{display:none!important}
@@ -242,7 +249,7 @@ body:has(#app.visible #content[data-bp-page=dashboard]) #bp-support-btn{display:
  .bp-night #content .bp-v5-cards tbody td:first-child strong{color:var(--text)}
  .bp-night #content .bp-v5-cards tbody td:first-child,.bp-night #content .bp-v5-cards tbody td:last-child{border-color:var(--border)}
  .bp-night #content .bp-tabs button[aria-current=page]{color:#241508}
- .bp-night #content .bp-v5-view-switch button[aria-pressed=true]{color:#ffc18d;border:1px solid #ffc18d80}
+ .bp-night #content .bp-v5-view-switch button[aria-pressed=true]{color:var(--bp-copper);border:1px solid #ffc18d80}
  body:has(#bp-support-panel.open) #bp-support-btn{visibility:hidden;pointer-events:none}
 }
 @media(max-width:500px){
